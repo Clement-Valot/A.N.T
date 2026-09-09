@@ -1,7 +1,7 @@
 [build]
   base = "apps/web"
   command = "cd ../.. && npm install && npm run build:shared && npm run build -w apps/web"
-  publish = "apps/web/dist"
+  publish = "dist"
 
 [[redirects]]
   from = "/*"
