@@ -1,5 +1,8 @@
-node_modules
-dist
-.env
-.env.local
-.DS_Store
+# Private isolated certification runs (143.C.5)
+/artifacts/step143C/
+/scripts/certification143c/authorization.local.json
+
+# Private future local K01/K02 approval and effective-access review (143.C.9)
+/scripts/certification143c/authorization.local-k01k02.json
+/scripts/certification143c/privacy.local-k01k02.json
+/scripts/certification143c/privacy.local-k01k02.evidence.txt

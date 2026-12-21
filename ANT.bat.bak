@@ -1,0 +1,13 @@
+@echo off
+cd /d C:\ANT
+
+echo.
+echo ====================================
+echo       A.N.T. - DEVELOPPEMENT
+echo ====================================
+echo.
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\ANT\scripts\ant-status.ps1"
+
+echo.
+pause
