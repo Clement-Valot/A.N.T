@@ -1,5 +1,6 @@
 import React from "react";
 import type { GameView } from "../../../packages/protocol/src/index";
+import { intelTypeLabel, intelValueLabel } from "./labels";
 
 /** Only delivered entries in the recipient's authoritative own view are read.
  * Do not infer entries from programmed actions or display resolution metadata.
@@ -17,8 +18,8 @@ export function IntelNotebookPanel({ view }: { view: GameView }) {
               <li className="intel-notebook-entry" key={entry.attemptId}>
                 <h3>{view.players.find(player => player.id === entry.targetPlayerId)?.displayName ?? entry.targetPlayerId}</h3>
                 <dl>
-                  <div><dt>Type</dt><dd>{entry.type}</dd></div>
-                  <div><dt>Valeur reçue</dt><dd>{entry.displayedValue}</dd></div>
+                  <div><dt>Type</dt><dd>{intelTypeLabel(entry.type)}</dd></div>
+                  <div><dt>Valeur reçue</dt><dd>{intelValueLabel(entry.displayedValue)}</dd></div>
                   {typeof entry.round === "number" && <div><dt>Manche</dt><dd>{entry.round}</dd></div>}
                 </dl>
               </li>

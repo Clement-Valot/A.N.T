@@ -1,4 +1,4 @@
-import type { ArmyId, GameId, GamePhase, GameView, MissionId, PlayerId, RoleId } from "../../protocol/src/index";
+import type { ArmyId, GameId, GamePhase, GameView, MissionId, OwnRoundResultView, PlayerId, RoleId } from "../../protocol/src/index";
 import { ARMIES, DEFAULT_SETTINGS, MISSIONS_V1, RULESET_VERSION, PERSONAL_COVER_RULESET_VERSION, SERVER_IDENTITIES_RULESET_VERSION, PUBLIC_GENERAL_RULESET_VERSION, PRIVATE_SABOTAGE_RULESET_VERSION, usesPrivateSabotage, usesPublicGeneralOrder, usesGeneratedCover, usesGeneratedDisinformation, type RulesetVersion, SOLDIER_ROLE, SPECIAL_ROLES, MARKET_SLOTS_BY_ROUND, MILITARY_ACTIONS, truthPm, generalRolePm, type MissionDefinition, type CardDefinition, type CardTier, type Requirement } from "../../game-data/src/index";
 
 import type {MarketRecipeView} from "../../protocol/src/index";
@@ -47,7 +47,7 @@ export type MilitaryActionType = "ATTACK"|"DEFENSE"|"JAMMER"|"INTEL_FORCE"|"INTE
 export interface MilitaryActionState { type:MilitaryActionType; targetPlayerId?:PlayerId|undefined; energyCost:number; status:"PROGRAMMED"|"REVEALED"|"CANCELLED" }
 export interface MilitaryProgrammingState { action?:MilitaryActionState|undefined; locked:boolean }
 export type AccusationType = "ARMY"|"ROLE"|"ARMY_AND_ROLE";
-export interface AccusationState { id:string; round:number; accuserId:PlayerId; targetId:PlayerId; type:AccusationType; armyGuess?:ArmyId|undefined; roleGuess?:RoleId|undefined; fingerprint:string; status:"LOCKED"|"RESOLVED"; success?:boolean; coinDelta?:number }
+export interface AccusationState { id:string; round:number; accuserId:PlayerId; targetId:PlayerId; type:AccusationType; armyGuess?:ArmyId|undefined; roleGuess?:RoleId|undefined; fingerprint:string; status:"LOCKED"|"RESOLVED"; success?:boolean; coinDelta?:number; /** After the 0..max purse limits; absent on older records. */ coinsApplied?:number }
 export interface AccusationWindowState { submitted:boolean; accusationId?:string }
 export interface StrategistInterventionState { charges:number; respondedThisRound:boolean; cancelledAttackPlayerId?:PlayerId|undefined }
 export type IntelType = "FORCE"|"ROLE"|"ARMY";
@@ -68,8 +68,10 @@ export interface CardRuntimeState { definitions:Record<string,CardDefinition>; i
 export interface PlayerState {
   id:PlayerId; displayName:string; isConnected:boolean; constructedCardCount:number;
   resources:Resources; stacks:CardStack[];
-  private:{ identity:SecretIdentity|null; score:PrivateScore; missions:MissionState[]; missionProgress:MissionProgress; missionDraft:MissionDraftState; preparation:PreparationState; role:RoleRuntimeState; intelRole:IntelRoleState; marketRole:MarketRoleState; marketPowerHistory?:MarketPowerHistory; military:MilitaryProgrammingState; accusation:AccusationWindowState; strategistIntervention:StrategistInterventionState; intelNotebook:IntelDelivery[] };
+  private:{ identity:SecretIdentity|null; score:PrivateScore; missions:MissionState[]; missionProgress:MissionProgress; missionDraft:MissionDraftState; preparation:PreparationState; role:RoleRuntimeState; intelRole:IntelRoleState; marketRole:MarketRoleState; marketPowerHistory?:MarketPowerHistory; military:MilitaryProgrammingState; accusation:AccusationWindowState; strategistIntervention:StrategistInterventionState; intelNotebook:IntelDelivery[]; roundReports?:RoundReport[] };
 }
+/** This player's own combat outcomes, kept because combat state is replaced each round. */
+export interface RoundReport { round:number; combats:Array<{side:"ATTACKER"|"DEFENDER";opponentId:PlayerId;result:"WIN"|"LOSS"|"DRAW"}>; coins:number; cancelledAttackTargetId?:PlayerId }
 export interface TruthGuess { targetPlayerId:PlayerId; armyId:ArmyId; roleId:RoleId }
 export interface TruthSubmission { playerId:PlayerId; guesses:TruthGuess[]; locked:boolean; timedOut:boolean }
 export interface TruthEvaluation { playerId:PlayerId; rawScore:number; truthPM:number; correctArmies:number; correctRoles:number; exactBoth:number }
@@ -281,7 +283,7 @@ export function advanceSystemPhase(game:GameState):GameState {
   throw new Error(game.phase==="SECRET_BRIEFING"?"MISSION_DRAFT_REQUIRES_DEAL":"PHASE_NOT_AUTOMATIC");
 }
 
-const missionView=(s:MissionState)=>{const d=missionById(s.missionId);return {id:d.id,name:d.name,difficulty:d.difficulty,scope:d.scope,pmReward:d.pmReward,completed:s.completed};};
+const missionView=(s:MissionState)=>{const d=missionById(s.missionId);return {id:d.id,name:d.name,difficulty:d.difficulty,scope:d.scope,pmReward:d.pmReward,completed:s.completed,description:d.description};};
 const cardDef=(game:GameState,instanceId:string):CardDefinition=>{const i=game.cards.instances[instanceId];if(!i)throw new Error("UNKNOWN_CARD_INSTANCE");const d=game.cards.definitions[i.definitionId];if(!d)throw new Error("UNKNOWN_CARD_DEFINITION");return d;};
 const activeDef=(game:GameState,stack:CardStack)=>cardDef(game,stack.activeCardInstanceId);
 const familyMatches=(card:CardDefinition,family:string)=>card.families.includes(family as never)||card.families.includes("UNIVERSAL");
@@ -412,7 +414,7 @@ export function strategistIntervene(game:GameState,strategistId:PlayerId,attacke
 export function strategistPassIntervention(game:GameState,strategistId:PlayerId):GameState { if(game.phase!=="ACCUSATION_WINDOW")throw new Error("INVALID_PHASE");const s=playerOrThrow(game,strategistId);const st=s.private.strategistIntervention;if(s.private.identity?.roleId!=="STRATEGIST")throw new Error("ROLE_NOT_ALLOWED");if(st.respondedThisRound)throw new Error("STRATEGIST_ALREADY_RESPONDED");return maybeCloseAccusationWindow(replacePlayer(game,{...s,private:{...s.private,strategistIntervention:{...st,respondedThisRound:true}}})); }
 
 export function resolveAccusations(game:GameState):GameState {
-  if(game.phase!=="ACCUSATION_RESOLUTION")throw new Error("INVALID_PHASE"); let players={...game.players}; const accusations=game.accusations.map(a=>{if(a.status==="RESOLVED")return a;const target=players[a.targetId]!,identity=target.private.identity!;const armyOk=a.armyGuess===undefined||a.armyGuess===identity.armyId;const roleOk=a.roleGuess===undefined||a.roleGuess===identity.roleId;const success=armyOk&&roleOk;const delta=a.type==="ARMY_AND_ROLE"?(success?2:-2):(success?1:-1);const accuser=players[a.accuserId]!;players[a.accuserId]={...accuser,resources:{...accuser.resources,coins:Math.max(0,Math.min(DEFAULT_SETTINGS.maxCoins,accuser.resources.coins+delta))},private:{...accuser.private,missionProgress:{...accuser.private.missionProgress,successfulAccusations:accuser.private.missionProgress.successfulAccusations+(success?1:0),successfulCombinedAccusations:accuser.private.missionProgress.successfulCombinedAccusations+(success&&a.type==="ARMY_AND_ROLE"?1:0)}}};return {...a,status:"RESOLVED" as const,success,coinDelta:delta};});return bump(game,{players,accusations,phase:"ROUND_CLOSING"});
+  if(game.phase!=="ACCUSATION_RESOLUTION")throw new Error("INVALID_PHASE"); let players={...game.players}; const accusations=game.accusations.map(a=>{if(a.status==="RESOLVED")return a;const target=players[a.targetId]!,identity=target.private.identity!;const armyOk=a.armyGuess===undefined||a.armyGuess===identity.armyId;const roleOk=a.roleGuess===undefined||a.roleGuess===identity.roleId;const success=armyOk&&roleOk;const delta=a.type==="ARMY_AND_ROLE"?(success?2:-2):(success?1:-1);const accuser=players[a.accuserId]!,coins=Math.max(0,Math.min(DEFAULT_SETTINGS.maxCoins,accuser.resources.coins+delta));players[a.accuserId]={...accuser,resources:{...accuser.resources,coins},private:{...accuser.private,missionProgress:{...accuser.private.missionProgress,successfulAccusations:accuser.private.missionProgress.successfulAccusations+(success?1:0),successfulCombinedAccusations:accuser.private.missionProgress.successfulCombinedAccusations+(success&&a.type==="ARMY_AND_ROLE"?1:0)}}};return {...a,status:"RESOLVED" as const,success,coinDelta:delta,coinsApplied:coins-accuser.resources.coins};});return bump(game,{players,accusations,phase:"ROUND_CLOSING"});
 }
 
 function rawConstructedForce(p:PlayerState):number { return p.stacks.reduce((n,s)=>n+s.totalPM,0); }
@@ -648,10 +650,10 @@ function projectBaseGameView(game:GameState,viewerId:PlayerId):GameView {
       programming:viewer.private.intelRole.disinformationTargetPlayerId&&viewer.private.intelRole.disinformationType?{targetPlayerId:viewer.private.intelRole.disinformationTargetPlayerId,intelType:viewer.private.intelRole.disinformationType}:null
     }}:{})
   }:{}),
-  availableActions:game.phase==="PREPARATION"&&!viewer.private.preparation.ready?[...(identity.roleId==="INTEL_OFFICER"&&!draft.replacementUsed?["INTEL_OFFICER_REPLACE_MISSION"]:[]),...(identity.roleId==="STRATEGIST"&&viewer.private.marketRole.strategistCharges>0&&!viewer.private.marketRole.strategistUsedThisRound?["STRATEGIST_PLAN_MARKET"]:[]),...(identity.roleId==="SABOTEUR"&&viewer.private.marketRole.saboteurMarketUses<2&&!viewer.private.marketRole.saboteurUsedThisRound?["SABOTEUR_MARKET_CARD","SABOTEUR_MARKET_PLAYER"]:[]),...(identity.roleId==="SPY"&&viewer.private.intelRole.spyCounterIntelCharges>0&&!viewer.private.intelRole.spyUsedThisRound?["SPY_COUNTER_INTEL"]:[]),...(identity.roleId==="DOUBLE_AGENT"&&viewer.private.intelRole.doubleAgentCoverCharges>0&&!viewer.private.intelRole.doubleAgentCoverUsedThisRound?["DOUBLE_AGENT_COVER"]:[]),...(identity.roleId==="DOUBLE_AGENT"&&viewer.private.intelRole.doubleAgentDisinformationCharges>0&&!viewer.private.intelRole.doubleAgentDisinformationUsed?["DOUBLE_AGENT_DISINFORMATION"]:[]),"PASS"]:[]},military:{locked:viewer.private.military.locked,action:viewer.private.military.action?{...viewer.private.military.action}:null},accusation:{submitted:ownAccusationState.submitted,decision:!ownAccusationState.submitted?"PENDING":ownAccusationState.accusationId?"ACCUSE":"PASS",accusation:ownAccusation?{targetPlayerId:ownAccusation.targetId,accusationType:ownAccusation.type==="ARMY_AND_ROLE"?"BOTH":ownAccusation.type,...(ownAccusation.armyGuess!==undefined?{armyId:ownAccusation.armyGuess}:{}),...(ownAccusation.roleGuess!==undefined?{roleId:ownAccusation.roleGuess}:{})}:null},...(identity.roleId==="STRATEGIST"?{strategistIntervention:{chargesRemaining:viewer.private.strategistIntervention.charges,respondedThisRound:viewer.private.strategistIntervention.respondedThisRound,decision:!viewer.private.strategistIntervention.respondedThisRound?"PENDING":viewer.private.strategistIntervention.cancelledAttackPlayerId?"INTERVENE":"PASS",cancelledAttackPlayerId:viewer.private.strategistIntervention.cancelledAttackPlayerId??null,...(strategistCanChoose?{eligibleAttacks}:{})}}:{}),intelNotebook:viewer.private.intelNotebook.map(x=>({...x}))}:null,...(market?{market}:{}),ownStacks,
+  availableActions:game.phase==="PREPARATION"&&!viewer.private.preparation.ready?[...(identity.roleId==="INTEL_OFFICER"&&!draft.replacementUsed?["INTEL_OFFICER_REPLACE_MISSION"]:[]),...(identity.roleId==="STRATEGIST"&&viewer.private.marketRole.strategistCharges>0&&!viewer.private.marketRole.strategistUsedThisRound?["STRATEGIST_PLAN_MARKET"]:[]),...(identity.roleId==="SABOTEUR"&&viewer.private.marketRole.saboteurMarketUses<2&&!viewer.private.marketRole.saboteurUsedThisRound?["SABOTEUR_MARKET_CARD","SABOTEUR_MARKET_PLAYER"]:[]),...(identity.roleId==="SPY"&&viewer.private.intelRole.spyCounterIntelCharges>0&&!viewer.private.intelRole.spyUsedThisRound?["SPY_COUNTER_INTEL"]:[]),...(identity.roleId==="DOUBLE_AGENT"&&viewer.private.intelRole.doubleAgentCoverCharges>0&&!viewer.private.intelRole.doubleAgentCoverUsedThisRound?["DOUBLE_AGENT_COVER"]:[]),...(identity.roleId==="DOUBLE_AGENT"&&viewer.private.intelRole.doubleAgentDisinformationCharges>0&&!viewer.private.intelRole.doubleAgentDisinformationUsed?["DOUBLE_AGENT_DISINFORMATION"]:[]),"PASS"]:[]},military:{locked:viewer.private.military.locked,action:viewer.private.military.action?{...viewer.private.military.action}:null},accusation:{submitted:ownAccusationState.submitted,decision:!ownAccusationState.submitted?"PENDING":ownAccusationState.accusationId?"ACCUSE":"PASS",accusation:ownAccusation?{targetPlayerId:ownAccusation.targetId,accusationType:ownAccusation.type==="ARMY_AND_ROLE"?"BOTH":ownAccusation.type,...(ownAccusation.armyGuess!==undefined?{armyId:ownAccusation.armyGuess}:{}),...(ownAccusation.roleGuess!==undefined?{roleId:ownAccusation.roleGuess}:{})}:null},...(identity.roleId==="STRATEGIST"?{strategistIntervention:{chargesRemaining:viewer.private.strategistIntervention.charges,respondedThisRound:viewer.private.strategistIntervention.respondedThisRound,decision:!viewer.private.strategistIntervention.respondedThisRound?"PENDING":viewer.private.strategistIntervention.cancelledAttackPlayerId?"INTERVENE":"PASS",cancelledAttackPlayerId:viewer.private.strategistIntervention.cancelledAttackPlayerId??null,...(strategistCanChoose?{eligibleAttacks}:{})}}:{}),intelNotebook:viewer.private.intelNotebook.map(x=>({...x})),roundResults:projectRoundResults(game,viewer)}:null,...(market?{market}:{}),ownStacks,
     ...(game.phase==="TRUTH_PHASE"||game.phase==="FINAL_SCORING"?{truth:{submitted:!!game.truth.submissions[viewerId]}}:{}),
     ...((game.phase==="DEBRIEF"||game.phase==="GAME_ENDED")?{ranking:game.truth.ranking.map(x=>({...x}))}:{}),
-    ...(game.phase==="GAME_ENDED"&&game.truth.debrief?{debrief:game.truth.debrief.map(x=>({playerId:x.playerId,armyId:x.armyId,roleId:x.roleId,score:{...x.score},missionIds:x.missions.map(m=>m.missionId)}))}:{})
+    ...(game.phase==="GAME_ENDED"&&game.truth.debrief?{debrief:game.truth.debrief.map(x=>({playerId:x.playerId,armyId:x.armyId,roleId:x.roleId,score:{...x.score},missionIds:x.missions.map(m=>m.missionId),missions:x.missions.map(missionView)}))}:{})
   };
 }
 
@@ -746,6 +748,25 @@ export function resolveCombats(game:GameState):GameState {
   const resolvedCombats=history.resolvedCombats+combats.filter(c=>c.status==="RESOLVED").length;
   return bump(game,{players,combat:{combats,transferIntents:intents},combatHistory:{resolvedCombats,complete:history.complete},phase:"TRANSFER_RESOLUTION"});
 }
+function roundReport(game:GameState,p:PlayerState,coins:number):RoundReport {
+  const action=p.private.military.action;
+  const combats=combatRuntime(game).combats.filter(c=>c.status==="RESOLVED"&&(c.attackerId===p.id||c.defenderId===p.id)).map(c=>{
+    const attacking=c.attackerId===p.id;
+    return {side:attacking?"ATTACKER" as const:"DEFENDER" as const,opponentId:attacking?c.defenderId:c.attackerId,
+      result:!c.winnerId?"DRAW" as const:c.winnerId===p.id?"WIN" as const:"LOSS" as const};
+  });
+  return {round:game.round,combats,coins,...(action?.type==="ATTACK"&&action.status==="CANCELLED"&&action.targetPlayerId?{cancelledAttackTargetId:action.targetPlayerId}:{})};
+}
+/** Only what the viewer took part in: own combats and own resolved accusations. */
+function projectRoundResults(game:GameState,viewer:PlayerState):OwnRoundResultView[] {
+  const reports=viewer.private.roundReports??[],accusations=game.accusations.filter(a=>a.accuserId===viewer.id&&a.status==="RESOLVED"&&typeof a.success==="boolean");
+  return [...new Set([...reports.map(r=>r.round),...accusations.map(a=>a.round)])].sort((a,b)=>a-b).map(round=>{
+    const report=reports.find(r=>r.round===round),a=accusations.find(x=>x.round===round);
+    return {round,combats:report?report.combats.map(c=>({side:c.side,opponentId:c.opponentId,result:c.result})):null,combatCoins:report?report.coins:null,
+      ...(report?.cancelledAttackTargetId?{cancelledAttackTargetId:report.cancelledAttackTargetId}:{}),
+      ...(a?{accusation:{targetPlayerId:a.targetId,accusationType:a.type==="ARMY_AND_ROLE"?"BOTH" as const:a.type,...(a.armyGuess!==undefined?{armyId:a.armyGuess}:{}),...(a.roleGuess!==undefined?{roleId:a.roleGuess}:{}),success:a.success!,coins:a.coinsApplied??null}}:{})};
+  });
+}
 /** Step 10: aggregate simultaneous combat coin deltas, then apply per-round caps. Defense caps combat loss at -1. */
 export function resolveCombatTransfers(game:GameState):GameState {
   if(game.phase!=="TRANSFER_RESOLUTION")throw new Error("INVALID_PHASE");
@@ -764,7 +785,7 @@ export function resolveCombatTransfers(game:GameState):GameState {
     if(amount<=0)continue;
     delta[from.id]=(delta[from.id]??0)-amount; delta[to.id]=(delta[to.id]??0)+amount;
   }
-  for(const [id,p] of Object.entries(players)){const d=delta[id]??0;players[id]={...p,resources:{...p.resources,coins:p.resources.coins+d,combatCoinDeltaThisRound:d}};}
+  for(const [id,p] of Object.entries(players)){const d=delta[id]??0;players[id]={...p,resources:{...p.resources,coins:p.resources.coins+d,combatCoinDeltaThisRound:d},private:{...p.private,roundReports:[...(p.private.roundReports??[]),roundReport(game,p,d)]}};}
   return bump(game,{players,phase:"DEFERRED_EFFECTS"});
 }
 

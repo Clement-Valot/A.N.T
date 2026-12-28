@@ -20,7 +20,7 @@ export type GamePhase =
   | "FINAL_SCORING" | "DEBRIEF" | "GAME_ENDED";
 
 export interface PublicPlayerView { id:PlayerId; displayName:string; constructedCardCount:number; isConnected:boolean; }
-export interface MissionView { id:MissionId; name:string; difficulty:MissionDifficulty; scope:MissionScope; pmReward:number; completed:boolean; }
+export interface MissionView { id:MissionId; name:string; difficulty:MissionDifficulty; scope:MissionScope; pmReward:number; completed:boolean; /** Absent on older servers. */ description?:string; }
 export interface MissionDraftView { offered:MissionView[]; selected:MissionView[]; locked:boolean; replacementUsed:boolean; }
 export interface DoubleAgentCoverView {
   policy?: "MANUAL" | "SERVER_GENERATED";
@@ -58,7 +58,20 @@ export interface OwnStrategistInterventionView {
   // existing STRATEGIST_INTERVENE selection parameter, not a combat identifier.
   eligibleAttacks?:Array<{attackerId:PlayerId;targetPlayerId:PlayerId}>;
 }
+/** One finished round, seen by one player only. Never a Force, an army, a role
+ * or the reason for a result; the other participant is only a public player id. */
+export interface OwnRoundResultView {
+  round:number;
+  /** Null: played before results were recorded. */
+  combats:Array<{side:"ATTACKER"|"DEFENDER";opponentId:PlayerId;result:"WIN"|"LOSS"|"DRAW"}>|null;
+  /** Coins really moved by all combats of the round, caps included. */
+  combatCoins:number|null;
+  cancelledAttackTargetId?:PlayerId;
+  accusation?:{targetPlayerId:PlayerId;accusationType:"ARMY"|"ROLE"|"BOTH";armyId?:ArmyId;roleId?:RoleId;success:boolean;coins:number|null};
+}
 export interface OwnPrivateView {
+  /** Finished rounds, oldest first. Absent on older servers. */
+  roundResults?:OwnRoundResultView[];
   /** Spy owner only; no interception outcome is exposed. */
   spyCounterIntel?:{chargesRemaining:number|null;usedThisRound:boolean|null;targetPlayerId:PlayerId|null;canProgram:boolean};
   /** Saboteur's accepted target this round, independent of the target's stacks. */
@@ -112,7 +125,7 @@ export interface OwnMarketPowersView {
 export type MarketPowerProgrammingStatus="NOT_USED"|"PROGRAMMED"|"APPLIED"|"NO_EFFECT"|"UNAVAILABLE";
 export interface TruthStatusView { submitted:boolean; }
 export interface FinalRankingView { rank:number; playerId:PlayerId; totalPM:number }
-export interface DebriefPlayerView { playerId:PlayerId; armyId:ArmyId; roleId:RoleId; score:{cardsPM:number;missionsPM:number;rolePM:number;truthPM:number;totalPM:number}; missionIds:MissionId[] }
+export interface DebriefPlayerView { playerId:PlayerId; armyId:ArmyId; roleId:RoleId; score:{cardsPM:number;missionsPM:number;rolePM:number;truthPM:number;totalPM:number}; missionIds:MissionId[]; missions?:MissionView[] }
 export interface DecisionDeadlineView { decisionDeadline?:{phase:"MISSION_DRAFT"|"PREPARATION";round:number;expiresAt:string}; }
 export interface GameView extends DecisionDeadlineView { generalOrder?:{round:number;order:GeneralOrder}|null; gameId:GameId; gameVersion:number; round:number; phase:GamePhase; players:PublicPlayerView[]; own:OwnPrivateView|null; truth?:TruthStatusView; ranking?:FinalRankingView[]; debrief?:DebriefPlayerView[]; market?:MarketView; ownStacks?:OwnStackView[]; }
 

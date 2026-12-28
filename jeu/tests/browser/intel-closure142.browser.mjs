@@ -4,6 +4,7 @@ import {mkdtemp,readFile,writeFile,mkdir,readdir,unlink,rmdir} from 'node:fs/pro
 import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {createServer} from 'node:net';
+import {intelTypeLabel,intelValueLabel} from '../../apps/client/src/labels.ts';
 import {powers,action} from './intel-closure142.fixture.mjs';
 const root=resolve(import.meta.dirname,'../..');
 async function free(port){await new Promise((ok,no)=>{const s=createServer();s.once('error',()=>no(Error('ISOLATED_PORT_NOT_FREE_'+port)));s.listen(port,'127.0.0.1',()=>s.close(ok));});}
@@ -32,7 +33,7 @@ test('142D Intel chain, first delivery economy, exact notebook recovery',async({
    await context.route('**/*',r=>{const u=new URL(r.request().url());return u.hostname==='127.0.0.1'&&u.port==='5174'?r.continue():r.abort();});
    await context.routeWebSocket('**/*',route=>{const u=new URL(route.url());if(u.hostname!=='127.0.0.1'||!['3102','5174'].includes(u.port)){route.close();return;}const upstream=route.connectToServer();if(u.port==='5174')return;const id=session.credentials.find(c=>c.token===u.searchParams.get('token'))?.playerId;if(!id)throw Error('UNEXPECTED_SESSION');
     route.onMessage(raw=>{const e=JSON.parse(String(raw));sent.push(e);if(dropNext){dropNext=false;dropId=e.commandId;}upstream.send(raw);});upstream.onMessage(raw=>{const m=JSON.parse(String(raw));observe(id,m);if(m.type==='COMMAND_RESULT'&&m.result.commandId===dropId&&!m.result.duplicate&&m.result.ok){route.close({code:1000,reason:'isolated-intel-ack-loss'});return;}route.send(raw);});});
-   const login=async id=>{const c=session.credentials.find(c=>c.playerId===id),p=await context.newPage();p.on('pageerror',()=>errors.push('JAVASCRIPT_ERROR'));await p.goto('http://127.0.0.1:5174');await p.locator('#player-id').fill(id);await p.getByPlaceholder('Jeton de session').fill(c.token);await p.getByRole('button',{name:'Se connecter',exact:true}).click();await expect(p.getByRole('heading',{name:'Centre d’opérations',exact:true})).toBeVisible();return p;};
+   const login=async id=>{const c=session.credentials.find(c=>c.playerId===id),p=await context.newPage();p.on('pageerror',()=>errors.push('JAVASCRIPT_ERROR'));await p.goto('http://127.0.0.1:5174');await p.locator('#player-id').fill(id);await p.getByPlaceholder('Jeton de session').fill(c.token);await p.getByRole('button',{name:'Se connecter',exact:true}).click();await expect(p.locator('.phase-header')).toBeVisible();return p;};
    const recover=async(id,original)=>{const b=await connect(session.credentials.find(c=>c.playerId===id)),before=JSON.parse(JSON.stringify(views.get(id))),v=version,{r}=await b.send(original.command,original);expect(r.duplicate).toBe(true);expect(r.gameVersion).toBe(v);expect(r.view.own).toEqual(before.own);expect(r.view.ownStacks).toEqual(before.ownStacks);replays.push({command:original.command.type,duplicate:true,unchanged:true});};
    const ui=async(id,command,label,lose=false)=>{
     await bots.get(id).close();const page=await login(id);let panel,verify,confirm;
@@ -66,7 +67,7 @@ test('142D Intel chain, first delivery economy, exact notebook recovery',async({
     await bots.get(id).close();const expected=JSON.parse(JSON.stringify(views.get(id).own)),stacks=JSON.parse(JSON.stringify(views.get(id).ownStacks));
     for(let pass=0;pass<2;pass++){
      const page=await login(id);expect(views.get(id).own).toEqual(expected);expect(views.get(id).ownStacks).toEqual(stacks);const notebook=page.locator('.intel-notebook'),entries=expected.intelNotebook;await expect(notebook.locator('li')).toHaveCount(entries.length);
-     for(const [i,e] of entries.entries()){const li=notebook.locator('li').nth(i);await expect(li.locator('h3')).toHaveText('Fiction '+e.targetPlayerId.split('-')[1]);for(const [key,value] of [['Type',e.type],['Valeur reçue',e.displayedValue],['Manche',e.round]])await expect(li.locator('dl > div').filter({has:page.getByText(key,{exact:true})}).locator('dd')).toHaveText(String(value));expect(Object.keys(e).sort()).toEqual(['attemptId','displayedValue','round','targetPlayerId','type']);}
+     for(const [i,e] of entries.entries()){const li=notebook.locator('li').nth(i);await expect(li.locator('h3')).toHaveText('Fiction '+e.targetPlayerId.split('-')[1]);for(const [key,value] of [['Type',intelTypeLabel(e.type)],['Valeur reçue',intelValueLabel(e.displayedValue)],['Manche',e.round]])await expect(li.locator('dl > div').filter({has:page.getByText(key,{exact:true})}).locator('dd')).toHaveText(String(value));expect(Object.keys(e).sort()).toEqual(['attemptId','displayedValue','round','targetPlayerId','type']);}
      await expect(notebook).not.toContainText(/falsifi|désinformation|couverture/i);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await notebook.screenshot({path:join(folder,'notebook-'+id+'-'+pass+'.png')});await page.close();
     }
     await connect(session.credentials.find(c=>c.playerId===id));

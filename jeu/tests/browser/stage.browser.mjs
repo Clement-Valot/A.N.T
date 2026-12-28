@@ -9,7 +9,7 @@ import {randomUUID} from 'node:crypto';
 test('141N nine real React players: missions and preparation, refusal, lost ACK and reconnect',async({browser},info)=>{
  let server,client,context;const pages=[],sent=[],receipts=[],errors=[],views=new Map();let conflict='SELECT_MISSIONS',drop=null;
  const panel=p=>p.locator('.stage-decision');
- async function choose(p){await p.bringToFront();const cards=panel(p).locator('button.mission-card');const personal=cards.filter({hasText:'PERSONAL'});if(await personal.count()>=2){await personal.nth(0).click();await personal.nth(1).click();}else{await personal.nth(0).click();await cards.filter({hasText:'COLLECTIVE'}).nth(0).click();}await panel(p).getByRole('button',{name:'Vérifier mes missions',exact:true}).click();}
+ async function choose(p){await p.bringToFront();const cards=panel(p).locator('button.mission-card');const personal=cards.filter({hasText:'Personnelle'});if(await personal.count()>=2){await personal.nth(0).click();await personal.nth(1).click();}else{await personal.nth(0).click();await cards.filter({hasText:'COLLECTIVE'}).nth(0).click();}await panel(p).getByRole('button',{name:'Vérifier mes missions',exact:true}).click();}
  async function finish(p){await p.bringToFront();await panel(p).getByRole('button',{name:'Vérifier la fin de préparation',exact:true}).click();await panel(p).getByRole('button',{name:'Confirmer la fin de préparation',exact:true}).click();await expect(panel(p)).toContainText('Préparation terminée');}
  try{
   server=await start('mechanic-server.mjs');client=await start('isolated-client.mjs');const sessions=JSON.parse(await readFile(server.ready.sessionsFile,'utf8'));

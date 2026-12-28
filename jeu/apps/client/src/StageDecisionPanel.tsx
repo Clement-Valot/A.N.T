@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
+import {missionKind} from "./labels";
 
 export function stageCommand(view:GameView,ids:string[]):ClientCommand|null{
  if(!view.own)return null;
@@ -35,7 +36,7 @@ export function StageDecisionPanel({view,connected,pending,message,onSubmit}:{vi
  return <section className="military-panel stage-decision" aria-label={draft?"Choix des missions":"Fin de préparation"} aria-busy={pending}>
   <h3 id="stage-decision-heading" tabIndex={-1}>{draft?"Choisir mes missions":"Terminer ma préparation"}</h3><DecisionClock view={view}/>
   {message&&<p role="status">{message}</p>}{pending&&<p role="status">Réponse authoritative attendue. Aucun nouvel envoi autorisé.</p>}
-  {draft&&<><p>Conservez deux missions distinctes, dont au maximum une collective.</p><div className="mission-list">{view.own.missionDraft.offered.map(m=><button key={m.id} type="button" aria-pressed={selected.includes(m.id)} className={`mission-card ${selected.includes(m.id)?"mission-selected":""}`} disabled={disabled||confirm} onClick={()=>setIds(current=>current.includes(m.id)?current.filter(id=>id!==m.id):current.length<2?[...current,m.id]:current)}><strong>{m.name}</strong><span>{m.scope} · {m.difficulty} · {m.pmReward} PM</span></button>)}</div></>}
+  {draft&&<><p>Conservez deux missions distinctes, dont au maximum une collective.</p><div className="mission-list">{view.own.missionDraft.offered.map(m=><button key={m.id} type="button" aria-pressed={selected.includes(m.id)} className={`mission-card ${selected.includes(m.id)?"mission-selected":""}`} disabled={disabled||confirm} onClick={()=>setIds(current=>current.includes(m.id)?current.filter(id=>id!==m.id):current.length<2?[...current,m.id]:current)}><strong>{m.name}</strong>{m.description&&<span>{m.description}</span>}<span>{missionKind(m)}</span></button>)}</div></>}
   {locked?<p>{draft?"Sélection verrouillée":"Préparation terminée"} — décision authoritative enregistrée. En attente des autres joueurs.</p>:confirm?<div className="military-confirmation" role="group" aria-label="Confirmation de la décision">
    {draft?<p>Conserver : {ids.map(id=>view.own!.missionDraft.offered.find(m=>m.id===id)?.name).join(" ; ")} ?</p>:<p>Clôturer votre préparation ? Les pouvoirs déjà programmés sont conservés ; aucune nouvelle programmation ne sera autorisée pour cette manche.</p>}
    <p>Cette décision est irréversible.</p><div className="actions"><button type="button" disabled={disabled||!command} onClick={()=>{if(command&&!disabled&&!sent.current){sent.current=true;setConfirm(false);onSubmit(command);}}}>{draft?"Confirmer mes missions":"Confirmer la fin de préparation"}</button><button type="button" disabled={pending} className="secondary" onClick={()=>setConfirm(false)}>Revenir au choix</button></div>

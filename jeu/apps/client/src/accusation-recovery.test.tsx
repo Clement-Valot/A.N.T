@@ -43,7 +43,7 @@ describe("141V accusation recovery",()=>{
   expect(r.isUncertain()).toBe(true);expect(r.settle({commandId:"original",ok:false,code:"DOMAIN_REJECTED",message:"INVALID_TARGET",gameVersion:v.gameVersion})).toBe(false);expect(r.hasPending()).toBe(true);
  });
  it("restores accusation and pass, with missing historical details explicit",()=>{
-  const g=accusationFixture();for(const [state,text] of [[submitAccusation(g,actor,"player-3","ARMY",{armyId:"NAVAL"}),"NAVAL"],[passAccusation(g,actor),"passage"]] as const){
+  const g=accusationFixture();for(const [state,text] of [[submitAccusation(g,actor,"player-3","ARMY",{armyId:"NAVAL"}),"Naval"],[passAccusation(g,actor),"passage"]] as const){
    const v=projectGameView(JSON.parse(JSON.stringify(state)),actor),h=renderToStaticMarkup(<AccusationPanel view={v} playerId={actor} connected pending={false} error="" canSend={()=>false} onSubmit={()=>{}}/>);
    expect(h).toContain("Décision verrouillée");expect(h).toContain(text);expect(h).not.toContain('id="accusation-target"');
   }

@@ -42,6 +42,8 @@ import {PhaseHeader} from "./PhaseHeader";
 import {PhaseNavigation} from "./PhaseNavigation";
 import type {ClientState} from "./index";
 import {LobbyScreen} from "./LobbyScreen";
+import {RoundResultsPanel,roundResultsFirst} from "./RoundResultsPanel";
+import {actionLabel,armyLabel,missionKind,roleLabel} from "./labels";
 import {SeatMemory,lobbyApi} from "./lobby";
 
 const endpointConfig=clientEndpoint({
@@ -578,9 +580,9 @@ setConnectedPlayerId("");
           <aside className="panel">
             <div className="phase">Identité secrète</div>
             <h2 className="army-air">
-              {view.own?.armyId ?? "Inconnue"}
+              {view.own ? armyLabel(view.own.armyId) : "Inconnue"}
             </h2>
-            <p>Rôle : <strong>{view.own?.roleId ?? "Inconnu"}</strong></p>
+            <p>Rôle : <strong>{view.own ? roleLabel(view.own.roleId) : "Inconnu"}</strong></p>
             <p>
               PM privés : <strong>{view.own?.score.totalPM ?? 0}</strong>
             </p>
@@ -593,6 +595,7 @@ setConnectedPlayerId("");
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
             <CommandRecoveryPanel pending={commandRecovery.current.hasPending()} uncertain={commandRecovery.current.isUncertain()} action={commandRecovery.current.action()}
               canRecover={status==="CONNECTED"&&commandRecovery.current.canRecover(view,connectedPlayerId)} onRecover={recoverMarketCommand}/>
+            {roundResultsFirst(view)&&<RoundResultsPanel view={view}/>}
             <FinalResultsPanel view={view} playerId={connectedPlayerId}/>
             <TruthPanel view={view} playerId={connectedPlayerId} canSubmit={status === "CONNECTED" && !commandRecovery.current.hasPending() && truthGuard.current.canSubmit(view, connectedPlayerId)} pending={truthPending||commandRecovery.current.hasPending()} error={truthMessage} onSubmit={submitCommand}/>
             <AccusationPanel
@@ -656,7 +659,7 @@ setConnectedPlayerId("");
       <div className="preparation-actions">
         {view.own.preparation.availableActions.map((action) => (
           <div className="player" key={action}>
-            {action}
+            {actionLabel(action)}
           </div>
         ))}
       </div>
@@ -670,7 +673,8 @@ setConnectedPlayerId("");
 
 </section>
 )}
-          {view.phase==="MISSION_DRAFT"?<StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>:<><h2>Mes missions</h2>{view.own?.missionDraft.selected.map(m=><p key={m.id}>{m.name} · {m.completed?"Accomplie":"En cours"}</p>)}</>}
+          {view.phase==="MISSION_DRAFT"?<StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>:<><h2>Mes missions</h2>{view.own?.missionDraft.selected.map(m=><div className="mission-item" key={m.id}><p>{m.name} · {m.completed?"Accomplie":"En cours"}</p>{m.description&&<p>{m.description}</p>}<p className="muted">{missionKind(m)}</p></div>)}</>}
+            {!roundResultsFirst(view)&&<RoundResultsPanel view={view}/>}
             <IntelNotebookPanel view={view} />
             {error && <p style={{ color: "#f1a24a" }}>{error}</p>}
           </section>

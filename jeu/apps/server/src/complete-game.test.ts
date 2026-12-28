@@ -179,7 +179,8 @@ describe("M4.7 D complete isolated authoritative game (not browser E2E)", () => 
       expect(message.view.debrief).toHaveLength(9);
       for (const detail of message.view.debrief!) {
         const actual = final.players[detail.playerId]!;
-        expect(detail).toEqual({ playerId: actual.id, ...actual.private.identity!, score: actual.private.score, missionIds: actual.private.missions.map(m => m.missionId) });
+        expect(detail).toEqual({ playerId: actual.id, ...actual.private.identity!, score: actual.private.score, missionIds: actual.private.missions.map(m => m.missionId), missions: detail.missions });
+        expect(detail.missions!.map(m => [m.id, m.completed])).toEqual(actual.private.missions.map(m => [m.missionId, m.completed]));
       }
       expect(message.view.own!.intelNotebook).toHaveLength(id === "p1" ? 1 : 0);
       expect(JSON.stringify(message.view)).not.toContain("guesses");

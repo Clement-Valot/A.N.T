@@ -43,7 +43,7 @@ for(const campaign of ['A','B'])test(`141Z campaign ${campaign}: nine React sess
   }
   await until(()=>views.size===9&&[...views.values()].every(v=>v.players.every(p=>p.isConnected)));
   for(let i=0;i<9;i++){const own=views.get(`player-${i+1}`).own;roles.push({player:`player-${i+1}`,role:own.roleId,army:own.armyId});
-   await act(i,'SELECT_MISSIONS',async p=>{const cards=p.locator('.stage-decision button.mission-card'),personal=cards.filter({hasText:'PERSONAL'});if(await personal.count()>=2){await personal.nth(0).click();await personal.nth(1).click();}else{await personal.first().click();await cards.filter({hasText:'COLLECTIVE'}).first().click();}await button(p,'Vérifier mes missions').click();await button(p,'Confirmer mes missions').click();});
+   await act(i,'SELECT_MISSIONS',async p=>{const cards=p.locator('.stage-decision button.mission-card'),personal=cards.filter({hasText:'Personnelle'});if(await personal.count()>=2){await personal.nth(0).click();await personal.nth(1).click();}else{await personal.first().click();await cards.filter({hasText:'COLLECTIVE'}).first().click();}await button(p,'Vérifier mes missions').click();await button(p,'Confirmer mes missions').click();});
   }
   const find=role=>roles.findIndex(r=>r.role===role),spy=find('SPY'),agent=find('DOUBLE_AGENT'),general=find('GENERAL'),diplomat=find('DIPLOMAT'),strategist=find('STRATEGIST'),soldier=find('SOLDIER'),saboteur=find('SABOTEUR'),officer=find('INTEL_OFFICER');
   for(let round=1;round<=9;round++){

@@ -19,6 +19,7 @@ export function phaseDestinations(view:GameView,connected:boolean,pending:boolea
  if(view.phase==="TRUTH_PHASE")add("truth-heading","Instant de Vérité",view.truth?.submitted);
  if(["FINAL_SCORING","DEBRIEF","GAME_ENDED"].includes(view.phase))items.push({id:"final-results-heading",label:"Résultats",state:"Consultation"});
  items.push(...specializedDestinations(view));
+ if(view.own?.roundResults?.length)items.push({id:"round-results-heading",label:"Mes résultats",state:"Consultation"});
  // The notebook always renders, including its unavailable-data explanation.
  items.push({id:"intel-notebook-heading",label:"Carnet de renseignements",state:"Consultation"});
  return items;

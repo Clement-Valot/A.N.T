@@ -1,5 +1,6 @@
 import React from "react";
 import type { GameView } from "../../../packages/protocol/src/index";
+import { armyLabel, roleLabel } from "./labels";
 
 /** Preserve the server's order and ranks. Debrief fields are public only once ended. */
 export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: string}) {
@@ -27,16 +28,16 @@ export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: s
             </header>
             <p className="final-total">Total : <strong>{entry.totalPM} PM</strong></p>
             <dl className="final-details">
-              <div><dt>Armée réelle</dt><dd>{detail?.armyId ?? "Non communiquée"}</dd></div>
-              <div><dt>Rôle réel</dt><dd>{detail?.roleId ?? "Non communiqué"}</dd></div>
+              <div><dt>Armée réelle</dt><dd>{detail ? armyLabel(detail.armyId) : "Non communiquée"}</dd></div>
+              <div><dt>Rôle réel</dt><dd>{detail ? roleLabel(detail.roleId) : "Non communiqué"}</dd></div>
               <div><dt>PM cartes</dt><dd>{detail?.score?.cardsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM missions</dt><dd>{detail?.score?.missionsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM rôle</dt><dd>{detail?.score?.rolePM ?? "Non communiqué"}</dd></div>
               <div><dt>PM Instant de Vérité</dt><dd>{detail?.score?.truthPM ?? "Non communiqué"}</dd></div>
             </dl>
-            <p className="final-missions">Identifiants des missions : {detail?.missionIds
+            {detail?.missions ? <p className="final-missions">Missions : {detail.missions.map(m => `${m.name} (${m.completed ? `accomplie, ${m.pmReward} PM` : "non accomplie"})`).join(", ") || "aucune"}.</p> : <p className="final-missions">Identifiants des missions : {detail?.missionIds
               ? detail.missionIds.length ? detail.missionIds.join(", ") : "Aucune mission communiquée."
-              : "Non communiqués."}</p>
+              : "Non communiqués."}</p>}
           </li>;
         })}
       </ol>

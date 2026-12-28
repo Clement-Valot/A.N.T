@@ -1,0 +1,109 @@
+// A whole nine-round game: one player in a real browser, eight scripted ones.
+// Checks that results, accusations and mission texts are readable on screen.
+// Needs the persistent server and client already running (see M5.1 guide):
+//   node tests/persistent/game.browser.mjs [screenshot folder]
+import assert from "node:assert/strict";
+import {join} from "node:path";
+import {chromium} from "@playwright/test";
+const url=process.env.ANT_JEU_URL??"http://127.0.0.1:5175",ws=process.env.ANT_JEU_WS??"ws://127.0.0.1:3103/ws",shots=process.argv[2];
+const post=async(path,body={},token)=>(await fetch(url+path,{method:"POST",headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)})).json();
+
+/** Plays the simplest legal move of each step; round 1 has fights and accusations. */
+function decide(v,me){
+  const own=v.own,one=v.players.find(p=>p.displayName==="Ana").id;
+  if(v.phase==="MISSION_DRAFT"&&!own.missionDraft.locked){
+    const o=own.missionDraft.offered,first=o.find(m=>m.scope==="PERSONAL");
+    return {type:"SELECT_MISSIONS",payload:{missionIds:[first.id,o.find(m=>m!==first).id]}};
+  }
+  if(v.phase==="PREPARATION"&&!own.preparation.ready)return {type:"PASS_PREPARATION",payload:{}};
+  if(v.phase==="MARKET"&&v.market.activePlayerId===me)return {type:"PASS_MARKET",payload:{}};
+  if(v.phase==="MILITARY_PROGRAMMING"&&!own.military.locked)return v.round===1&&me===v.players[1].id?{type:"PROGRAM_MILITARY",payload:{actionType:"ATTACK",targetPlayerId:one}}:{type:"PROGRAM_MILITARY",payload:{actionType:"EXERCISE"}};
+  if(v.phase==="ACCUSATION_WINDOW"){
+    if(!own.accusation.submitted)return {type:"PASS_ACCUSATION",payload:{}};
+    if(own.strategistIntervention?.decision==="PENDING"&&own.strategistIntervention.chargesRemaining)return {type:"STRATEGIST_PASS",payload:{}};
+  }
+  if(v.phase==="TRUTH_PHASE"&&!v.truth.submitted)return {type:"SUBMIT_TRUTH",payload:{guesses:v.players.filter(p=>p.id!==me).map(p=>({targetPlayerId:p.id,armyId:"AIR",roleId:"SOLDIER"}))}};
+}
+const views={};let sequence=0;
+function bot(token,me){
+  const socket=new WebSocket(`${ws}?token=${token}`);let busy=false;
+  const act=()=>{const v=views[me],command=!busy&&v&&decide(v,me);if(!command)return;busy=true;
+    socket.send(JSON.stringify({commandId:`robot-${me}-${++sequence}`,gameId:v.gameId,playerId:me,expectedGameVersion:v.gameVersion,command}));};
+  socket.onmessage=e=>{
+    const m=JSON.parse(e.data),v=m.type==="COMMAND_RESULT"?m.result.view:m.view;
+    if(v&&v.gameVersion>=(views[me]?.gameVersion??0))views[me]=v;
+    if(m.type==="COMMAND_RESULT"){busy=false;if(!m.result.ok&&!/CONFLICT/.test(`${m.result.code}${m.result.message}`)){console.error(me,m.result.message);return;}}
+    act();
+  };
+  return socket;
+}
+const browser=await chromium.launch(process.env.ANT_CHROME?{executablePath:process.env.ANT_CHROME,args:["--no-sandbox"]}:{channel:"chrome"});
+const sockets=[],problems=[];let page;
+try{
+  const host=await post("/lobby",{name:"Ana"}),code=host.lobby.code,seats=[];
+  for(const name of ["Bruno","Chloé","David","Élise","Farid","Gaëlle","Hugo","Inès"]){const e=await post(`/lobby/${code}/join`,{name});seats.push(e);await post(`/lobby/${code}/ready`,{ready:true},e.token);}
+  const started=await post(`/lobby/${code}/start`,{},host.token);assert.ok(started.gameId);
+  page=await (await browser.newContext({viewport:{width:1280,height:900}})).newPage();page.setDefaultTimeout(10_000);
+  page.on("pageerror",e=>problems.push(e.message));
+  await page.addInitScript(seat=>sessionStorage.setItem("ant-place",seat),JSON.stringify({code,token:host.token,playerId:started.you,name:"Ana",started:true}));
+  await page.goto(url);
+  const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
+  const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
+  // The panels drop an open confirmation whenever another player acts, so ask again.
+  const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});return;}catch(e){if(i===20)throw e;}};
+  await title.getByText("Choix des missions").waitFor();
+  const card=page.locator("button.mission-card").first();
+  assert.match(await card.innerText(),/[a-zé]{3,}.*\n(.*\n)?.*(Personnelle|Collective) · (Facile|Moyenne|Difficile) · \d PM/s);await shot("missions");
+  for(const e of seats)sockets.push(bot(e.token,e.lobby.you));
+  const chosen=page.locator("button.mission-card").filter({hasText:"Personnelle"});await chosen.first().click();
+  const other=page.locator('button.mission-card[aria-pressed="false"]');await other.first().click();
+  await press("Vérifier mes missions","Confirmer mes missions");
+  // Each step is answered once; the loop ends with the final ranking.
+  let done="",round=()=>page.locator(".phase-header .phase").innerText();
+  for(const end=Date.now()+100_000;;){
+    if(Date.now()>end)throw new Error("GAME_TOO_LONG");
+    const step=await title.innerText(),key=`${await round()} ${step}`,first=/MANCHE 1$/i.test(await round());
+    if(step==="Partie terminée")break;
+    if(key!==done){
+      if(step==="Préparation"){
+        if(/MANCHE 2$/i.test(await round())){
+          const text=await results.innerText();
+          assert.match(text,/Vos résultats de la manche 1/);assert.match(text,/(Victoire|Défaite|Égalité)\s+Vous avez attaqué Chloé\./);
+          assert.match(text,/(Victoire|Défaite|Égalité)\s+Bruno vous a attaqué\./);assert.match(text,/(Juste|Fausse)\s+David : armée Terre\./);
+          await shot("resultats");
+          await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+          if(shots)await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
+          await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor();
+        }
+        await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
+      }else if(step==="Marché"){
+        if(!await button("Passer mon tour").isEnabled().catch(()=>false)){await page.waitForTimeout(30);continue;}
+        await button("Passer mon tour").click();
+      }else if(step==="Programmation militaire"){
+        await page.locator("#military-action").selectOption(first?"ATTACK":"EXERCISE");
+        if(first)await page.locator("#military-target").selectOption({label:"Chloé"});
+        await press("Vérifier mon action","Confirmer et verrouiller");
+      }else if(step==="Accusations et intervention"){
+        if(first){
+          await page.locator("#accusation-target").selectOption({label:"David"});await page.locator("#accusation-army").selectOption({label:"Terre"});
+          await press("Vérifier mon accusation","Confirmer et verrouiller");
+        }else await press("Passer mon accusation","Confirmer et verrouiller");
+        if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
+      }else if(step==="Instant de Vérité"){
+        assert.match(await results.innerText(),/manche 9/);
+        for(const s of await page.locator('.truth-panel select[id^="truth-army"]').all())await s.selectOption({label:"Naval"});
+        for(const s of await page.locator('.truth-panel select[id^="truth-role"]').all())await s.selectOption({label:"Soldat"});
+        await press("Vérifier mes huit réponses","Confirmer et verrouiller mes réponses");
+      }else{await page.waitForTimeout(30);continue;}
+      done=key;
+    }
+    await page.waitForTimeout(30);
+  }
+  const ranking=await page.locator(".final-results").innerText();
+  assert.match(ranking,/Missions : .+\((non accomplie|accomplie, \d PM)\)/);assert.doesNotMatch(ranking,/SOLDIER|LAND|M_[A-Z]+_\d/);await shot("fin");
+  const text=await page.locator("main").innerText();assert.equal(await results.locator("details section").count(),8);assert.doesNotMatch(text,/PERSONAL|COLLECTIVE\b ·/);
+  // Nobody else is told about the fight between Ana and Chloé.
+  const david=views[seats[2].lobby.you];assert.deepEqual(david.own.roundResults[0].combats,[]);
+  assert.deepEqual(problems,[]);console.log("Partie complète : neuf manches, OK");
+}catch(error){console.error(problems,page&&(await page.locator("main").innerText().catch(()=>"")).slice(0,1500));if(shots&&page)await page.screenshot({path:join(shots,"echec.png"),fullPage:true}).catch(()=>{});throw error;}
+finally{for(const s of sockets)s.close();await browser.close();}

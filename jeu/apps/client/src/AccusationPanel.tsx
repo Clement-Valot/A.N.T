@@ -2,7 +2,10 @@ import React, { useEffect, useState } from "react";
 import type { ArmyId, GameView, RoleId } from "../../../packages/protocol/src/index";
 import { ARMIES } from "../../../packages/game-data/src/index";
 import { accusationRoles, type WindowCommand } from "./accusation";
+import {armyLabel,roleLabel} from "./labels";
 import {strategistInterventionPresent} from "./specialized-panels";
+
+const typeLabel={ARMY:"Armée",ROLE:"Rôle",BOTH:"Armée et rôle"} as const;
 
 export function DecisionConfirmation({ summary, disabled, onConfirm, onCancel }: {
   summary: string; disabled: boolean; onConfirm: () => void; onCancel: () => void;
@@ -51,8 +54,8 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
       <h3 id="own-accusation-heading" tabIndex={-1}>Votre accusation</h3>
       {accusation?.submitted?<div className="decision-summary" role="status">
         <p>Décision verrouillée : {accusation.decision==="PASS"?"passage":accusation.decision==="ACCUSE"?"accusation":"décision enregistrée"}.</p>
-        {guess&&<p>Cible : {name(guess.targetPlayerId)} · Type : {guess.accusationType}
-          {guess.armyId&&` · Armée supposée : ${guess.armyId}`}{guess.roleId&&` · Rôle supposé : ${guess.roleId}`}</p>}
+        {guess&&<p>Cible : {name(guess.targetPlayerId)} · Type : {typeLabel[guess.accusationType]}
+          {guess.armyId&&` · Armée supposée : ${armyLabel(guess.armyId)}`}{guess.roleId&&` · Rôle supposé : ${roleLabel(guess.roleId)}`}</p>}
         {accusation.decision==="ACCUSE"&&!guess&&<p>Détail indisponible dans la vue reçue.</p>}
       </div>:accusation?<>
         <fieldset disabled={choosing}>
@@ -68,15 +71,15 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
           </select>
           {type!=="ROLE"&&<><label htmlFor="accusation-army">Armée supposée</label>
             <select id="accusation-army" value={army} onChange={e=>setArmy(e.target.value as ArmyId)}>
-              <option value="">Choisir une armée</option>{ARMIES.map(a=><option key={a} value={a}>{a}</option>)}
+              <option value="">Choisir une armée</option>{ARMIES.map(a=><option key={a} value={a}>{armyLabel(a)}</option>)}
             </select></>}
           {type!=="ARMY"&&<><label htmlFor="accusation-role">Rôle supposé</label>
             <select id="accusation-role" value={role} onChange={e=>setRole(e.target.value as RoleId)}>
-              <option value="">Choisir un rôle</option>{accusationRoles.map(r=><option key={r} value={r}>{r}</option>)}
+              <option value="">Choisir un rôle</option>{accusationRoles.map(r=><option key={r} value={r}>{roleLabel(r)}</option>)}
             </select></>}
           <p>Le serveur vérifie les pièces nécessaires à la pénalité et les accusations déjà utilisées.</p>
           <div className="actions">
-            <button type="button" disabled={!canSend(submit)} onClick={()=>propose(submit,`Accuser ${name(target)} : ${type}${type!=="ROLE"?` · ${army}`:""}${type!=="ARMY"?` · ${role}`:""} ?`)}>Vérifier mon accusation</button>
+            <button type="button" disabled={!canSend(submit)} onClick={()=>propose(submit,`Accuser ${name(target)} : ${typeLabel[type]}${type!=="ROLE"?` · ${armyLabel(army)}`:""}${type!=="ARMY"?` · ${roleLabel(role)}`:""} ?`)}>Vérifier mon accusation</button>
             <button type="button" className="secondary" disabled={!canSend(pass)} onClick={()=>propose(pass,"Passer votre accusation pour cette manche ?")}>Passer mon accusation</button>
           </div>
         </fieldset>

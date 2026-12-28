@@ -121,7 +121,7 @@ describe("M4.6 C preparation reset and phase presentation",()=>{
     const truth={...view(),phase:"TRUTH_PHASE" as const,truth:{submitted:false}};
     const html=renderToStaticMarkup(<TruthWaitingPanel view={truth}/>);
     expect(html).toContain("Instant de Vérité");expect(html).toContain("formulaire de réponse n’est pas encore disponible");
-    expect(html).not.toContain("<form");expect(html).not.toContain("NAVAL");expect(html).not.toContain("STRATEGIST");
+    expect(html).not.toContain("<form");expect(html).not.toContain("NAVAL"); expect(html).not.toContain("Naval");expect(html).not.toContain("STRATEGIST");
     expect(renderToStaticMarkup(<TruthWaitingPanel view={{...truth,truth:{submitted:true}}}/>)).toContain("déjà verrouillée");
     expect(renderToStaticMarkup(<TruthWaitingPanel view={view()}/>)).toBe("");
   });
@@ -132,6 +132,6 @@ describe("M4.6 C preparation reset and phase presentation",()=>{
     expect(accusations).toContain("Décision verrouillée : passage");expect(accusations).toContain("Attaque annulée");
     expect(renderToStaticMarkup(<MarketPanel view={{...v,phase:"MARKET",market:{activePlayerId:"p1",rows:[]}}} playerId="p1" canPass={true} pending={false} onPass={()=>{}}/>)).toContain("C’est votre tour");
     const notebook=renderToStaticMarkup(<IntelNotebookPanel view={{...v,phase:"TRUTH_PHASE"}}/>);
-    expect(notebook).toContain("NAVAL");expect(notebook).not.toContain("STRATEGIST");
+    expect(notebook).toContain("Naval");expect(notebook).not.toContain("STRATEGIST");
   });
 });

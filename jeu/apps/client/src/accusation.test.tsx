@@ -112,7 +112,7 @@ describe("B2.1 UI and restoration",()=>{
     view.own!.strategistIntervention={chargesRemaining:0,respondedThisRound:true,decision:"INTERVENE",cancelledAttackPlayerId:"p3"};
     const html=render(view);
     expect(html).toContain("Décision verrouillée : accusation");
-    expect(html).toContain("Armée supposée : LAND");
+    expect(html).toContain("Armée supposée : Terre");
     expect(html).toContain("Attaque annulée : Player 3");
     expect(html).not.toContain("<select");
     view.own!.accusation={submitted:true};

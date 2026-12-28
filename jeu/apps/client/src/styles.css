@@ -194,3 +194,19 @@
 .lobby-ready { color: #80c98b; }
 .lobby-seats .lobby-free { color: #a7b5ab; }
 .topbar-home { margin-left: 12px; }
+
+.round-results { margin: 24px 0; padding: 16px; min-width: 0; border: 1px solid #394238; border-radius: 12px; background: #18211c; overflow-wrap: anywhere; }
+.round-results h2 { margin-top: 0; }
+.round-results h3 { margin: 20px 0 8px; }
+.round-results-list { list-style: none; margin: 0; padding: 0; }
+.round-results-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+.round-results-list strong { min-width: 72px; }
+.round-results summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.round-results summary:focus-visible { outline: 2px solid #f3efe5; outline-offset: 3px; }
+.round-results details section { padding-top: 16px; border-top: 1px solid #394238; }
+.round-results-round { font-weight: 700; margin: 0; }
+.outcome-win { color: #80c98b; }
+.outcome-loss { color: #f1a24a; }
+.mission-item { margin-bottom: 20px; }
+.mission-item p { margin: 0 0 4px; }
+.mission-item p:first-child { font-weight: 700; }

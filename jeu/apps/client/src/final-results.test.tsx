@@ -54,8 +54,8 @@ describe("M4.7 C authoritative ranking and debrief", () => {
   });
   it("uses ranking totals and projected public categories without computing totals or falling back to private scores", () => {
     const html = render();
-    for (const text of ["PM cartes</dt><dd>6", "PM missions</dt><dd>4", "PM rôle</dt><dd>3", "PM Instant de Vérité</dt><dd>2", "20 PM", "NAVAL", "DOUBLE_AGENT"]) expect(html).toContain(text);
-    for (const text of ["101", "102", "103", "104", "410", "PRIVATE_NOTE", "SOLDIER", "LAND"]) expect(html).not.toContain(text);
+    for (const text of ["PM cartes</dt><dd>6", "PM missions</dt><dd>4", "PM rôle</dt><dd>3", "PM Instant de Vérité</dt><dd>2", "20 PM", "Naval", "Agent Double"]) expect(html).toContain(text);
+    for (const text of ["101", "102", "103", "104", "410", "PRIVATE_NOTE", "SOLDIER", "Soldat", "LAND", "Terre"]) expect(html).not.toContain(text);
   });
   it("highlights exactly the connected player by ID and leaves other identities unhighlighted", () => {
     const html = render();
@@ -68,10 +68,10 @@ describe("M4.7 C authoritative ranking and debrief", () => {
     const view = fixture(); view.debrief = view.debrief!.filter(p => p.playerId === "p9");
     const html = render(view);
     expect(html).toContain("Non communiquée"); expect(html).toContain("Non communiqué");
-    expect(html).not.toContain("SOLDIER"); expect(html).not.toContain("AIR"); expect(html).not.toContain("LAND");
+    expect(html).not.toContain("SOLDIER"); expect(html).not.toContain("Soldat"); expect(html).not.toContain("AIR"); expect(html).not.toContain("Air"); expect(html).not.toContain("LAND"); expect(html).not.toContain("Terre");
     expect(html).toContain("mission-p9-a"); expect(html).not.toContain("mission-p2-a");
     delete view.debrief;
-    expect(render(view)).not.toContain("NAVAL"); expect(render(view)).toContain("20 PM");
+    expect(render(view)).not.toContain("NAVAL"); expect(render(view)).not.toContain("Naval"); expect(render(view)).toContain("20 PM");
   });
   it("distinguishes a projected zero score and empty mission list from missing fields", () => {
     const view = fixture(); const detail = view.debrief![0]!;
@@ -82,7 +82,7 @@ describe("M4.7 C authoritative ranking and debrief", () => {
   });
   it("does not invent players or rankings when final data are absent or incomplete", () => {
     const view = fixture(); delete view.ranking;
-    let html = render(view); expect(html).toContain("Classement non disponible"); expect(html).not.toContain("NAVAL");
+    let html = render(view); expect(html).toContain("Classement non disponible"); expect(html).not.toContain("NAVAL"); expect(html).not.toContain("Naval");
     view.ranking = []; expect(render(view)).toContain("Classement non disponible");
     view.ranking = [{ rank: 4, playerId: "unknown-player", totalPM: 7 }];
     html = render(view); expect(html).toContain("Classement partiel"); expect(html).toContain("Rang 4</span> — unknown-player");
@@ -101,7 +101,7 @@ describe("M4.7 C phase visibility and network restoration", () => {
   it.each(["FINAL_SCORING", "DEBRIEF"] as GamePhase[])("shows only a waiting state in %s", phase => {
     const html = render({ ...fixture(), phase });
     expect(html).toContain('role="status"'); expect(html).toContain("En attente des résultats définitifs");
-    for (const hidden of ["NAVAL", "DOUBLE_AGENT", "Rang 1", "20 PM", "mission-p9", "Fiction 9"]) expect(html).not.toContain(hidden);
+    for (const hidden of ["NAVAL", "Naval", "DOUBLE_AGENT", "Agent Double", "Rang 1", "20 PM", "mission-p9", "Fiction 9"]) expect(html).not.toContain(hidden);
   });
   it("restores the final display from a fresh connection without local cache or commands", () => {
     const view = fixture(); const sync = new AuthoritativeViewSync(); const epoch = sync.begin("p2", "fixture-port");
@@ -142,7 +142,7 @@ describe("M4.7 C phase visibility and network restoration", () => {
       <MilitaryPanel view={view} playerId="p2" canProgram={false} pending={false} error="" onSubmit={() => {}}/>
       <AccusationPanel view={view} playerId="p2" connected canSend={() => false} pending={false} error="" onSubmit={() => {}}/>
     </>);
-    expect(existing).toContain("Carnet de renseignements"); expect(existing).toContain("LAND");
+    expect(existing).toContain("Carnet de renseignements"); expect(existing).toContain("Terre");
     for (const hidden of ["Programmation militaire", "Phase de marché", "Instant de Vérité", "Fenêtre d’accusation"]) expect(existing).not.toContain(hidden);
   });
   it("defines shrinking cards, wrapping headings and single-column mobile results without fixed widths", async () => {

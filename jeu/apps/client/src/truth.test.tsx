@@ -149,7 +149,7 @@ describe("M4.7 A Truth presentation and confidentiality", () => {
     const view = fixture(); const command = truthCommand(view, "p1", filled(view).choices)!;
     const html = renderToStaticMarkup(<TruthConfirmation view={view} command={command} disabled={false} pending={false} onConfirm={() => {}} onEdit={() => {}} />);
     expect((html.match(/<li>/g) ?? [])).toHaveLength(8);
-    expect(html).toContain("Fiction 2 : LAND / SPY"); expect(html).toContain("Fiction 9 : LAND / SPY");
+    expect(html).toContain("Fiction 2 : Terre / Espion"); expect(html).toContain("Fiction 9 : Terre / Espion");
     expect(html).toContain("définitivement verrouillées");
     expect(html).toContain("Confirmer et verrouiller mes réponses"); expect(html).toContain("Modifier mes choix");
     const pending = renderToStaticMarkup(<TruthConfirmation view={view} command={command} disabled pending onConfirm={() => {}} onEdit={() => {}} />);
@@ -178,7 +178,7 @@ describe("M4.7 A Truth presentation and confidentiality", () => {
     const html = render(contaminated);
     expect(html).not.toContain("SECRET_"); expect(html).not.toContain("fixture-note");
     const notebook = renderToStaticMarkup(<IntelNotebookPanel view={view} />);
-    expect(notebook).toContain("NAVAL"); expect(notebook).not.toContain("DOUBLE_AGENT_COVER");
+    expect(notebook).toContain("Naval"); expect(notebook).not.toContain("DOUBLE_AGENT_COVER");
     expect(view).not.toHaveProperty("ranking"); expect(view).not.toHaveProperty("debrief");
   });
 });
