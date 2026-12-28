@@ -1,0 +1,14 @@
+{
+  "milestone": "M3.7",
+  "architecture": "LOCKED",
+  "strictTypeScript": "PASS",
+  "runtimeCertification": "PENDING",
+  "pending": [
+    "workspace_dependencies",
+    "vitest_full_suite",
+    "fastify_websocket_zod_runtime",
+    "drizzle_postgres_live_cas",
+    "multi_client_websocket_smoke",
+    "secret_log_audit"
+  ]
+}
