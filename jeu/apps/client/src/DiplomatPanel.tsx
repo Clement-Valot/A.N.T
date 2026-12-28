@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import {preparationPanel} from "./specialized-panels";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
@@ -17,7 +18,9 @@ export function diplomatError(message:string){
 export function DiplomatPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [target,setTarget]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setTarget("");setConfirm(false);sent.current=false;},[view.gameId,view.round]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!preparationPanel(view,"DIPLOMAT"))return null;
  const power=view.own.diplomatProtection,command=diplomatCommand(view,target),disabled=!connected||pending||!power?.canProgram;
  return <section className="diplomat-panel military-panel" aria-label="Protection du Diplomate" aria-busy={pending}>

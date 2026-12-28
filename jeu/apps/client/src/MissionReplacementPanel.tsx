@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import {preparationPanel} from "./specialized-panels";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
@@ -22,7 +23,9 @@ export function missionReplacementError(code:string){
 export function MissionReplacementPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [current,setCurrent]=useState(""),[replacement,setReplacement]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setCurrent("");setReplacement("");setConfirm(false);sent.current=false;},[view.gameId,view.round]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!preparationPanel(view,"INTEL_OFFICER"))return null;
  const own=view.own,menu=own.missionReplacement,used=own.missionDraft.replacementUsed;
  const option=menu?.options.find(x=>x.currentMissionId===current),chosen=option?.replacements.find(x=>x.id===replacement);

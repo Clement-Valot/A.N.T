@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useState} from "react";
 import type {ClientCommand,GameView,MarketPowerKind,MarketPowerHistoryEntry} from "../../../packages/protocol/src/index";
 import {marketPowerCommand,powerAvailability,powerLabels,visiblePowerCards} from "./market-powers";
@@ -7,7 +8,8 @@ export function MarketPowersPanel({view,playerId,connected,pending,message,onSub
   const strategist=view.own?.roleId==="STRATEGIST",saboteur=view.own?.roleId==="SABOTEUR";
   const [kind,setKind]=useState<MarketPowerKind>(strategist?"STRATEGIST_PLAN_MARKET":"SABOTEUR_MARKET_CARD");
   const [target,setTarget]=useState("");const [confirming,setConfirming]=useState(false);
-  useEffect(()=>{setConfirming(false);},[view.gameVersion,pending,connected]);
+  const key=decisionKey(view);
+  useEffect(()=>{setConfirming(false);},[key,pending,connected]);
   useEffect(()=>{setTarget("");setConfirming(false);setKind(strategist?"STRATEGIST_PLAN_MARKET":"SABOTEUR_MARKET_CARD");},[view.gameId,view.round,playerId,strategist]);
   useEffect(()=>{if(target&&(kind==="SABOTEUR_MARKET_PLAYER"?!view.players.some(p=>p.id===target&&p.id!==playerId):!visiblePowerCards(view).some(c=>c.instanceId===target))){setTarget("");setConfirming(false);}},[view,kind,target,playerId]);
   if(!marketPowersPresent(view))return null;

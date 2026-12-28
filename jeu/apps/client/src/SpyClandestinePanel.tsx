@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import {preparationPanel} from "./specialized-panels";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
@@ -21,7 +22,9 @@ export function spyClandestineError(code:string){
 export function SpyClandestinePanel({view,playerId,connected,pending,message,onSubmit}:{view:GameView;playerId:string;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [target,setTarget]=useState(""),[type,setType]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setTarget("");setType("");setConfirm(false);sent.current=false;},[view.gameId,view.round,playerId]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!preparationPanel(view,"SPY"))return null;
  const p=view.own.spyClandestine,command=spyClandestineCommand(view,playerId,target,type),disabled=!connected||pending||!p?.canProgram;
  const name=(id:string)=>view.players.find(x=>x.id===id)?.displayName??"Joueur indisponible";

@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
 import {coverCommand,coverValues} from "./cover";
@@ -5,7 +6,9 @@ import {coverProjection} from "./specialized-panels";
 
 export function CoverPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
   const [type,setType]=useState<"ARMY"|"ROLE">("ARMY"),[value,setValue]=useState(""),[confirming,setConfirming]=useState(false),sent=useRef(false);
-  useEffect(()=>{setConfirming(false);sent.current=false;},[view.gameVersion,connected,pending]);
+  const key=decisionKey(view);
+  useEffect(()=>{setConfirming(false);},[key,connected,pending]);
+  useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
   useEffect(()=>{setType("ARMY");setValue("");setConfirming(false);sent.current=false;},[view.gameId,view.round,view.own?.armyId,view.own?.roleId]);
   const cover=coverProjection(view);
   if(!cover)return null;

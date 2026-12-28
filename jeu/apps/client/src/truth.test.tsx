@@ -52,7 +52,9 @@ describe("M4.7 A Truth choices and confirmation", () => {
     draft.review(view, "p1"); expect(draft.confirmedCommand(view, "p1")!.payload.guesses[0]!.armyId).toBe("NAVAL");
     draft.cancel(); expect(draft.confirmedCommand(view, "p1")).toBeNull();
     draft.review(view, "p1");
-    expect(draft.confirmedCommand({ ...view, gameVersion: 301 }, "p1")).toBeNull();
+    expect(draft.confirmedCommand({ ...view, gameVersion: 301 }, "p1")).not.toBeNull(); // somebody else answered
+    expect(draft.confirmedCommand({ ...view, gameVersion: 301, truth: { submitted: true } }, "p1")).toBeNull();
+    expect(draft.confirmedCommand({ ...view, own: { ...view.own!, score: { ...view.own!.score, totalPM: 99 } } }, "p1")).toBeNull();
     expect(draft.choices.p2!.armyId).toBe("NAVAL"); // keep draft for renewed review
   });
   it.each(["round", "game", "player"])("clears private drafts on change of %s", change => {
@@ -124,7 +126,7 @@ describe("M4.7 A authoritative send, refusal and reconnect", () => {
     sync.receive(epoch, { type: "GAME_VIEW", gameId: view.gameId, gameVersion: 300, view });
     const next = { ...view, gameVersion: 302 };
     const result = sync.receive(epoch, { type: "COMMAND_RESULT", result: { ok: false, commandId: "refused", code: "VERSION_CONFLICT", message: "VERSION_CONFLICT", view: next } });
-    const draft = filled(view); draft.review(view, "p1");
+    const draft = filled(view); draft.review(view, "p1"); draft.cancel(); // sending closes the confirmation
     expect(result.view).toBe(next); expect(draft.confirmedCommand(result.view!, "p1")).toBeNull();
     expect(draft.review(next, "p1")).toBe(true);
     sync.end(epoch); epoch = sync.begin("p1", "fixture-endpoint");

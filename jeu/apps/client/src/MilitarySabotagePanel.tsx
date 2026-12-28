@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import {preparationPanel} from "./specialized-panels";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
@@ -20,7 +21,9 @@ export function militarySabotageError(code:string){
 export function MilitarySabotagePanel({view,playerId,connected,pending,message,onSubmit}:{view:GameView;playerId:string;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [target,setTarget]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setTarget("");setConfirm(false);sent.current=false;},[view.gameId,view.round,playerId]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!preparationPanel(view,"SABOTEUR"))return null;
  const p=view.own.marketPowers?.saboteur,decision=view.own.militarySabotage?.round===view.round?view.own.militarySabotage:null;
  const known=typeof p?.tokensRemaining==="number"&&typeof p.anySabotageUsedThisRound==="boolean",command=militarySabotageCommand(view,playerId,target),disabled=!connected||pending||!known||p?.anySabotageUsedThisRound!==false||!(p.tokensRemaining!>0);

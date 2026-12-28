@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React, { useEffect, useState } from "react";
 import type { ArmyId, GameView, RoleId } from "../../../packages/protocol/src/index";
 import { ARMIES } from "../../../packages/game-data/src/index";
@@ -28,8 +29,9 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   const [army,setArmy]=useState<ArmyId|"">("");
   const [role,setRole]=useState<RoleId|"">("");
   const [attacker,setAttacker]=useState("");
-  const [confirmation,setConfirmation]=useState<{command:WindowCommand;summary:string;version:number}|null>(null);
-  useEffect(()=>{setConfirmation(null);},[view.gameVersion,view.phase,playerId,pending,connected]);
+  const [confirmation,setConfirmation]=useState<{command:WindowCommand;summary:string;key:string}|null>(null);
+  const key=decisionKey(view);
+  useEffect(()=>{setConfirmation(null);},[key,playerId,pending,connected]);
   if(view.phase!=="ACCUSATION_WINDOW")return null;
   const name=(id:string)=>view.players.find(p=>p.id===id)?.displayName??id;
   const own=view.own;
@@ -43,7 +45,7 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   const submit:WindowCommand={type:"SUBMIT_ACCUSATION",payload:{targetPlayerId:target,accusationType:type,
     ...(type!=="ROLE"&&army?{armyId:army}:{}),...(type!=="ARMY"&&role?{roleId:role}:{})}};
   const propose=(command:WindowCommand,summary:string)=>{
-    if(!disabled&&canSend(command))setConfirmation({command,summary,version:view.gameVersion});
+    if(!disabled&&canSend(command))setConfirmation({command,summary,key});
   };
   const guess=accusation?.accusation;
   return <section className="accusation-panel" aria-labelledby="accusation-heading" aria-busy={pending}>
@@ -110,9 +112,9 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
       </>:<p>État d’intervention indisponible. Attendez une vue serveur à jour.</p>}
     </section>}
     {confirmation&&<DecisionConfirmation summary={confirmation.summary}
-      disabled={disabled||confirmation.version!==view.gameVersion||!canSend(confirmation.command)}
+      disabled={disabled||confirmation.key!==key||!canSend(confirmation.command)}
       onCancel={()=>setConfirmation(null)} onConfirm={()=>{
-        if(!disabled&&confirmation.version===view.gameVersion&&canSend(confirmation.command)) {
+        if(!disabled&&confirmation.key===key&&canSend(confirmation.command)) {
           setConfirmation(null);onSubmit(confirmation.command);
         }
       }}/>}

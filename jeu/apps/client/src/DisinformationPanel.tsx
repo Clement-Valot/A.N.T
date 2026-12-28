@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
 import {disinformationCommand} from "./disinformation";
@@ -5,7 +6,9 @@ import {disinformationProjection} from "./specialized-panels";
 
 export function DisinformationPanel({view,playerId,connected,pending,message,onSubmit}:{view:GameView;playerId:string;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
  const [target,setTarget]=useState(""),[type,setType]=useState<"ARMY"|"ROLE">("ARMY"),[confirming,setConfirming]=useState(false),sent=useRef(false);
- useEffect(()=>{setConfirming(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirming(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  useEffect(()=>{setTarget("");setType("ARMY");setConfirming(false);sent.current=false;},[view.gameId,view.round,playerId]);
  const power=disinformationProjection(view);
  if(!power)return null;

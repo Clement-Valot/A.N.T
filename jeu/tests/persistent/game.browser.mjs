@@ -49,15 +49,19 @@ try{
   await page.goto(url);
   const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
   const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
-  // The panels drop an open confirmation whenever another player acts, so ask again.
-  const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});return;}catch(e){if(i===20)throw e;}};
+  // Two players confirming at the very same moment: the server takes one, the other asks again.
+  const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   await title.getByText("Choix des missions").waitFor();
   const card=page.locator("button.mission-card").first();
   assert.match(await card.innerText(),/[a-zé]{3,}.*\n(.*\n)?.*(Personnelle|Collective) · (Facile|Moyenne|Difficile) · \d PM/s);await shot("missions");
-  for(const e of seats)sockets.push(bot(e.token,e.lobby.you));
   const chosen=page.locator("button.mission-card").filter({hasText:"Personnelle"});await chosen.first().click();
   const other=page.locator('button.mission-card[aria-pressed="false"]');await other.first().click();
-  await press("Vérifier mes missions","Confirmer mes missions");
+  // An open confirmation must survive the eight other players' choices.
+  const version=async()=>Number((await page.getByText(/^Version de partie/).innerText()).match(/\d+/)[0]),before=await version();
+  await button("Vérifier mes missions").click();
+  for(const e of seats)sockets.push(bot(e.token,e.lobby.you));
+  while(await version()<before+8)await page.waitForTimeout(20);
+  await button("Confirmer mes missions").click({timeout:500});
   // Each step is answered once; the loop ends with the final ranking.
   let done="",round=()=>page.locator(".phase-header .phase").innerText();
   for(const end=Date.now()+100_000;;){

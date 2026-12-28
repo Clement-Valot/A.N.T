@@ -1,10 +1,12 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
 import {repairCommand} from "./repair";
 
 export function RepairPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
   const [stackId,setStackId]=useState(""),[confirming,setConfirming]=useState(false);
-  useEffect(()=>{setConfirming(false);},[view.gameVersion,connected,pending]);
+  const key=decisionKey(view);
+  useEffect(()=>{setConfirming(false);},[key,connected,pending]);
   useEffect(()=>{setStackId("");setConfirming(false);},[view.gameId,view.round]);
   useEffect(()=>{if(stackId&&!view.ownStacks?.some(s=>s.id===stackId&&s.sabotaged)){setStackId("");setConfirming(false);}},[view,stackId]);
   if(view.phase!=="PREPARATION")return null;

@@ -1,10 +1,13 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView,GeneralOrder} from "../../../packages/protocol/src/index";
 import {generalOrderCommand,generalOrderLabels} from "./general-order";
 import {generalOrderPresent} from "./specialized-panels";
 export function GeneralOrderPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
  const [order,setOrder]=useState<GeneralOrder>("ATTACK"),[confirming,setConfirming]=useState(false),sent=useRef(false);
- useEffect(()=>{setConfirming(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirming(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  useEffect(()=>{setOrder("ATTACK");setConfirming(false);sent.current=false;},[view.gameId,view.round,view.own?.roleId]);
  if(!generalOrderPresent(view))return null;
  const own=view.own,power=own?.preparation.generalOrder,active=view.generalOrder,command=generalOrderCommand(view,order),disabled=!connected||pending||!power?.canProgram;

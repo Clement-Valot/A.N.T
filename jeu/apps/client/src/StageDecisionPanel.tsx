@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
 import {missionKind} from "./labels";
@@ -29,7 +30,9 @@ export function DecisionClock({view}:{view:GameView}){
 export function StageDecisionPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [ids,setIds]=useState<string[]>([]),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setIds([]);setConfirm(false);sent.current=false;},[view.gameId,view.round,view.phase]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!view.own||(view.phase!=="MISSION_DRAFT"&&view.phase!=="PREPARATION"))return null;
  const draft=view.phase==="MISSION_DRAFT",locked=draft?view.own.missionDraft.locked:view.own.preparation.ready,command=stageCommand(view,ids),disabled=!connected||pending||locked;
  const selected=locked?view.own.missionDraft.selected.map(m=>m.id):ids;

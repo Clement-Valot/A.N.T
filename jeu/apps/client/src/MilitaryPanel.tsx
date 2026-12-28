@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import React, { useEffect, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
 import { militaryChoices, militaryCommand, soldierAttackCommand, targetedMilitary, type MilitaryChoice } from "./military";
@@ -11,7 +12,8 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
   const [confirming, setConfirming] = useState(false);
   const [boost,setBoost]=useState(false);
   useEffect(()=>{setBoost(false);},[view.gameId,view.round,playerId]);
-  useEffect(() => { setConfirming(false); }, [view.gameVersion, view.gameId, playerId, pending]);
+  const key=decisionKey(view);
+  useEffect(()=>{setConfirming(false);},[key,view.gameId, playerId, pending]);
   if (view.phase !== "MILITARY_PROGRAMMING") return null;
   const military = view.own?.military;
   const command = boost&&action==="ATTACK"?soldierAttackCommand(view,playerId,target):militaryCommand(view, playerId, action, target);

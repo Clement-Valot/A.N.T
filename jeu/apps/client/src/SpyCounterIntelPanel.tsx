@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import {preparationPanel} from "./specialized-panels";
 import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
@@ -20,7 +21,9 @@ export function spyCounterIntelError(code:string){
 export function SpyCounterIntelPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
  const [target,setTarget]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
  useEffect(()=>{setTarget("");setConfirm(false);sent.current=false;},[view.gameId,view.round,view.own?.roleId]);
- useEffect(()=>{setConfirm(false);sent.current=false;},[view.gameVersion,connected,pending,view.phase]);
+ const key=decisionKey(view);
+ useEffect(()=>{setConfirm(false);},[key,connected,pending]);
+ useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!preparationPanel(view,"SPY"))return null;
  const p=view.own.spyCounterIntel,command=spyCounterIntelCommand(view,target),disabled=!connected||pending||!p?.canProgram;
  const name=(id:string)=>view.players.find(x=>x.id===id)?.displayName??"Joueur indisponible";

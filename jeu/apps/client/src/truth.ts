@@ -1,3 +1,4 @@
+import {decisionKey} from "./decision-key";
 import type { ArmyId, RoleId, ClientCommand, GameView } from "../../../packages/protocol/src/index";
 
 export const truthArmies = ["AIR", "NAVAL", "LAND"] as const satisfies readonly ArmyId[];
@@ -16,7 +17,7 @@ export function truthCommand(view: GameView, playerId: string, choices: TruthCho
   return { type: "SUBMIT_TRUTH", payload: { guesses: guesses as Array<{targetPlayerId:string;armyId:ArmyId;roleId:RoleId}> } };
 }
 export const truthScope = (view: GameView, playerId: string) => JSON.stringify([view.gameId, view.round, playerId]);
-// Confirmation is invalidated by edits, a new authoritative version or scope.
+// Confirmation is invalidated by edits, a change of the player's own state or of the step.
 export class TruthDraft {
   choices: TruthChoices = {};
   private confirmation: string | null = null;
@@ -32,13 +33,13 @@ export class TruthDraft {
   }
   review(view: GameView, playerId: string): boolean {
     this.sync(view, playerId);
-    this.confirmation = truthCommand(view, playerId, this.choices) ? `${this.scope}:${view.gameVersion}` : null;
+    this.confirmation = truthCommand(view, playerId, this.choices) ? `${this.scope}:${decisionKey(view)}` : null;
     return this.confirmation !== null;
   }
   cancel(): void { this.confirmation = null; }
   confirmedCommand(view: GameView, playerId: string) {
     this.sync(view, playerId);
-    return this.confirmation === `${this.scope}:${view.gameVersion}` ? truthCommand(view, playerId, this.choices) : null;
+    return this.confirmation === `${this.scope}:${decisionKey(view)}` ? truthCommand(view, playerId, this.choices) : null;
   }
 }
 export class TruthCommandGuard {
