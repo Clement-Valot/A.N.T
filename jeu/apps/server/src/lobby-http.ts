@@ -35,6 +35,7 @@ export function registerLobby(app:Awaited<ReturnType<typeof buildServer>>,lobbie
  route("/lobby/:code/state",r=>lobbies.state(...member(r)));
  route("/lobby/:code/ready",r=>lobbies.setReady(...member(r),parse(z.object({ready:z.boolean()}),r.body).ready));
  route("/lobby/:code/remove",r=>lobbies.remove(...member(r),parse(z.object({playerId}),r.body).playerId));
+ route("/lobby/:code/fill",r=>lobbies.fill(...member(r)));
  route("/lobby/:code/leave",r=>lobbies.leave(...member(r)));
  route("/lobby/:code/start",r=>lobbies.start(...member(r)));
 }

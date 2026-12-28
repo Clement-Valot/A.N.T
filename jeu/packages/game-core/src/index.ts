@@ -81,7 +81,7 @@ export interface TruthRuntimeState { submissions:Record<PlayerId,TruthSubmission
 // Server-only cumulative evidence. For incomplete legacy history, the count is
 // a proven lower bound, never an assertion that earlier rounds had no combats.
 export interface CombatHistory { resolvedCombats:number; complete:boolean }
-export interface GameState { id:GameId; version:number; rulesetVersion:RulesetVersion; phase:GamePhase; round:number; players:Record<PlayerId,PlayerState>; priorityOrder:PlayerId[]; processedCommands:string[]; market:MarketState; cards:CardRuntimeState; accusations:AccusationState[]; intel:IntelRuntimeState; combat?:CombatRuntimeState; combatHistory?:CombatHistory; truth:TruthRuntimeState; deadlines?:DeadlineStateV1; }
+export interface GameState { id:GameId; version:number; rulesetVersion:RulesetVersion; phase:GamePhase; round:number; players:Record<PlayerId,PlayerState>; priorityOrder:PlayerId[]; processedCommands:string[]; market:MarketState; cards:CardRuntimeState; accusations:AccusationState[]; intel:IntelRuntimeState; combat?:CombatRuntimeState; combatHistory?:CombatHistory; truth:TruthRuntimeState; deadlines?:DeadlineStateV1; /** Seats played by the server, for trials. Absent: people only. */ autoPlayerIds?:PlayerId[]; }
 export type RandomSource = () => number;
 const emptyScore=():PrivateScore=>({cardsPM:0,missionsPM:0,rolePM:0,truthPM:0,totalPM:0});
 const emptyDraft=():MissionDraftState=>({offeredMissionIds:[],selectedMissionIds:[],locked:false,replacementUsed:false});

@@ -10,6 +10,7 @@ import {registerLobby} from "./lobby-http";
 import {PersistentScheduler,type SchedulerReport} from "./persistent-scheduler";
 import {hashToken,type GameStore} from "./persistent-store";
 import {systemClock,type Clock} from "./timeouts";
+import {AutoPlayers} from "./auto-players";
 import {RealtimeGateway} from "./transport";
 
 /** Held for the whole life of the server: one database, one running server. */
@@ -55,7 +56,8 @@ export async function startPersistentServer(options:PersistentServerOptions){
  const runtime={now:()=>clock.now(),...(entropy.random?{random:entropy.random}:{})};
  const service=new AuthoritativeGameService(repository,hub,runtime);
  const scheduler=new PersistentScheduler(repository,service,clock,options.report);
- repository.committed=id=>scheduler.reconcile(id);
+ const robots=new AutoPlayers(repository,service,clock,entropy.random??Math.random,()=>globalThis.crypto.randomUUID());
+ repository.committed=id=>{scheduler.reconcile(id);robots.wake(id);};
  const auth={async authenticate(request:unknown){
   const token=new URL((request as {url?:string}).url??"/","http://127.0.0.1").searchParams.get("token");
   return token?store.findSession(await hashToken(token)):undefined;
@@ -63,7 +65,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
  // Request logging stays off: the session token travels in the URL.
  const app=await buildServer(new RealtimeGateway(service,hub),auth,{logger:false});
 
- const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string}[])=>{
+ const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string;auto?:boolean}[])=>{
   const catalogue=options.catalogue??"official";
   return createLocalTestGame(gameId,{catalogue,...(catalogue==="official"?{seed:entropy.seed()}:{}),
    ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),deadlineTracking:true,deadlineRuntime:runtime});
@@ -71,13 +73,13 @@ export async function startPersistentServer(options:PersistentServerOptions){
  // The mission deadline starts here, once the host has launched the game.
  registerLobby(app,new LobbyService(store,{now:runtime.now,token:()=>entropy.token(),
   randomBytes:size=>globalThis.crypto.getRandomValues(new Uint8Array(size)),
-  async start(lobby,gameId,players,sessions){await store.createFromLobby(newGame(gameId,players),sessions,lobby);scheduler.track(gameId);},
+  async start(lobby,gameId,players,sessions){const game=newGame(gameId,players);await store.createFromLobby(game,sessions,lobby);scheduler.track(gameId);robots.track(gameId,game.autoPlayerIds??[]);},
  }),runtime.now);
 
  let closing:Promise<void>|undefined;
  const close=()=>closing??=(async()=>{
   try{
-   await scheduler.stop();
+   await robots.stop();await scheduler.stop();
    for(const socket of app.websocketServer?.clients??[])socket.terminate();
    await app.close();
    await repository.close();
@@ -89,11 +91,11 @@ export async function startPersistentServer(options:PersistentServerOptions){
  try{
   resumed=await store.listActive();
   for(const gameId of resumed){
-   // Nobody is connected to a server that has just started.
-   const game=await repository.get(gameId);
+   // Nobody is connected to a server that has just started, except its own players.
+   const game=await repository.get(gameId),auto=game?.autoPlayerIds??[];
    for(const player of Object.values(game?.players??{}))
-    if(player.isConnected)await service.setConnected(gameId,player.id,false);
-   scheduler.track(gameId);
+    if(player.isConnected&&!auto.includes(player.id))await service.setConnected(gameId,player.id,false);
+   scheduler.track(gameId);robots.track(gameId,auto);
   }
   scheduler.start();
  }catch(error){await close();throw error;}
@@ -124,7 +126,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
   },
   listen(port:number){return app.listen({host:"127.0.0.1",port});},
   diagnostics(){return scheduler.diagnostics();},
-  idle(){return scheduler.idle();},
+  async idle(){await robots.idle();await scheduler.idle();},
   close,
  };
 }

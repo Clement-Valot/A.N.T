@@ -25,7 +25,7 @@ export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onTo
   </section>;
 }
 
-export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onLeave:()=>void;onStart:()=>void}){
+export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onFill:()=>void;onLeave:()=>void;onStart:()=>void}){
   const [copied,setCopied]=useState("");
   const me=lobby.members.find(m=>m.playerId===lobby.you),host=lobby.hostId===lobby.you,blocker=startBlocker(lobby);
   const copy=async()=>{try{await navigator.clipboard.writeText(link);setCopied("Lien copié.");}catch{setCopied(`Copie impossible. Voici le lien : ${link}`);}};
@@ -39,11 +39,13 @@ export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onLeave,onStar
     <ul className="lobby-seats">
       {lobby.members.map(m=><li key={m.playerId}>
         <span className="lobby-name">{m.name}{m.playerId===lobby.you?" (vous)":""}</span>
-        <span className={m.ready?"lobby-ready":"lobby-help"}>{m.playerId===lobby.hostId?"Hôte":m.ready?"Prêt":"Pas encore prêt"}{m.present?"":", absent"}</span>
+        <span className={m.ready?"lobby-ready":"lobby-help"}>{m.auto?"Automatique":m.playerId===lobby.hostId?"Hôte":m.ready?"Prêt":"Pas encore prêt"}{m.present?"":", absent"}</span>
         {host&&m.playerId!==lobby.you&&<button type="button" className="secondary" disabled={busy} aria-label={`Retirer ${m.name}`} onClick={()=>onRemove(m.playerId)}>Retirer</button>}
       </li>)}
       {Array.from({length:lobby.size-lobby.members.length},(_,i)=><li key={`free-${i}`} className="lobby-free">Place libre</li>)}
     </ul>
+    {host&&lobby.members.length<lobby.size&&<div className="lobby-fill"><button type="button" className="secondary" disabled={busy} onClick={onFill}>Compléter avec des joueurs automatiques</button>
+      <p className="lobby-help">Pour essayer sans neuf personnes. Un ami qui rejoint ensuite prend la place d’un robot.</p></div>}
     {error&&<p role="alert" className="decision-error">{error}</p>}
     <p role="status">{host?blocker??"Tout le monde est prêt. Vous pouvez lancer.":blocker??`Tout le monde est prêt. ${hostName} peut lancer la partie.`}</p>
     <div className="actions">
@@ -117,6 +119,7 @@ export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToke
   return <LobbyRoom lobby={lobby} link={inviteLink(window.location.origin,lobby.code)} busy={busy} error={error}
     onReady={ready=>void run(async()=>accept(seat,await api.ready(seat,ready)))}
     onRemove={id=>void run(async()=>accept(seat,await api.remove(seat,id)))}
+    onFill={()=>void run(async()=>accept(seat,await api.fill(seat)))}
     onStart={()=>void run(async()=>accept(seat,await api.start(seat)))}
     onLeave={()=>void run(async()=>{await api.leave(seat);memory.clear(true);setSeat(null);setLobby(null);})}/>;
 }

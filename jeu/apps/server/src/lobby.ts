@@ -8,7 +8,7 @@ const HOST_ABSENCE_MS=60_000,PRESENCE_MS=10_000,LIFETIME_MS=24*3_600_000,MAX_OPE
 const CODE_ALPHABET="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
 const NAME=/^[\p{L}\p{N}][\p{L}\p{N} '’_-]*$/u;
 
-export interface LobbyMember {playerId:PlayerId;name:string;tokenHash:string;ready:boolean}
+export interface LobbyMember {playerId:PlayerId;name:string;tokenHash:string;ready:boolean;auto?:true}
 export interface Lobby {code:string;version:number;createdAt:number;hostId:PlayerId;members:LobbyMember[];gameId?:GameId}
 export interface LobbyStore {
  getLobby(code:string):Promise<Lobby|undefined>;
@@ -22,7 +22,7 @@ export interface LobbyStore {
 export class LobbyError extends Error {constructor(readonly code:LobbyErrorCode){super(code);}}
 export type LobbyRuntime={now():number;token():string;randomBytes(size:number):Uint8Array;
  /** Creates the game, its sessions and the closed lobby in one transaction. */
- start(lobby:Lobby,gameId:GameId,players:{id:PlayerId;displayName:string}[],sessions:StoredSession[]):Promise<void>};
+ start(lobby:Lobby,gameId:GameId,players:{id:PlayerId;displayName:string;auto?:boolean}[],sessions:StoredSession[]):Promise<void>};
 
 export const normalizeCode=(code:string)=>code.toUpperCase().replace(/[\s-]/g,"");
 const cleanName=(raw:string)=>{
@@ -30,6 +30,8 @@ const cleanName=(raw:string)=>{
  if([...name].length<2||[...name].length>20||!NAME.test(name))throw new LobbyError("INVALID_NAME");
  return name;
 };
+const freeSeats=(lobby:Lobby)=>Array.from({length:LOBBY_SIZE},(_,i)=>`player-${i+1}`).filter(id=>!lobby.members.some(m=>m.playerId===id));
+const seated=(members:LobbyMember[])=>members.sort((a,b)=>a.playerId<b.playerId?-1:1);
 
 export class LobbyService {
  private readonly queues=new Map<string,Promise<unknown>>();
@@ -53,13 +55,18 @@ export class LobbyService {
  join(code:string,rawName:string){
   const name=cleanName(rawName);
   return this.serial(code,async()=>{
-   const lobby=await this.open(code);
-   if(lobby.members.length>=LOBBY_SIZE)throw new LobbyError("LOBBY_FULL");
+   let lobby=await this.open(code);
+   if(lobby.members.length>=LOBBY_SIZE){
+    // A person always comes before an automatic player.
+    const robot=lobby.members.filter(m=>m.auto).at(-1);
+    if(!robot)throw new LobbyError("LOBBY_FULL");
+    lobby={...lobby,members:lobby.members.filter(m=>m!==robot)};
+   }
    if(lobby.members.some(m=>m.name.toLocaleLowerCase("fr")===name.toLocaleLowerCase("fr")))throw new LobbyError("NAME_TAKEN");
-   const playerId=Array.from({length:LOBBY_SIZE},(_,i)=>`player-${i+1}`).find(id=>!lobby.members.some(m=>m.playerId===id))!;
+   const playerId=freeSeats(lobby)[0]!;
    const token=this.runtime.token();
    const member={playerId,name,tokenHash:await hashToken(token),ready:false};
-   const members=[...lobby.members,member].sort((a,b)=>a.playerId<b.playerId?-1:1);
+   const members=seated([...lobby.members,member]);
    const next=await this.save({...lobby,members});this.touch(next,playerId);
    return {token,lobby:this.view(next,playerId)};
   });
@@ -78,11 +85,22 @@ export class LobbyService {
    return this.without(lobby,targetId);
   });
  }
+ /** Gives every free seat to an automatic player, who is always ready. */
+ async fill(code:string,token:string){
+  // Nobody ever receives these tokens: the seats cannot be opened from a browser.
+  const hashes=await Promise.all(Array.from({length:LOBBY_SIZE},()=>hashToken(this.runtime.token())));
+  return this.change(code,token,(lobby,me)=>{
+   if(this.hostOf(lobby)!==me.playerId)throw new LobbyError("HOST_ONLY");
+   const names=Array.from({length:LOBBY_SIZE*2},(_,i)=>`Robot ${i+1}`).filter(n=>!lobby.members.some(m=>m.name.toLocaleLowerCase("fr")===n.toLocaleLowerCase("fr")));
+   const robots=freeSeats(lobby).map((playerId,i):LobbyMember=>({playerId,name:names[i]!,tokenHash:hashes[i]!,ready:true,auto:true}));
+   return {...lobby,members:seated([...lobby.members,...robots])};
+  });
+ }
  leave(code:string,token:string){
   return this.serial(code,async()=>{
    const {lobby,me}=await this.member(code,token);
    if(lobby.gameId)throw new LobbyError("ALREADY_STARTED");
-   if(lobby.members.length===1)await this.store.deleteLobby(lobby.code);
+   if(!lobby.members.some(m=>!m.auto&&m!==me))await this.store.deleteLobby(lobby.code);
    else await this.save(this.without(lobby,me.playerId));
    this.seen.delete(this.key(lobby,me.playerId));
   });
@@ -96,7 +114,7 @@ export class LobbyService {
    if(lobby.members.some(m=>!m.ready&&m!==me))throw new LobbyError("NOT_READY");
    const gameId=`partie-${lobby.code}-${lobby.createdAt}`;
    const next:Lobby={...lobby,version:lobby.version+1,gameId};
-   await this.runtime.start(next,gameId,lobby.members.map(m=>({id:m.playerId,displayName:m.name})),lobby.members.map(m=>({playerId:m.playerId,tokenHash:m.tokenHash})));
+   await this.runtime.start(next,gameId,lobby.members.map(m=>({id:m.playerId,displayName:m.name,auto:m.auto===true})),lobby.members.map(m=>({playerId:m.playerId,tokenHash:m.tokenHash})));
    return this.view(next,me.playerId);
   });
  }
@@ -110,7 +128,7 @@ export class LobbyService {
  }
  private without(lobby:Lobby,playerId:PlayerId):Lobby{
   const members=lobby.members.filter(m=>m.playerId!==playerId);
-  return {...lobby,members,hostId:lobby.hostId===playerId?members[0]!.playerId:lobby.hostId};
+  return {...lobby,members,hostId:lobby.hostId===playerId?members.find(m=>!m.auto)!.playerId:lobby.hostId};
  }
  private async save(lobby:Lobby){
   const next={...lobby,version:lobby.version+1};
@@ -152,11 +170,11 @@ export class LobbyService {
  /** An absent host never blocks the others: the first present player replaces them. */
  private hostOf(lobby:Lobby):PlayerId{
   if(this.absence(lobby,lobby.hostId)<HOST_ABSENCE_MS)return lobby.hostId;
-  return lobby.members.find(m=>this.absence(lobby,m.playerId)<PRESENCE_MS)?.playerId??lobby.hostId;
+  return lobby.members.find(m=>!m.auto&&this.absence(lobby,m.playerId)<PRESENCE_MS)?.playerId??lobby.hostId;
  }
  private view(lobby:Lobby,playerId:PlayerId):LobbyView{
   const hostId=this.hostOf(lobby);
   return {code:lobby.code,size:LOBBY_SIZE,you:playerId,hostId,gameId:lobby.gameId??null,
-   members:lobby.members.map(m=>({playerId:m.playerId,name:m.name,ready:m.ready||m.playerId===hostId,present:this.absence(lobby,m.playerId)<PRESENCE_MS}))};
+   members:lobby.members.map(m=>({playerId:m.playerId,name:m.name,ready:m.ready||m.playerId===hostId,present:m.auto===true||this.absence(lobby,m.playerId)<PRESENCE_MS,...(m.auto?{auto:true as const}:{})}))};
  }
 }

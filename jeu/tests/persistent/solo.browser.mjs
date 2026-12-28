@@ -1,0 +1,36 @@
+// One person and eight automatic players, from the home page to the third round.
+// Needs the persistent server and client already running (see M5.1 guide):
+//   node tests/persistent/solo.browser.mjs [screenshot folder]
+import assert from "node:assert/strict";
+import {join} from "node:path";
+import {chromium} from "@playwright/test";
+const url=process.env.ANT_JEU_URL??"http://127.0.0.1:5175",shots=process.argv[2];
+const browser=await chromium.launch(process.env.ANT_CHROME?{executablePath:process.env.ANT_CHROME,args:["--no-sandbox"]}:{channel:"chrome"});
+const page=await browser.newPage({viewport:{width:390,height:844}}),problems=[];page.setDefaultTimeout(10_000);page.on("pageerror",e=>problems.push(e.message));
+const button=name=>page.getByRole("button",{name,exact:true}),title=page.locator(".phase-header h1"),began=Date.now();
+const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
+const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===10)throw e;}};
+try{
+  await page.goto(url);await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
+  await button("Compléter avec des joueurs automatiques").click();
+  await page.getByText("Tout le monde est prêt. Vous pouvez lancer.").waitFor();assert.equal(await page.getByText("Automatique",{exact:true}).count(),8);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot("salle-robots");
+  await button("Lancer la partie").click();await title.getByText("Choix des missions").waitFor();
+  const cards=page.locator("button.mission-card").filter({hasText:"Personnelle"});await cards.first().click();await page.locator('button.mission-card[aria-pressed="false"]').first().click();
+  await press("Vérifier mes missions","Confirmer mes missions");
+  for(const round of [1,2]){
+    await page.getByText(new RegExp(`Manche ${round}$`,"i")).first().waitFor();await title.getByText("Préparation").waitFor();
+    if(round===2){await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
+    await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
+    await title.getByText("Marché").waitFor();const market=Date.now();
+    while(await title.innerText()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
+    console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
+    await page.locator("#military-action").selectOption("ATTACK");await page.locator("#military-target").selectOption({index:1});
+    await press("Vérifier mon action","Confirmer et verrouiller");await title.getByText("Accusations").waitFor();
+    if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
+    await press("Passer mon accusation","Confirmer et verrouiller");
+  }
+  await page.getByText(/Manche 3$/i).first().waitFor();
+  assert.deepEqual(problems,[]);console.log(`Partie seul avec huit robots : OK (${Math.round((Date.now()-began)/1000)} s)`);
+}catch(error){console.error(problems,(await page.locator("main").innerText().catch(()=>"")).slice(0,1200));throw error;}
+finally{await browser.close();}

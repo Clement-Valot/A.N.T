@@ -222,6 +222,38 @@ describe("lobby",()=>{
   const second=await start(db,clock);
   expect((await post(second,`/lobby/${code}/start`,{},tokens[0])).status).toBe(200);
  });
+ it("fills free seats with automatic players, and lets people take them back",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock());
+  const host=(await post(server,"/lobby",{name:"robot 1"})).body,code=host.lobby.code,bob=(await post(server,`/lobby/${code}/join`,{name:"Bob"})).body;
+  expect((await post(server,`/lobby/${code}/fill`,{},bob.token)).body.error).toBe("HOST_ONLY");
+  const filled=(await post(server,`/lobby/${code}/fill`,{},host.token)).body;
+  expect(filled.members).toHaveLength(9);expect(filled.members.filter(m=>m.auto)).toHaveLength(7);expect(new Set(filled.members.map(m=>m.name.toLowerCase())).size).toBe(9);
+  expect(filled.members.filter(m=>m.auto).every(m=>m.ready&&m.present)).toBe(true);
+  const zoe=(await post(server,`/lobby/${code}/join`,{name:"Zoé"})).body;expect(zoe.lobby.members.filter(m=>m.auto)).toHaveLength(6);expect(zoe.lobby.members).toHaveLength(9);
+  await post(server,`/lobby/${code}/leave`,{},host.token);
+  const left=(await post(server,`/lobby/${code}/state`,{},bob.token)).body;expect(left.hostId).toBe("player-2");
+  await post(server,`/lobby/${code}/leave`,{},zoe.token);await post(server,`/lobby/${code}/leave`,{},bob.token);expect(db.lobbies.size).toBe(0);
+ });
+ it("plays a whole game with one absent person and eight automatic players, across restarts",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock();let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const open=()=>start(db,clock,{entropy:{token:()=>`technical-session-token-${++tokens}`,seed:()=>133,random}});
+  let server=await open();const host=(await post(server,"/lobby",{name:"Ana"})).body,code=host.lobby.code;
+  await post(server,`/lobby/${code}/fill`,{},host.token);
+  const id=(await post(server,`/lobby/${code}/start`,{},host.token)).body.gameId!;await server.idle();
+  await clock.advance(1_000,()=>server.idle());
+  let g=await state(db,id);expect(Object.values(g.players).filter(p=>p.private.missionDraft.locked).map(p=>p.id)).toEqual(g.autoPlayerIds);
+  expect(g.phase).toBe("MISSION_DRAFT"); // they wait for the person, whose delay is untouched
+  for(let i=0;i<4000&&(g=await state(db,id)).phase!=="GAME_ENDED";i++){
+   await clock.advance(1_000,()=>server.idle());
+   if(i%200===199){await server.close();expect(clock.tasks.size).toBe(0);server=await open();}
+  }
+  expect(g).toMatchObject({phase:"GAME_ENDED",round:9});
+  const robots=g.autoPlayerIds!.map(p=>g.players[p]!);
+  expect(robots.every(p=>p.isConnected)).toBe(true);expect(robots.some(p=>p.stacks.some(s=>s.cardInstanceIds.length>1))).toBe(true);
+  expect(robots.flatMap(p=>p.private.roundReports!.flatMap(r=>r.combats)).length).toBeGreaterThan(0);
+  expect(g.accusations.length).toBeGreaterThan(0);expect(Object.keys(g.truth.submissions)).toHaveLength(9);
+  await clock.advance(1_000,()=>server.idle());expect(clock.tasks.size).toBe(0);
+ },30_000);
  it("limits repeated attempts and hides storage failures",async()=>{
   const db=new FakeDatabase(),clock=new ControlledClock(),server=await start(db,clock);
   for(let i=0;i<60;i++)await post(server,"/lobby/ZZZZZZ/join",{name:"Bob"});

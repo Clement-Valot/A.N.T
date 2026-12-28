@@ -65,6 +65,7 @@ export function lobbyApi(fetch:Fetch){
     state:(s:Seat)=>post<LobbyView>(at(s.code,"state"),{},s.token),
     ready:(s:Seat,ready:boolean)=>post<LobbyView>(at(s.code,"ready"),{ready},s.token),
     remove:(s:Seat,playerId:string)=>post<LobbyView>(at(s.code,"remove"),{playerId},s.token),
+    fill:(s:Seat)=>post<LobbyView>(at(s.code,"fill"),{},s.token),
     leave:(s:Seat)=>post<{ok:true}>(at(s.code,"leave"),{},s.token),
     start:(s:Seat)=>post<LobbyView>(at(s.code,"start"),{},s.token),
   };
