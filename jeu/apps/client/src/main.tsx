@@ -470,7 +470,7 @@ setConnectedPlayerId("");
           <div className="phase">Accès sécurisé</div>
           <h1>Rejoindre la partie</h1>
 
-          {endpointConfig.isolated?<p>Environnement isolé · {endpointConfig.url} · stockage éphémère</p>:<><label htmlFor="server-port">
+          {endpointConfig.isolated?<p>Environnement isolé · {endpointConfig.url}</p>:<><label htmlFor="server-port">
             Environnement de jeu
           </label>
 
