@@ -1,0 +1,96 @@
+{
+  "K01": {
+    "original": "node node_modules/vitest/vitest.mjs run apps/server/src/async-delivery143c.test.ts apps/server/src/broadcast-failure143c.test.ts apps/server/src/reconnection.test.ts apps/server/src/transport.test.ts apps/server/src/deadlines.test.ts apps/server/src/command-idempotence.test.ts apps/server/src/security.test.ts apps/server/src/complete-game.test.ts apps/server/src/nine-rounds.test.ts apps/client/src/command-recovery.test.tsx --maxWorkers=1 --no-file-parallelism",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "apps/server/src/async-delivery143c.test.ts",
+      "apps/server/src/broadcast-failure143c.test.ts",
+      "apps/server/src/reconnection.test.ts",
+      "apps/server/src/transport.test.ts",
+      "apps/server/src/deadlines.test.ts",
+      "apps/server/src/command-idempotence.test.ts",
+      "apps/server/src/security.test.ts",
+      "apps/server/src/complete-game.test.ts",
+      "apps/server/src/nine-rounds.test.ts",
+      "apps/client/src/command-recovery.test.tsx",
+      "--maxWorkers=1",
+      "--no-file-parallelism"
+    ]
+  },
+  "K02": {
+    "original": "node node_modules/typescript/bin/tsc --noEmit",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--noEmit"
+    ]
+  },
+  "K03": {
+    "original": "node node_modules/vitest/vitest.mjs run apps/server/src/official-market-network.test.ts apps/server/src/reconnection-network.test.ts --maxWorkers=1 --no-file-parallelism",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "apps/server/src/official-market-network.test.ts",
+      "apps/server/src/reconnection-network.test.ts",
+      "tests/browser/certification-ws143c.test.mjs",
+      "--maxWorkers=1",
+      "--no-file-parallelism"
+    ]
+  },
+  "K04": {
+    "original": "node node_modules/@playwright/test/cli.js test tests/browser/campaigns141z.browser.mjs --project=desktop --workers=1 --retries=0",
+    "args": [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "tests/browser/campaigns141z.browser.mjs",
+      "--project=desktop",
+      "--workers=1",
+      "--retries=0"
+    ]
+  },
+  "K05": {
+    "original": "node node_modules/@playwright/test/cli.js test tests/browser/expirations142.browser.mjs --grep 'wrong|mixed' --workers=1 --retries=0",
+    "args": [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "tests/browser/expirations142.browser.mjs",
+      "--grep",
+      "wrong|mixed",
+      "--workers=1",
+      "--retries=0"
+    ]
+  },
+  "K06": {
+    "original": "node node_modules/@playwright/test/cli.js test tests/browser/stage.browser.mjs tests/browser/military.browser.mjs tests/browser/mechanic.browser.mjs tests/browser/counter-intel.browser.mjs tests/browser/strategist.browser.mjs --project=mobile --workers=1 --retries=0",
+    "args": [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "tests/browser/stage.browser.mjs",
+      "tests/browser/military.browser.mjs",
+      "tests/browser/mechanic.browser.mjs",
+      "tests/browser/counter-intel.browser.mjs",
+      "tests/browser/strategist.browser.mjs",
+      "--project=mobile",
+      "--workers=1",
+      "--retries=0"
+    ]
+  },
+  "K07": {
+    "original": "node node_modules/@playwright/test/cli.js test tests/browser/revoked-tab.browser.mjs --workers=1 --retries=0",
+    "args": [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "tests/browser/revoked-tab.browser.mjs",
+      "--workers=1",
+      "--retries=0"
+    ]
+  },
+  "K08": {
+    "original": "node scripts/certification-manifest142i.mjs artifacts/step142I/<RUN_ID>/manifest-before.json",
+    "args": null
+  },
+  "K09": {
+    "original": "node scripts/certification-manifest142i.mjs artifacts/step142I/<RUN_ID>/manifest-after.json",
+    "args": null
+  }
+}

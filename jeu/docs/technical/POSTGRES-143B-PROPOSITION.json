@@ -1,0 +1,17 @@
+{
+  "status": "PROPOSED_NOT_VERIFIED_NOT_ACTIVE",
+  "purpose": "143.B isolated development only; not consumed by any launcher",
+  "enabled": false,
+  "host": "127.0.0.1",
+  "port": 5543,
+  "database": "ant_143b_dev",
+  "user": "ant_143b_owner",
+  "passwordEnvironmentVariable": "ANT_143B_PGPASSWORD",
+  "instanceProvisioning": "REQUIRES_SEPARATE_EXPLICIT_AUTHORIZATION_IF_OUTSIDE_REPOSITORY",
+  "schemaApplication": "REQUIRES_POSITIVE_TARGET_IDENTIFICATION_AND_SEPARATE_EXPLICIT_AUTHORIZATION",
+  "verifiedDedicatedInstance": false,
+  "historicalConfigurationFallback": false,
+  "sharedPostgreSQLAllowed": false,
+  "schedulerActivationAllowed": false,
+  "publicDeploymentAllowed": false
+}

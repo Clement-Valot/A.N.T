@@ -1,0 +1,20 @@
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {describe,it,expect} from "vitest";
+import * as core from "../../../packages/game-core/src/index";
+import {generalFixture} from "../../server/src/general141.fixture";
+import {SpyCounterIntelPanel,spyCounterIntelCommand,spyCounterIntelError} from "./SpyCounterIntelPanel";
+import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
+import {initialClientState} from "./index";
+const view=()=>core.projectGameView(generalFixture(),"player-2");
+const html=(v=view(),pending=false)=>renderToStaticMarkup(<SpyCounterIntelPanel view={v} connected pending={pending} message="" onSubmit={()=>{}}/>);
+describe("141U private counter-intelligence UI",()=>{
+ it.each(["player-2","player-3"])("allows existing target %s including self",target=>{expect(spyCounterIntelCommand(view(),target)).toEqual({type:"SPY_COUNTER_INTEL",payload:{targetPlayerId:target}});});
+ it.each(["target","role","phase","ready","missing","unavailable"])("does not allow %s",kind=>{const v=view();let t="player-3";if(kind==="target")t="absent";if(kind==="role")v.own!.roleId="SOLDIER";if(kind==="phase")v.phase="MARKET";if(kind==="ready")v.own!.preparation.ready=true;if(kind==="missing")delete v.own!.spyCounterIntel;if(kind==="unavailable")v.own!.spyCounterIntel!.canProgram=false;expect(spyCounterIntelCommand(v,t)).toBeNull();});
+ it("shows charge and all nine targets, requires review, explains no refund",()=>{const h=html();expect(h).toContain("Charges restantes : 1");expect(h.match(/<option value="player-/g)).toHaveLength(9);expect(h).toContain("Vérifier la protection");expect(h).not.toContain("Confirmer la protection");expect(h).toContain("pas remboursée");});
+ it("restores accepted target and zero charge without revealing consumption",()=>{const g=core.spyPrepareCounterIntel(generalFixture(),"player-2","player-3"),v=core.projectGameView(JSON.parse(JSON.stringify(g)),"player-2"),h=html(v);expect(h).toContain("Charges restantes : 0");expect(h).toContain("Fiction 3");expect(h).not.toContain('id="counter-intel-target"');g.players["player-2"]!.private.intelRole.spyProtectionConsumed=true;expect(html(core.projectGameView(g,"player-2"))).toBe(h);});
+ it("keeps unknown distinct from zero for old views",()=>{const v=view();delete v.own!.spyCounterIntel;expect(html(v)).toContain("Données de protection indisponibles");v.own!.spyCounterIntel={chargesRemaining:null,usedThisRound:null,targetPlayerId:null,canProgram:false};expect(html(v)).toContain("Indisponibles");expect(html(v)).not.toContain("Charges restantes : 0");});
+ it("hides other roles and phases and guards pending",()=>{expect(html(core.projectGameView(generalFixture(),"player-3"))).toBe("");const v=view();v.phase="MARKET";expect(html(v)).toBe("");expect(html(view(),true)).toContain('aria-busy="true"');expect(html(view(),true)).toContain("Aucun nouvel envoi");});
+ it("keeps exact envelope across ACK loss and a changed phase, clears on session change",()=>{const v=view(),r=new CommandRecovery(),sent:string[]=[];r.bindSession("fiction");const state={...initialClientState,session:{gameId:v.gameId,playerId:"player-2",sessionToken:"technical"},view:v},command=spyCounterIntelCommand(v,"player-2")!;sendRecoverableCommand({send:s=>sent.push(s)},state,"original",command,r);expect(()=>sendRecoverableCommand({send:s=>sent.push(s)},state,"other",command,r)).toThrow("RECOVERY_ALREADY_PENDING");r.markUncertain();v.phase="MARKET";expect(r.recover({send:s=>sent.push(s)},v,"player-2")).toBe(true);expect(sent[1]).toBe(sent[0]);r.bindSession("other");expect(r.hasPending()).toBe(false);});
+ it("uses refusal messages without secret values",()=>{for(const c of ["NO_CHARGES","INVALID_TARGET","INVALID_PHASE","VERSION_CONFLICT","UNKNOWN"])expect(spyCounterIntelError(c)).not.toMatch(/NAVAL|DOUBLE_AGENT|spyProtectionConsumed/);});
+});

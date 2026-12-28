@@ -1,0 +1,22 @@
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {describe,it,expect} from "vitest";
+import * as core from "../../../packages/game-core/src/index";
+import {soldierFixture,soldierId,soldierTarget} from "../../server/src/soldier141.fixture";
+import {MilitaryPanel} from "./MilitaryPanel";
+import {militaryCommand,soldierAttackCommand,MilitaryCommandGuard} from "./military";
+import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
+import {initialClientState} from "./index";
+import type {GameView} from "../../../packages/protocol/src/index";
+const view=()=>core.projectGameView(soldierFixture(),soldierId);
+const html=(v:GameView,pending=false)=>renderToStaticMarkup(<MilitaryPanel view={v} playerId={soldierId} canProgram={!pending} pending={pending} error="" onSubmit={()=>{}}/>);
+describe("141P Soldier React and shared military guard",()=>{
+ it("uses the existing command and another public player, never a new action type",()=>{const v=view();expect(soldierAttackCommand(v,soldierId,soldierTarget)).toEqual({type:"SOLDIER_BOOSTED_ATTACK",payload:{targetPlayerId:soldierTarget}});expect(militaryCommand(v,soldierId,"ATTACK",soldierTarget)).toEqual({type:"PROGRAM_MILITARY",payload:{actionType:"ATTACK",targetPlayerId:soldierTarget}});expect(html(v)).toContain("charges restantes 1");expect(html(v)).toContain("1 énergie");});
+ it.each(["self","missing","unknown","role","phase","locked","charge","projection"])("does not form a boost command with %s",kind=>{const v=view();let target=soldierTarget;if(kind==="self")target=soldierId;if(kind==="missing")target="";if(kind==="unknown")target="unknown";if(kind==="role")v.own!.roleId="SPY";if(kind==="phase")v.phase="PREPARATION";if(kind==="locked")v.own!.military.locked=true;if(kind==="charge")v.own!.soldierAttack!.canProgram=false;if(kind==="projection")delete v.own!.soldierAttack;expect(soldierAttackCommand(v,soldierId,target)).toBeNull();});
+ it("shares one synchronous guard between boosted and ordinary commands",()=>{const v=view(),guard=new MilitaryCommandGuard(),boost=soldierAttackCommand(v,soldierId,soldierTarget)!;expect(guard.claim(v,soldierId,"first",boost)).toBe(true);expect(guard.claim(v,soldierId,"double-click",boost)).toBe(false);expect(guard.claim(v,soldierId,"normal",militaryCommand(v,soldierId,"DEFENSE","")!)).toBe(false);expect(guard.settle("first",false)).toBe(true);expect(guard.claim(v,soldierId,"retry",boost)).toBe(true);expect(guard.settle("retry",true)).toBe(true);expect(guard.canProgram(v,soldierId)).toBe(false);});
+ it("restores the own locked reinforcement and zero charge",()=>{const v=core.projectGameView(JSON.parse(JSON.stringify(core.programSoldierBoostedAttack(soldierFixture(),soldierId,soldierTarget))),soldierId);expect(html(v)).toContain("Attaque renforcée programmée");expect(html(v)).toContain("charges restantes 0");expect(html(v)).toContain("Action verrouillée");expect(html(v)).not.toContain('id="soldier-boost"');});
+ it("does not manufacture an unused boost for an old view",()=>{const v=view();delete v.own!.soldierAttack;v.own!.military.locked=true;expect(html(v)).toContain("charges restantes indisponibles");expect(html(v)).toContain("État du renforcement indisponible");expect(soldierAttackCommand(v,soldierId,soldierTarget)).toBeNull();});
+ it("hides the Soldier-specific state from other roles and suppresses controls outside phase",()=>{const v=core.projectGameView(soldierFixture(),soldierTarget);expect(html(v)).not.toContain("Attaque renforcée : charges");v.phase="PREPARATION";expect(html(v)).toBe("");});
+ it("pending disables the same military fieldset",()=>{expect(html(view(),true)).toContain('aria-busy="true"');expect(html(view(),true)).toContain('disabled=""');});
+ it("recovers the exact original boost envelope without a second intention",()=>{const v=view(),r=new CommandRecovery(),sent:string[]=[];r.bindSession("fiction");const state={...initialClientState,session:{gameId:v.gameId,playerId:soldierId,sessionToken:"technical"},view:v};sendRecoverableCommand({send:s=>sent.push(s)},state,"original",soldierAttackCommand(v,soldierId,soldierTarget)!,r);expect(()=>sendRecoverableCommand({send:s=>sent.push(s)},state,"other",militaryCommand(v,soldierId,"DEFENSE","")!,r)).toThrow("RECOVERY_ALREADY_PENDING");r.markUncertain();r.recover({send:s=>sent.push(s)},v,soldierId);expect(sent[1]).toBe(sent[0]);r.bindSession("other");expect(r.hasPending()).toBe(false);});
+});

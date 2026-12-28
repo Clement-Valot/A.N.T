@@ -1,0 +1,19 @@
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {describe,it,expect} from "vitest";
+import * as core from "../../../packages/game-core/src/index";
+import {createLocalTestGame} from "../../server/src/local-test-game";
+import {StageDecisionPanel,stageCommand,deadlineRemaining} from "./StageDecisionPanel";
+import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
+import {initialClientState} from "./index";
+const game=()=>createLocalTestGame("isolated-browser-stage141-client",{random:()=>0});
+const view=()=>core.projectGameView(game(),"player-1");
+describe("141N stage decisions",()=>{
+ it("requires two distinct offered missions, maximum one collective",()=>{const v=view(),personal=v.own!.missionDraft.offered.filter(m=>m.scope!=="COLLECTIVE");expect(stageCommand(v,personal.slice(0,2).map(m=>m.id))).toMatchObject({type:"SELECT_MISSIONS"});expect(stageCommand(v,[])).toBeNull();expect(stageCommand(v,[personal[0]!.id,personal[0]!.id])).toBeNull();expect(stageCommand(v,["unknown",personal[0]!.id])).toBeNull();v.own!.missionDraft.offered[0]!.scope="COLLECTIVE";v.own!.missionDraft.offered[1]!.scope="COLLECTIVE";expect(stageCommand(v,v.own!.missionDraft.offered.slice(0,2).map(m=>m.id))).toBeNull();});
+ it("restores locked selection without allowing another command",()=>{const v=view();v.own!.missionDraft.locked=true;v.own!.missionDraft.selected=v.own!.missionDraft.offered.slice(0,2);expect(stageCommand(v,v.own!.missionDraft.selected.map(m=>m.id))).toBeNull();expect(renderToStaticMarkup(<StageDecisionPanel view={v} connected pending={false} message="" onSubmit={()=>{}}/>)).toContain("Sélection verrouillée");});
+ it("preparation pass needs own state and no ready lock",()=>{const v=view();v.phase="PREPARATION";expect(stageCommand(v,[])).toEqual({type:"PASS_PREPARATION",payload:{}});v.own!.preparation.ready=true;expect(stageCommand(v,[])).toBeNull();});
+ it("renders pending, unknown deadline and own offers only",()=>{const v=view();const html=renderToStaticMarkup(<StageDecisionPanel view={v} connected pending message="Refus" onSubmit={()=>{}}/>);expect(html).toContain('aria-busy="true"');expect(html).toContain("Échéance indisponible");expect(html).toContain("Refus");expect(html).not.toContain("player-2");});
+ it("derives remaining time from absolute ISO date, never from receipt",()=>{const v=view();v.decisionDeadline={phase:"MISSION_DRAFT",round:v.round,expiresAt:new Date(91000).toISOString()};expect(deadlineRemaining(v,1000)).toBe(90);expect(deadlineRemaining(v,90000)).toBe(1);expect(deadlineRemaining(v,92000)).toBe(0);expect(deadlineRemaining(JSON.parse(JSON.stringify(v)),92000)).toBe(0);v.decisionDeadline.round++;expect(deadlineRemaining(v,1000)).toBeNull();});
+ it("never invents a countdown on legacy or malformed views",()=>{const v=view();expect(deadlineRemaining(v,0)).toBeNull();v.decisionDeadline={phase:"MISSION_DRAFT",round:0,expiresAt:"bad"};expect(deadlineRemaining(v,0)).toBeNull();});
+ it.each(["SELECT_MISSIONS","PASS_PREPARATION"] as const)("captures %s once and replays the exact envelope after loss",type=>{const v=view();if(type==="PASS_PREPARATION")v.phase="PREPARATION";const command=stageCommand(v,v.own!.missionDraft.offered.filter(m=>m.scope!=="COLLECTIVE").slice(0,2).map(m=>m.id))!;const recovery=new CommandRecovery(),sent:string[]=[];recovery.bindSession("fiction");const state={...initialClientState,session:{gameId:v.gameId,playerId:"player-1",sessionToken:"technical"},view:v};sendRecoverableCommand({send:s=>sent.push(s)},state,"stable",command,recovery);expect(()=>sendRecoverableCommand({send:s=>sent.push(s)},state,"second",command,recovery)).toThrow("RECOVERY_ALREADY_PENDING");recovery.markUncertain();recovery.recover({send:s=>sent.push(s)},v,"player-1");expect(sent[1]).toBe(sent[0]);expect(recovery.hasPending()).toBe(true);recovery.bindSession("other");expect(recovery.hasPending()).toBe(false);});
+});

@@ -1,0 +1,435 @@
+{
+  "stage": "143.C.5",
+  "date": "2026-11-20",
+  "preparationOnly": true,
+  "noExecutionAuthorized": true,
+  "preconditions": [
+    {
+      "id": "P01",
+      "formulation": "Autorisation",
+      "initial": "NON SATISFAITE",
+      "conditionC4": "Aucun lancement autorisé par C4. Accord futur sur commandes, périmètre, destinations, processus et arrêt.",
+      "risk": "Autorisation absente",
+      "change": "Validation explicite, périmètre, date limite et référence ; aucun exemple valide fourni",
+      "files": "policy.mjs; authorization.example.json; run.mjs",
+      "acceptance": "Refus sans autorisation spécifique non expirée et pour toute commande non approuvée",
+      "staticEvidence": "validateApproval appelé avant création du run",
+      "futureEvidence": "Accord utilisateur et contrôle des refus",
+      "final": "OUVERTE — décision utilisateur"
+    },
+    {
+      "id": "P02",
+      "formulation": "Gel du code",
+      "initial": "INCONNUE",
+      "conditionC4": "Manifeste actuel avant/après, dépendances/outillage identifiés ; C2/C3 distincts du gel 142.J. Aucun hash historique repris comme actuel.",
+      "risk": "Version mélangée ou dépendances non identifiées",
+      "change": "Manifeste avant chaque commande et après ; arrêt si divergence",
+      "files": "manifest.mjs; sources.json; run.mjs",
+      "acceptance": "Même liste, taille et SHA256 pour toutes les sources attendues",
+      "staticEvidence": "sourceManifest/sameManifest ; tous les chemins sont énumérés ; refus des nouveaux fichiers sources dans les cinq répertoires inclus par TypeScript",
+      "futureEvidence": "Produire empreintes courantes ; relever versions réelles des outils et dépendances installées ; arbre node_modules non gelé par ce manifeste",
+      "final": "OUVERTE — preuve future"
+    },
+    {
+      "id": "P03",
+      "formulation": "Méthode de manifeste admissible",
+      "initial": "NON SATISFAITE",
+      "conditionC4": "Le script 142I parcourt toute la racine ; exclusions nominatives ne prouvent pas absence de données/configurations privées ailleurs. Borner les lectures et la comparaison avant toute autorisation ; RUN_ID absent.",
+      "risk": "Lecture de données privées via parcours global",
+      "change": "Remplacer 142I dans K08/K09 par inventaire explicite, refus liens et absence",
+      "files": "manifest.mjs; sources.json; files.mjs",
+      "acceptance": "Aucun parcours récursif runtime ; fichier attendu absent = STOP",
+      "staticEvidence": "Boucle limitée à sources.json ; checkedPath ; aucune lecture .env/base/preuve",
+      "futureEvidence": "Exécuter cas négatifs absence/lien/collision sous autorisation distincte",
+      "final": "GARDE-FOUS PRÉPARÉS — non validés dynamiquement"
+    },
+    {
+      "id": "P04",
+      "formulation": "Ports candidats",
+      "initial": "INCONNUE",
+      "conditionC4": "3102/5174 non sondés. Future vérification autorisée exclusivement de ces ports ; occupation = STOP, pas tuer un processus préexistant ni changer de port. Port éphémère de K03 à inclure dans l’accord.",
+      "risk": "Collision ou cible protégée",
+      "change": "Ports fixés 3102/5174 ; K03 conserve son loopback éphémère soumis à accord distinct",
+      "files": "policy.mjs; browser-support.mjs; commandes K03–K07 existantes",
+      "acceptance": "Aucun remplacement de port ; EADDRINUSE = STOP ; aucun kill par port",
+      "staticEvidence": "Env fixe et liste de scripts fermée ; tests réseau existants examinés",
+      "futureEvidence": "Vérifier seulement ports candidats après accord ; confirmer listen(0) K03 ; aucun sondage protégé",
+      "final": "OUVERTE — disponibilité inconnue"
+    },
+    {
+      "id": "P05",
+      "formulation": "Outils installés et lancement",
+      "initial": "INCONNUE",
+      "conditionC4": "Entrées CLI présentes, fonctionnement/version effective Node/Chrome/Playwright non vérifiés. Aucun téléchargement/installation implicite ; spawn EPERM nécessite accord séparé, jamais modification Windows.",
+      "risk": "Outil absent, installation ou élévation implicite",
+      "change": "CLI locaux, process.execPath, shell absent ; aucune installation",
+      "files": "run.mjs; browser-support.mjs",
+      "acceptance": "Dépendance manquante/EPERM = STOP ; pas de npx ou téléchargement",
+      "staticEvidence": "Sélections K01–K07 fixées ; pas de branche de remédiation système",
+      "futureEvidence": "Vérifier versions, résolutions effectives et lancement permis ; autorisation séparée si restriction sandbox",
+      "final": "OUVERTE — preuve future"
+    },
+    {
+      "id": "P06",
+      "formulation": "Environnement enfant",
+      "initial": "INCONNUE",
+      "conditionC4": "Définir une sélection bornée des variables nécessaires ; ne pas imprimer les valeurs privées. Retirer influences PG/DATABASE_URL/ANT historiques et injection NODE_OPTIONS/chargeurs non autorisés. Les scripts héritent encore de process.env.",
+      "risk": "PG, proxy, chargeur ou anciennes variables hérités",
+      "change": "Allowlist OS ; constantes mémoire ; suppression de tout héritage non listé",
+      "files": "policy.mjs; browser-support.mjs; vitest.config.mjs",
+      "acceptance": "NODE_OPTIONS/NODE_PATH, PG*, DATABASE_URL, proxy et ANT historiques absents des enfants ; override interdit",
+      "staticEvidence": "childEnvironment construit un nouvel objet ; config explicite ; pas de .env demandé",
+      "futureEvidence": "Tests purs de refus ; vérifier env effectif sans en imprimer les valeurs ; vérifier Vite/tsx/Chrome sur cette sélection OS",
+      "final": "GARDE-FOUS PRÉPARÉS — non validés dynamiquement"
+    },
+    {
+      "id": "P07",
+      "formulation": "Confidentialité des temporaires",
+      "initial": "INCONNUE",
+      "conditionC4": "Sessions/ready.json contiennent des jetons neufs ; mode 0600 dans le code ne prouve pas une ACL Windows effective. Destination privée, accès et rétention à approuver sans modifier ACL dans ce lot.",
+      "risk": "Jetons, captures et vues privées exposés",
+      "change": "TMP/TEMP/TMPDIR propres ; sorties brutes jetées ; compteurs expurgés ; conservation privée approuvée obligatoire",
+      "files": "policy.mjs; run.mjs; reporter.mjs",
+      "acceptance": "Aucune erreur brute en journal générique ; aucune publication automatique ; destination privée approuvée",
+      "staticEvidence": "stdio drainé sans sauvegarde ; reporter à champs fermés ; aucune modification ACL",
+      "futureEvidence": "Décision destination/rétention, vérification humaine accès réel ; mode 0600 ne prouve pas ACL Windows",
+      "final": "OUVERTE — décision et preuve futures"
+    },
+    {
+      "id": "P08",
+      "formulation": "Conservation des artefacts",
+      "initial": "NON SATISFAITE",
+      "conditionC4": "Plusieurs sorties sont fixes sous step141Z/142G-R1/141Y/etc. Décider destination propre ou conservation autorisée des preuves antérieures avant réexécution ; outputDir CLI ne redirige pas ces écritures internes.",
+      "risk": "Écrasement des preuves historiques",
+      "change": "Run exclusif ; dossier par commande ; dossier de preuve final non réutilisable ; sorties Playwright/cache redirigées",
+      "files": "run.mjs; browser-support.mjs; huit conducteurs; .gitignore ; playwright.config.mjs (refus des invocations historiques sélectionnées)",
+      "acceptance": "Collision = STOP ; aucune destination historique pour les commandes adaptées",
+      "staticEvidence": "mkdir non récursif run et preuve finale ; écritures métadonnées wx ; chemins des huit conducteurs remplacés",
+      "futureEvidence": "Cas négatifs collision/symlink ; vérifier toutes les sorties natives effectives et résidus",
+      "final": "GARDE-FOUS PRÉPARÉS — non validés dynamiquement"
+    },
+    {
+      "id": "P09",
+      "formulation": "Arrêt et récupération bornés",
+      "initial": "NON SATISFAITE",
+      "conditionC4": "finally/IPC existants, mais plusieurs attentes d’exit sans borne et chemins d’erreur peuvent empêcher la suite du nettoyage. Préparer récupération par handles/PID/chemins propres, pas kill/delete global ni données historiques.",
+      "risk": "Attentes infinies, nettoyage partiel, enfant orphelin",
+      "change": "Registre des handles ; afterEach indépendant ; attente 10 s puis kill du seul enfant possédé et 5 s ; échec conserve verrou ; aucune suppression récursive du run",
+      "files": "browser-support.mjs; run.mjs; huit conducteurs",
+      "acceptance": "Tous enfants enregistrés ont une fin ; toute récupération forcée ou indéterminée est incomplète et bloque la suite",
+      "staticEvidence": "Promise.allSettled du cleanup ; traces start/exit/cleanup sans arguments ; verrou wx global ; erreur de processus distinguée de sa terminaison effective",
+      "futureEvidence": "Injecter erreurs de démarrage/stop avec doubles, puis vérifier vraie fin enfants/Chrome/workers ; crash parent brutal non garanti sans confinement OS",
+      "final": "GARDE-FOUS PRÉPARÉS — récupération après crash reste ouverte"
+    },
+    {
+      "id": "P10",
+      "formulation": "Portée et scénarios manquants",
+      "initial": "NON SATISFAITE",
+      "conditionC4": "Décider si certification vise le provisionnement supervisé existant ou exige lobby autonome ; préparer la preuve intégrée S-M02 avant de revendiquer le traitement réel des erreurs C3. Aucun critère obligatoire supprimé automatiquement.",
+      "risk": "Mélanger doubles, fermeture réelle et erreur callback/plugin ; portée lobby ambiguë",
+      "change": "Hypothèse lobby C5 appliquée ; scénario réel déconnexion/replay/remplacement/scheduler ajouté à K03 ; faute interne réelle reste distincte",
+      "files": "certification-ws143c.test.mjs; readiness.json",
+      "acceptance": "C02 NON CERTIFIÉ mais non bloquant isolé historique ; aucun PASS callback/plugin sur fermeture seule",
+      "staticEvidence": "Assertions scénario réel préparées ; C19/C20/C22 séparés ci-dessous",
+      "futureEvidence": "Exécuter scénario autorisé ; instrumenter minimalement test-only vraie bibliothèque ws/plugin si preuve C20 exigée ; jamais hook production",
+      "final": "PARTIELLE — S-M02 callback/plugin non démontré"
+    }
+  ],
+  "commands": [
+    {
+      "id": "K01",
+      "originalC4": "node node_modules/vitest/vitest.mjs run apps/server/src/async-delivery143c.test.ts apps/server/src/broadcast-failure143c.test.ts apps/server/src/reconnection.test.ts apps/server/src/transport.test.ts apps/server/src/deadlines.test.ts apps/server/src/command-idempotence.test.ts apps/server/src/security.test.ts apps/server/src/complete-game.test.ts apps/server/src/nine-rounds.test.ts apps/client/src/command-recovery.test.tsx --maxWorkers=1 --no-file-parallelism",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K01 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K02",
+      "originalC4": "node node_modules/typescript/bin/tsc --noEmit",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K02 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K03",
+      "originalC4": "node node_modules/vitest/vitest.mjs run apps/server/src/official-market-network.test.ts apps/server/src/reconnection-network.test.ts --maxWorkers=1 --no-file-parallelism",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K03 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K04",
+      "originalC4": "node node_modules/@playwright/test/cli.js test tests/browser/campaigns141z.browser.mjs --project=desktop --workers=1 --retries=0",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K04 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K05",
+      "originalC4": "node node_modules/@playwright/test/cli.js test tests/browser/expirations142.browser.mjs --grep 'wrong|mixed' --workers=1 --retries=0",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K05 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K06",
+      "originalC4": "node node_modules/@playwright/test/cli.js test tests/browser/stage.browser.mjs tests/browser/military.browser.mjs tests/browser/mechanic.browser.mjs tests/browser/counter-intel.browser.mjs tests/browser/strategist.browser.mjs --project=mobile --workers=1 --retries=0",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K06 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K07",
+      "originalC4": "node node_modules/@playwright/test/cli.js test tests/browser/revoked-tab.browser.mjs --workers=1 --retries=0",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K07 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Env allowlist, sélection fixe, cache/sorties propres, pas de shell ; garde navigateur pour K04–K07",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Résolution outils, résultats réels, écritures et fin des processus ; ports pour K03–K07",
+      "cleanup": "Arrêt propre du runner et de ses enfants ; fallback du seul handle propre ; échec/crash conserve verrou et résidus privés",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K08",
+      "originalC4": "node scripts/certification-manifest142i.mjs artifacts/step142I/<RUN_ID>/manifest-before.json",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K08 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Liste explicite, wx, comparaison complète, aucun parcours racine",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Empreintes et cas négatifs fichiers/liens/collision",
+      "cleanup": "Fin naturelle ; conserver preuves ; retirer seulement verrou de cette invocation réussie",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    },
+    {
+      "id": "K09",
+      "originalC4": "node scripts/certification-manifest142i.mjs artifacts/step142I/<RUN_ID>/manifest-after.json",
+      "initial": "NON PRÊTE",
+      "futureInvocation": "node scripts/certification143c/run.mjs K09 <RUN_ID>",
+      "parameters": "Autorisation locale spécifique, RUN_ID unique, ordre K08 K01 K02 K03 K04 K05 K06 K07 K09",
+      "guards": "Liste explicite, wx, comparaison complète, aucun parcours racine",
+      "stop": "Approbation absente/périmée, source divergente/absente, collision, cible/outil interdit, échec ou cleanup incomplet",
+      "dynamicRemaining": "Empreintes et cas négatifs fichiers/liens/collision",
+      "cleanup": "Fin naturelle ; conserver preuves ; retirer seulement verrou de cette invocation réussie",
+      "final": "PRÉPARÉE STATIQUEMENT — NON AUTORISÉE / NON VALIDÉE"
+    }
+  ],
+  "matrixUpdates": {
+    "C02": "Lobby autonome NON CERTIFIÉ, non bloquant du GO ISOLÉ historique selon C5 ; aucune exclusion de la livraison publique finale",
+    "C19": "Double synchrone existant K01, NOT RUN C5",
+    "C20": "Double callback existant K01 ; déconnexion réelle préparée K03 ; erreur réelle callback ws/plugin toujours PARTIELLE, NOT RUN",
+    "C22": "Reporter générique expurgé ; captures et journaux de scénario privés ; erreur réelle plugin et accès Windows non certifiés, PARTIELLE"
+  },
+  "websocket": {
+    "prepared": "tests/browser/certification-ws143c.test.mjs ajouté à K03",
+    "sequence": [
+      "Vrai serveur mémoire 3102 et trois clients parmi neuf sessions",
+      "Fermer B et constater close et présence fausse",
+      "Commander par A ; commit et réception par C sain",
+      "Remplacer A par A2 ; refuser ancien A ; fermer ancien A",
+      "Rejouer exactement le commandId original ; duplicate et snapshot inchangé",
+      "Reconnecter B ; avancer horloge contrôlée jusqu’aux transitions PREPARATION puis MARKET ; connexions saines ouvertes et scheduler sans erreur"
+    ],
+    "notProven": [
+      "Erreur réelle du callback ws.send",
+      "Voie error réelle du plugin",
+      "Coupure matérielle ou panne physique",
+      "Réseau externe de Chrome entièrement confiné"
+    ],
+    "minimalAdditionalInstrumentation": "Sous mandat dédié : hôte de test utilisant les vrais Fastify/@fastify-websocket/ws installés ; observation test-only du callback et du handler réel avec compteurs et alias sans token ; peer TCP loopback fermé pendant écriture si reproductible. Un callback réellement en erreur doit être observé, pas supposé. Un emit(error) synthétique reste une injection, pas une preuve réseau. Si non reproductible, garder C20/C22 PARTIELS. Aucun crochet de panne dans le serveur de production."
+  },
+  "retention": "Preuves et résidus privés conservés jusqu’à revue autorisée. Nettoyage normal des seuls temporaires possédés par les lanceurs existants ; le nouveau lanceur ne supprime jamais récursivement le run. Aucun effacement historique, aucun kill par port/PID réutilisé.",
+  "notRun": [
+    "Toute commande K01–K09",
+    "Tout test, y compris tests purs de policy.test.mjs",
+    "TypeScript, Playwright, Chrome, scénario WS, sonde de port, nettoyage"
+  ],
+  "localTestForSeparateApproval": "node --test scripts/certification143c/policy.test.mjs",
+  "residualRisks": [
+    "Aucun test dynamique ni parsing via exécution Node du harnais autorisé dans C5",
+    "Crash brutal du parent peut laisser descendants/Chrome ; conservation du verrou et récupération manuelle ciblée à autoriser, pas de kill global",
+    "Filtres page et flags Chrome ne sont pas un pare-feu OS ; trafic interne Chrome non attesté",
+    "Allowlist OS et configs doivent être validés avec outils installés",
+    "Manifeste de sources ne fige pas tout node_modules ; versions/outillage doivent être relevés avant campagne",
+    "Les captures et journaux de scénario restent privés ; aucune attestation ACL Windows",
+    "Pas de preuve réelle d’échec callback/plugin"
+  ],
+  "statuses": {
+    "C17": "COMPLETE documentaire",
+    "C2": "COMPLETE en mémoire",
+    "C3": "COMPLETE en mémoire",
+    "C4": "COMPLETE documentaire, campagne NON PRÊTE",
+    "M04": "ouvert",
+    "M05": "ouvert",
+    "R20A": "PARTIEL",
+    "R20B": "NON AUTORISÉ",
+    "R18B": "NO-GO",
+    "B1": "BLOCKED",
+    "multijoueurPersistant": "NO-GO",
+    "branchePersistante143C": "NON ENGAGÉE"
+  },
+  "staticReview": {
+    "executedProjectCode": false,
+    "commandsRun": 0,
+    "testsRun": 0,
+    "sourceManifestExecuted": false,
+    "listedSources": 207,
+    "driverFiles": [
+      {
+        "file": "tests/browser/campaigns141z.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/expirations142.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/stage.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/military.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/mechanic.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/counter-intel.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/strategist.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      },
+      {
+        "file": "tests/browser/revoked-tab.browser.mjs",
+        "guard": true,
+        "redirects": 1,
+        "historicalWrites": false,
+        "directSpawnImport": false,
+        "unboundedExitAwait": false
+      }
+    ],
+    "unexpectedChangesAmongReadSources": [],
+    "method": "Lecture de texte, comparaison avant/après et inspections de chemins ; aucun import ni exécution du harnais"
+  },
+  "localPreparationC9": {
+    "stage": "143.C.9",
+    "verdict": "COMPLETE préparation; statique uniquement",
+    "executionAuthorized": false,
+    "futureInvocation": "node scripts/certification143c/run.mjs --local c143-k01k02c8",
+    "candidateDestination": "C:/ANT/artifacts/step143C/c143-k01k02c8",
+    "candidateCreated": false,
+    "campaignType": "local-k01-k02",
+    "authorizationFile": "authorization.local-k01k02.json (absent; separate explicit approval required)",
+    "privacyEvidence": "privacy.local-k01k02.json and matching SHA-256 of privacy.local-k01k02.evidence.txt; independently reviewed effective-access evidence, not authorization alone; no Windows ACL claim",
+    "sequence": [
+      "authorize and verify privacy evidence",
+      "exclusive shared lock and collision refusal",
+      "complete local freeze required",
+      "new local owner and before manifest",
+      "K01",
+      "K02 only after K01 passes",
+      "after manifest comparison",
+      "local closure; no K08/K09 result"
+    ],
+    "vite": "K01 only: --configLoader native; installed Vite nativeImportConfigFile imports the MJS config directly instead of bundling into node_modules/.vite-temp; cacheDir alone is insufficient",
+    "nodeCompileCache": "Fixed child NODE_DISABLE_COMPILE_CACHE=1, no inherited NODE_COMPILE_CACHE; supported Node module documentation: https://nodejs.org/api/module.html#module-compile-cache",
+    "childEnvironment": "Existing allowlist plus fixed local observer preload via NODE_OPTIONS; caller NODE_OPTIONS not inherited; TMP/TEMP/TMPDIR inside run/step/tmp",
+    "freeze": {
+      "contract": "local-freeze-contract.json",
+      "complete": false,
+      "scope": "207 existing explicit source entries, C9 extra harness files, bounded TS workspace roots, exact Node executable; installed dependency files and tool identities must be explicitly enumerated and reviewed",
+      "comparison": "resolved path, presence (missing = STOP), byte size, SHA-256, Node version/platform/architecture",
+      "remaining": "installedFiles/tools intentionally empty: not a complete installed-dependency freeze. C7 66 fingerprints are not reused as a complete freeze. No claim about browsers."
+    },
+    "processes": "Owned Vitest/TypeScript handle and preload receipts for Node workers and spawn/fork children such as esbuild; 15 min/step + 5 s graceful request + 5 s forced wait. Unconfirmed, forced, error or missing receipts block success. No PID/port kills; abrupt parent crash recovery not guaranteed.",
+    "writeBoundaries": "Harness metadata wx under checked run paths, no recursive removal. Native config loading and Node cache disable prepared. Dependency/native writes are NOT OS-confined by this code; guardReview and unresolved freeze contract block execution until separately validated.",
+    "tests": {
+      "file": "local.test.mjs",
+      "cases": "T01-T12",
+      "status": "NON EXÉCUTÉS; pure policy/io doubles, no filesystem or process operations",
+      "nextMinimalAction": "Separate mandate to run only these pure tests; not K01/K02"
+    },
+    "historicalCompatibility": "ORDER and commands.json unchanged; main historical body unchanged except campaign-type refusal; missing campaignType remains legacy complete; local state cannot satisfy owner.json / historical K08-K09 results.",
+    "stops": [
+      "missing/expired/wrong authorization or privacy evidence",
+      "existing run or shared active.lock",
+      "incomplete freeze/guard review, missing file or hash/path/size divergence",
+      "K01 failure prevents K02",
+      "process interruption/forced stop/unconfirmed descendant",
+      "private output/guard prerequisites not established"
+    ],
+    "retention": "All run evidence and temporary residue retained on failure; lock retained. Successful closure removes only its token-verified lock. No automated recovery after parent crash; no cleanup by PID/port.",
+    "remainingBeforeExecution": [
+      "validate pure guards under separate mandate",
+      "review complete installed dependency/file and native executable closure and fill explicit contract",
+      "separate dynamic validation of native config loading, writes, cache disable, observer inheritance and termination; not provided by T01-T12",
+      "independent effective access proof for candidate parent/destination; decision on confidentiality/retention without ACL changes here",
+      "fresh explicit local K01/K02 approval; no valid example provided",
+      "new RUN_ID destination absent and shared lock absent"
+    ],
+    "noGoGranted": true
+  }
+}

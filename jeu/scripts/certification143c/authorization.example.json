@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "runId": "c143-REPLACE",
+  "reference": "REQUIRES-USER-AUTHORIZATION",
+  "expiresAt": "NOT-AUTHORIZED",
+  "commands": [],
+  "destination": "artifacts/step143C/c143-REPLACE",
+  "retention": "retain-private-until-reviewed",
+  "privateDestinationApproved": false,
+  "retentionApproved": false,
+  "cleanupApproved": false,
+  "installedToolsApproved": false,
+  "loopback3102And5174Approved": false,
+  "ephemeralLoopbackApproved": false,
+  "chromeBackgroundTrafficLimitationAccepted": false
+}

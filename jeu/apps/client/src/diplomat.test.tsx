@@ -1,0 +1,20 @@
+import React from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {describe,it,expect} from "vitest";
+import * as core from "../../../packages/game-core/src/index";
+import {diplomatFixture} from "../../server/src/diplomat141.fixture";
+import {DiplomatPanel,diplomatCommand,diplomatError} from "./DiplomatPanel";
+import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
+import {initialClientState} from "./index";
+const view=()=>core.projectGameView(diplomatFixture(),"player-1");
+const html=(v= view(),pending=false)=>renderToStaticMarkup(<DiplomatPanel view={v} connected pending={pending} message="" onSubmit={()=>{}}/>);
+describe("141O Diplomat client",()=>{
+ it("offers all public players including self, one private charge and known cost",()=>{const v=view();expect(html(v)).toContain("Charges restantes : 1");expect(html(v)).toContain("sans coût");expect(html(v)).toContain("Vous pouvez vous protéger");expect(html(v)).toContain("Vérifier la protection");expect(html(v)).not.toContain("Confirmer la protection");for(const p of v.players)expect(diplomatCommand(v,p.id)).toEqual({type:"DIPLOMAT_PROTECT",payload:{targetPlayerId:p.id}});});
+ it("requires phase, role, own projection, availability and a valid public target",()=>{const v=view();expect(diplomatCommand(v,"unknown")).toBeNull();v.own!.preparation.ready=true;expect(diplomatCommand(v,"player-2")).toBeNull();expect(html(v)).toContain("Préparation terminée");v.phase="MARKET";expect(html(v)).toBe("");});
+ it("is invisible to target and observer, including their other own role fields",()=>{const g=core.diplomatProtectPlayer(diplomatFixture(),"player-1","player-2");for(const id of ["player-2","player-9"])expect(html(core.projectGameView(g,id))).toBe("");});
+ it("renders the restored own choice and no editable form after success",()=>{const v=core.projectGameView(JSON.parse(JSON.stringify(core.diplomatProtectPlayer(diplomatFixture(),"player-1","player-2"))),"player-1");expect(html(v)).toContain("Protection programmée");expect(html(v)).toContain("Fiction 2");expect(html(v)).toContain("Charges restantes : 0");expect(html(v)).not.toContain('id="diplomat-target"');});
+ it("keeps legacy/unknown information unavailable instead of inventing zero or a target",()=>{const v=view();delete v.own!.diplomatProtection;expect(html(v)).toContain("Indisponibles");expect(html(v)).toContain("Données de protection indisponibles");expect(diplomatCommand(v,"player-2")).toBeNull();});
+ it("disables controls while a command is pending",()=>{expect(html(view(),true)).toContain('aria-busy="true"');expect(html(view(),true)).toContain("Aucun nouvel envoi");});
+ it("recovers the same command envelope and blocks another intention",()=>{const v=view(),r=new CommandRecovery(),sent:string[]=[];r.bindSession("fiction");const state={...initialClientState,session:{gameId:v.gameId,playerId:"player-1",sessionToken:"technical"},view:v};sendRecoverableCommand({send:s=>sent.push(s)},state,"original",diplomatCommand(v,"player-2")!,r);expect(()=>sendRecoverableCommand({send:s=>sent.push(s)},state,"second",diplomatCommand(v,"player-9")!,r)).toThrow("RECOVERY_ALREADY_PENDING");r.markUncertain();expect(r.recover({send:s=>sent.push(s)},v,"player-1")).toBe(true);expect(sent[1]).toBe(sent[0]);r.bindSession("different");expect(r.hasPending()).toBe(false);});
+ it("uses safe refusal labels without hidden identities",()=>{for(const code of ["NO_CHARGES","INVALID_PHASE","PREPARATION_ALREADY_COMPLETED","VERSION_CONFLICT","PLAYER_NOT_FOUND"]){expect(diplomatError(code)).not.toMatch(/AIR|NAVAL|LAND|SPY|DOUBLE_AGENT/);}});
+});
