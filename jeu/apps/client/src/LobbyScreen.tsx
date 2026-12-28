@@ -1,0 +1,123 @@
+import React,{useEffect,useRef,useState,type FormEvent} from "react";
+import type {LobbyEntry,LobbyView} from "../../../packages/protocol/src/lobby";
+import {LobbyRequestError,inviteLink,invitedCode,startBlocker,type LobbyApi,type Seat,type SeatMemory} from "./lobby";
+
+const POLL_MS=1500;
+const text=(error:unknown)=>error instanceof LobbyRequestError?error.message:"Une erreur est survenue. Réessayez.";
+
+export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void}){
+  const [name,setName]=useState(""),[code,setCode]=useState(invited);
+  const submit=(event:FormEvent)=>{event.preventDefault();if(code.trim())onJoin(code.trim(),name);else onCreate(name);};
+  return <section className="panel main lobby" aria-labelledby="lobby-title">
+    <h1 id="lobby-title">{invited?"Vous êtes invité à une partie":"Jouer à A.N.T."}</h1>
+    {last&&<div className="lobby-resume"><p>Vous avez une place dans la partie {last.code}, sous le nom de {last.name}.</p>
+      <button type="button" disabled={busy} onClick={onResume}>Reprendre ma place</button></div>}
+    <form onSubmit={submit}>
+      <label htmlFor="lobby-name">Votre pseudo</label>
+      <input id="lobby-name" value={name} maxLength={20} autoComplete="nickname" required onChange={e=>setName(e.target.value)}/>
+      <label htmlFor="lobby-code">Code de la partie</label>
+      <input id="lobby-code" className="lobby-code-input" value={code} maxLength={8} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby="lobby-code-help" onChange={e=>setCode(e.target.value.toUpperCase())}/>
+      <p id="lobby-code-help" className="lobby-help">L’hôte vous donne ce code. Laissez vide pour créer une nouvelle partie.</p>
+      {error&&<p role="alert" className="decision-error">{error}</p>}
+      <div className="actions"><button type="submit" disabled={busy}>{code.trim()?"Rejoindre la partie":"Créer une partie"}</button></div>
+    </form>
+    <button type="button" className="lobby-link" onClick={onToken}>J’ai un jeton de session</button>
+  </section>;
+}
+
+export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onLeave:()=>void;onStart:()=>void}){
+  const [copied,setCopied]=useState("");
+  const me=lobby.members.find(m=>m.playerId===lobby.you),host=lobby.hostId===lobby.you,blocker=startBlocker(lobby);
+  const copy=async()=>{try{await navigator.clipboard.writeText(link);setCopied("Lien copié.");}catch{setCopied(`Copie impossible. Voici le lien : ${link}`);}};
+  const hostName=lobby.members.find(m=>m.playerId===lobby.hostId)?.name;
+  return <section className="panel main lobby" aria-labelledby="lobby-title">
+    <h1 id="lobby-title">Partie <span className="lobby-code">{lobby.code}</span></h1>
+    <p>Envoyez ce code ou le lien aux autres joueurs.</p>
+    <div className="actions"><button type="button" className="secondary" onClick={()=>void copy()}>Copier le lien d’invitation</button></div>
+    <p role="status" className="lobby-help">{copied}</p>
+    <h2>Joueurs ({lobby.members.length} sur {lobby.size})</h2>
+    <ul className="lobby-seats">
+      {lobby.members.map(m=><li key={m.playerId}>
+        <span className="lobby-name">{m.name}{m.playerId===lobby.you?" (vous)":""}</span>
+        <span className={m.ready?"lobby-ready":"lobby-help"}>{m.playerId===lobby.hostId?"Hôte":m.ready?"Prêt":"Pas encore prêt"}{m.present?"":", absent"}</span>
+        {host&&m.playerId!==lobby.you&&<button type="button" className="secondary" disabled={busy} aria-label={`Retirer ${m.name}`} onClick={()=>onRemove(m.playerId)}>Retirer</button>}
+      </li>)}
+      {Array.from({length:lobby.size-lobby.members.length},(_,i)=><li key={`free-${i}`} className="lobby-free">Place libre</li>)}
+    </ul>
+    {error&&<p role="alert" className="decision-error">{error}</p>}
+    <p role="status">{host?blocker??"Tout le monde est prêt. Vous pouvez lancer.":blocker??`Tout le monde est prêt. ${hostName} peut lancer la partie.`}</p>
+    <div className="actions">
+      {host?<button type="button" disabled={busy||blocker!==null} onClick={onStart}>Lancer la partie</button>
+        :<button type="button" disabled={busy} onClick={()=>onReady(!me?.ready)}>{me?.ready?"Je ne suis plus prêt":"Je suis prêt"}</button>}
+      <button type="button" className="secondary" disabled={busy} onClick={onLeave}>Quitter</button>
+    </div>
+  </section>;
+}
+
+/** Lobby flow. `onPlay` hands the seat over to the game connection. */
+export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToken}:{api:LobbyApi;memory:SeatMemory;connecting:boolean;connectionError:string;onPlay:(seat:Seat)=>void;onToken:()=>void}){
+  const [seat,setSeat]=useState<Seat|null>(()=>memory.current());
+  const [lobby,setLobby]=useState<LobbyView|null>(null);
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [invited,setInvited]=useState(()=>invitedCode(window.location.hash));
+  const play=useRef(onPlay);play.current=onPlay;
+
+  const accept=(current:Seat,view:LobbyView)=>{
+    setLobby(view);
+    if(!view.gameId)return;
+    const started={...current,started:true};memory.save(started);setSeat(started);play.current(started);
+  };
+  const lose=(message:string)=>{memory.clear(true);setSeat(null);setLobby(null);setError(message);};
+  const latest=useRef({accept,lose});latest.current={accept,lose};
+
+  useEffect(()=>{
+    const changed=()=>setInvited(invitedCode(window.location.hash));
+    window.addEventListener("hashchange",changed);return ()=>window.removeEventListener("hashchange",changed);
+  },[]);
+  useEffect(()=>{
+    if(!seat||seat.started)return;
+    let stopped=false,timer:ReturnType<typeof setTimeout>|undefined;
+    const poll=async()=>{
+      try{const view=await api.state(seat);if(stopped)return;setError(previous=>previous===OFFLINE?"":previous);latest.current.accept(seat,view);if(view.gameId)return;}
+      catch(e){
+        if(stopped)return;
+        if(e instanceof LobbyRequestError&&e.lost){latest.current.lose(e.message);return;}
+        setError(OFFLINE);
+      }
+      timer=setTimeout(()=>void poll(),POLL_MS);
+    };
+    void poll();
+    return ()=>{stopped=true;clearTimeout(timer);};
+  },[seat,api]);
+
+  const run=async(job:()=>Promise<void>)=>{
+    setBusy(true);setError("");
+    try{await job();}catch(e){if(e instanceof LobbyRequestError&&e.code==="NOT_A_MEMBER")lose(e.message);else setError(text(e));}
+    finally{setBusy(false);}
+  };
+  const enter=(entry:LobbyEntry)=>{
+    const me=entry.lobby.members.find(m=>m.playerId===entry.lobby.you)!;
+    const next={code:entry.lobby.code,token:entry.token,playerId:me.playerId,name:me.name,started:false};
+    memory.save(next);setLobby(entry.lobby);setSeat(next);
+    window.history.replaceState(null,"",window.location.pathname);setInvited("");
+  };
+  if(!seat)return <LobbyHome key={invited} invited={invited} last={memory.last()} busy={busy} error={error} onToken={onToken}
+    onCreate={name=>void run(async()=>enter(await api.create(name)))}
+    onJoin={(code,name)=>void run(async()=>enter(await api.join(code,name)))}
+    onResume={()=>{const last=memory.last();if(!last)return;memory.save(last);setError("");setSeat(last);if(last.started)onPlay(last);}}/>;
+  if(seat.started)return <section className="panel main lobby" aria-labelledby="lobby-title">
+    <h1 id="lobby-title">Partie {seat.code}</h1>
+    <p role="status">{connecting?"Connexion à la partie…":"La connexion à la partie est coupée. Votre place est gardée."}</p>
+    {!connecting&&connectionError&&<p role="alert" className="decision-error">{connectionError}</p>}
+    <div className="actions"><button type="button" disabled={connecting} onClick={()=>onPlay(seat)}>Rejoindre la partie</button>
+      <button type="button" className="secondary" onClick={()=>{memory.clear(false);setSeat(null);setLobby(null);}}>Retour à l’accueil</button></div>
+  </section>;
+  if(!lobby)return <section className="panel main lobby"><h1>Partie {seat.code}</h1><p role="status">{error||"Chargement de la partie…"}</p>
+    <div className="actions"><button type="button" className="secondary" onClick={()=>{memory.clear(false);setSeat(null);setError("");}}>Retour à l’accueil</button></div></section>;
+  return <LobbyRoom lobby={lobby} link={inviteLink(window.location.origin,lobby.code)} busy={busy} error={error}
+    onReady={ready=>void run(async()=>accept(seat,await api.ready(seat,ready)))}
+    onRemove={id=>void run(async()=>accept(seat,await api.remove(seat,id)))}
+    onStart={()=>void run(async()=>accept(seat,await api.start(seat)))}
+    onLeave={()=>void run(async()=>{await api.leave(seat);memory.clear(true);setSeat(null);setLobby(null);})}/>;
+}
+const OFFLINE="Connexion au serveur perdue. Nouvel essai en cours…";

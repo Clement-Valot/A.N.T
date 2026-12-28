@@ -41,13 +41,21 @@ import {ConnectionWaitingPanel,connectionStatusLabel} from "./ConnectionWaitingP
 import {PhaseHeader} from "./PhaseHeader";
 import {PhaseNavigation} from "./PhaseNavigation";
 import type {ClientState} from "./index";
+import {LobbyScreen} from "./LobbyScreen";
+import {SeatMemory,lobbyApi} from "./lobby";
 
 const endpointConfig=clientEndpoint({
   VITE_ANT_ISOLATED:(import.meta as ImportMeta & {env:Record<string,unknown>}).env.VITE_ANT_ISOLATED,
   VITE_ANT_ISOLATED_WS_URL:(import.meta as ImportMeta & {env:Record<string,unknown>}).env.VITE_ANT_ISOLATED_WS_URL
 });
 
+// Set only by the launcher of the persistent server, which serves /lobby.
+const lobbyEnabled=(import.meta as ImportMeta & {env:Record<string,unknown>}).env.VITE_ANT_LOBBY==="1";
+const seatMemory=new SeatMemory(window.sessionStorage,window.localStorage);
+const lobby=lobbyApi((path,init)=>fetch(path,init));
+
 function App() {
+  const [tokenForm,setTokenForm]=useState(!lobbyEnabled);
   const [token, setToken] = useState("");
 const [playerId, setPlayerId] = useState("");
 const [connectedPlayerId, setConnectedPlayerId] = useState("");
@@ -96,6 +104,12 @@ const [serverPort, setServerPort] = useState<3000 | 3001>(3001);
       socket?.close();
     };
   }, []);
+
+  // A reload comes straight back to the running game.
+  useEffect(()=>{
+    const seat=lobbyEnabled?seatMemory.current():null;
+    if(seat?.started){setToken(seat.token);setPlayerId(seat.playerId);connectAs(seat.token,seat.playerId);}
+  },[]);
 
 function submitCommand(command: ClientCommand,draft?:MarketDraft) {
   const socket = socketRef.current;
@@ -228,14 +242,22 @@ function recoverMarketCommand(){
     setMarketMessage("Nouvel envoi incertain. La demande originale est conservée, sans tentative automatique.");
   }
 }
-  function connect() {
-    const cleanToken = token.trim();
+  const connect=()=>connectAs(token,playerId);
+  function leaveGame(){
+    const socket=socketRef.current;
+    socketRef.current=null;latestViewRef.current=null;
+    seatMemory.clear(view?.phase==="GAME_ENDED");
+    setView(null);setToken("");setPlayerId("");setConnectedPlayerId("");setError("");setTokenForm(false);setStatus("DISCONNECTED");
+    socket?.close();
+  }
+  function connectAs(rawToken:string,rawPlayerId:string) {
+    const cleanToken = rawToken.trim();
 
     if (!cleanToken) {
       setError("Saisis ton jeton de session.");
       return;
     }
-const cleanPlayerId = playerId.trim();
+const cleanPlayerId = rawPlayerId.trim();
 
 if (!cleanPlayerId) {
   setError("Saisis ton identifiant de joueur.");
@@ -455,17 +477,19 @@ setConnectedPlayerId("");
           <div className="phase">Centre de commandement · M4.1</div>
         </div>
         <div>
-          <span role="status">{connectionStatusLabel(status)}</span>
+          {(view||tokenForm||status!=="DISCONNECTED")&&<span role="status">{connectionStatusLabel(status)}</span>}
           {view&&(status!=="CONNECTED"||marketGuard.current.isPending()||commandRecovery.current.hasPending())&&<button type="button" disabled={status==="CONNECTING"} onClick={connect}>
             {status==="CONNECTING"?"Reconnexion…":"Resynchroniser la connexion"}
           </button>}
+          {lobbyEnabled&&view&&<button type="button" className="secondary topbar-home" onClick={leaveGame}>Accueil</button>}
         </div>
       </header>
 
       {!view ? (status==="WAITING_VIEW" ? <>
         <ConnectionWaitingPanel pending={commandRecovery.current.hasPending()} onRetry={connect}/>
         {error&&<p role="alert">Une réponse exploitable n’a pas été reçue. Vous pouvez relancer la connexion.</p>}
-      </> :
+      </> : !tokenForm ? <LobbyScreen api={lobby} memory={seatMemory} connecting={status==="CONNECTING"} connectionError={error} onToken={()=>{setError("");setTokenForm(true);}}
+        onPlay={seat=>{setToken(seat.token);setPlayerId(seat.playerId);connectAs(seat.token,seat.playerId);}}/> :
         <section className="panel main" style={{ marginTop: 16 }}>
           <div className="phase">Accès sécurisé</div>
           <h1>Rejoindre la partie</h1>
@@ -544,6 +568,7 @@ setConnectedPlayerId("");
                 ? "Connexion..."
                 : "Se connecter"}
             </button>
+            {lobbyEnabled&&<button type="button" className="secondary" onClick={()=>{setError("");setTokenForm(false);}}>Retour à l’accueil</button>}
           </div>
 
           {error && <p style={{ color: "#f1a24a" }}>{error}</p>}

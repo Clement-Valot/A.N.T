@@ -5,7 +5,7 @@ import {createGame,addPlayer,startGame,dealMissionDrafts,type GameState,type Ran
 import {prepareOfficialMarketStock,shuffleOfficialMarketDecks} from "../../../packages/game-core/src/official-market-stock";
 import {withDeadlineTracking,reconcileDeadlines,defaultDeadlineRuntime,type DeadlineRuntime} from "./deadlines";
 
-type CreationOptions={catalogue?:"historical"|"official";seed?:number;random?:RandomSource;deadlineTracking?:boolean;deadlineRuntime?:Partial<DeadlineRuntime>};
+type CreationOptions={catalogue?:"historical"|"official";seed?:number;random?:RandomSource;deadlineTracking?:boolean;deadlineRuntime?:Partial<DeadlineRuntime>;players?:readonly {id:string;displayName:string}[]};
 
 export function createLocalTestGame(gameId:string,options:CreationOptions={}):GameState {
   if(options.catalogue!==undefined&&options.catalogue!=="historical"&&options.catalogue!=="official")throw new Error("INVALID_MARKET_CATALOGUE");
@@ -16,7 +16,8 @@ export function createLocalTestGame(gameId:string,options:CreationOptions={}):Ga
     if(options.seed===undefined)throw new Error("OFFICIAL_MARKET_SEED_REQUIRED");
     game=prepareOfficialMarketStock(game,shuffleOfficialMarketDecks(options.seed));
   }
-  for(let i=1;i<=9;i++)game=addPlayer(game,{id:`player-${i}`,displayName:`Joueur ${i}`});
+  const players=options.players??Array.from({length:9},(_,i)=>({id:`player-${i+1}`,displayName:`Joueur ${i+1}`}));
+  for(const player of players)game=addPlayer(game,player);
   const draft=dealMissionDrafts(startGame(game,options.random),options.random);
   return options.deadlineTracking?reconcileDeadlines(game,draft,{...defaultDeadlineRuntime,...options.deadlineRuntime}):draft;
 }

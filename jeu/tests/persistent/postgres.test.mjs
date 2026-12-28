@@ -68,7 +68,7 @@ describe.skipIf(!port)("persistent server on real PostgreSQL",()=>{
   },120_000);
 
   it("survives a brutal kill: same tokens, same game, overdue step resolved",async()=>{
-    const first=launch(),text=await first.ready;
+    const first=launch({ANT_NOUVELLE_PARTIE:"1"}),text=await first.ready;
     const id=text.match(/Partie (partie-\S+)/)[1],tokens=[...text.matchAll(/player-\d : (\w{48})/g)].map(m=>m[1]);
     expect(tokens).toHaveLength(9);
     const one=await connect(tokens[0]),view=one.messages[0].view;
@@ -92,6 +92,26 @@ describe.skipIf(!port)("persistent server on real PostgreSQL",()=>{
     const third=launch({ANT_JEU_PORT:"3198"});
     expect(await third.exited).toBe(1);expect(third.output()).toContain("utilise déjà cette base");
     second.child.kill("SIGTERM");expect(await second.exited).toBe(0);
+  },60_000);
+
+  it("starts a lobby game in one transaction and keeps the lobby after a kill",async()=>{
+    const post=async(path,body={},token)=>{const r=await fetch(`http://127.0.0.1:${jeuPort}${path}`,{method:"POST",headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)});return r.json();};
+    const first=launch();await first.ready;
+    const host=await post("/lobby",{name:"Ana"}),code=host.lobby.code,tokens=[host.token];
+    for(let i=2;i<=9;i++)tokens.push((await post(`/lobby/${code}/join`,{name:`Ami ${i}`})).token);
+    for(const t of tokens.slice(1))await post(`/lobby/${code}/ready`,{ready:true},t);
+    first.child.kill("SIGKILL");await first.exited;
+    const second=launch();await second.ready;
+    const results=await Promise.all([1,2].map(()=>post(`/lobby/${code}/start`,{},host.token)));
+    const id=results[0].gameId;expect(id).toBeTruthy();expect(results[1].gameId).toBe(id);
+    const nine=await connect(tokens[8]);nine.socket.onclose=null;
+    expect(nine.messages[0].view.players.map(p=>p.displayName)).toContain("Ami 9");expect(nine.messages[0].view.phase).toBe("MISSION_DRAFT");
+    expect((await db.query("select count(*)::int n from ant_session where game_id=$1",[id])).rows[0].n).toBe(9);
+    // A second transaction for the same lobby version must change nothing.
+    const store=new PostgresGameStore({query:async(q,p)=>{const r=await db.query(q,p);return {rows:r.rows,rowCount:r.rowCount};}});
+    const closed=await store.getLobby(code),game=(await saved(id)).state_json;
+    await expect(store.createFromLobby({...game,id:"double"},[{tokenHash:"x",playerId:"player-1"}],closed)).rejects.toThrow("GAME_CREATION_CONFLICT");
+    expect(await saved("double")).toBeUndefined();
   },60_000);
 
   it("stops cleanly when PostgreSQL drops its connections",async()=>{

@@ -10,7 +10,9 @@ const requireClient=createRequire(new URL("../apps/client/package.json",import.m
 const serverPort=isolatedPort(process.env.ANT_JEU_PORT,3103),clientPort=isolatedPort(process.env.ANT_JEU_CLIENT_PORT,5175);
 const {createServer}=await import(pathToFileURL(requireClient.resolve("vite")).href);
 const cacheDir=await mkdtemp(join(tmpdir(),"ant-client-vite-"));
-const server=await createServer(isolatedViteConfig({root:fileURLToPath(new URL("../apps/client",import.meta.url)),workspace:fileURLToPath(new URL("..",import.meta.url)),cacheDir,clientPort,wsUrl:`ws://127.0.0.1:${serverPort}/ws`}));
+const config=isolatedViteConfig({root:fileURLToPath(new URL("../apps/client",import.meta.url)),workspace:fileURLToPath(new URL("..",import.meta.url)),cacheDir,clientPort,wsUrl:`ws://127.0.0.1:${serverPort}/ws`});
+const server=await createServer({...config,define:{...config.define,"import.meta.env.VITE_ANT_LOBBY":JSON.stringify("1")},
+  server:{...config.server,proxy:{"^/lobby(/|$)":`http://127.0.0.1:${serverPort}`}}});
 let stopping;
 const stop=()=>stopping??=server.close().finally(()=>rm(cacheDir,{recursive:true,force:true}));
 process.once("SIGINT",()=>void stop());process.once("SIGTERM",()=>void stop());

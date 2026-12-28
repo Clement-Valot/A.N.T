@@ -2,16 +2,19 @@
 import type {GameState} from "../../../packages/game-core/src/index";
 import type {GameId,PlayerId} from "../../../packages/protocol/src/index";
 import type {GameRepository} from "./index";
+import type {Lobby,LobbyStore} from "./lobby";
 import {PostgresGameRepository,type SqlExecutor} from "./persistence";
 import type {SessionPrincipal} from "./transport";
 
 /** Only the hash of a session token is ever stored. */
 export type StoredSession={tokenHash:string;playerId:PlayerId};
-export interface GameStore extends Pick<GameRepository,"get"|"compareAndSwap"> {
+export interface GameStore extends Pick<GameRepository,"get"|"compareAndSwap">,LobbyStore {
  /** Games that are not finished and carry persisted deadlines. */
  listActive():Promise<GameId[]>;
  /** Game and sessions are created together or not at all. */
  create(game:GameState,sessions:readonly StoredSession[]):Promise<void>;
+ /** Same, and closes the lobby in the same transaction. */
+ createFromLobby(game:GameState,sessions:readonly StoredSession[],lobby:Lobby):Promise<void>;
  replaceSessions(gameId:GameId,sessions:readonly StoredSession[]):Promise<void>;
  findSession(tokenHash:string):Promise<SessionPrincipal|undefined>;
 }
@@ -30,6 +33,12 @@ export const PERSISTENT_SCHEMA=[
   created_at timestamptz not null default now()
  )`,
  `create index if not exists ant_session_game_idx on ant_session(game_id)`,
+ `create table if not exists ant_lobby(
+  code text primary key,
+  version integer not null,
+  lobby_json jsonb not null,
+  created_ms bigint not null
+ )`,
 ] as const;
 
 export class PostgresGameStore implements GameStore {
@@ -56,6 +65,33 @@ export class PostgresGameStore implements GameStore {
    [game.id,game.version,game,sessions.map(s=>s.tokenHash),sessions.map(s=>s.playerId)]);
   if(r.rowCount!==sessions.length||!sessions.length)throw new Error("GAME_CREATION_CONFLICT");
  }
+ async createFromLobby(game:GameState,sessions:readonly StoredSession[],lobby:Lobby){
+  const r=await this.db.query(
+   `with closed as (
+     update ant_lobby set version=$7,lobby_json=$8 where code=$6 and version=$7-1 returning code),
+    created as (
+     insert into ant_game_snapshot(game_id,version,state_json) select $1,$2,$3 from closed returning game_id)
+    insert into ant_session(token_hash,game_id,player_id)
+    select s.token_hash,created.game_id,s.player_id
+    from created,unnest($4::text[],$5::text[]) as s(token_hash,player_id)`,
+   [game.id,game.version,game,sessions.map(s=>s.tokenHash),sessions.map(s=>s.playerId),lobby.code,lobby.version,lobby]);
+  if(r.rowCount!==sessions.length||!sessions.length)throw new Error("GAME_CREATION_CONFLICT");
+ }
+ async getLobby(code:string){
+  const r=await this.db.query<{lobby_json:Lobby}>("select lobby_json from ant_lobby where code=$1",[code]);
+  return r.rows[0]?.lobby_json;
+ }
+ async insertLobby(lobby:Lobby){
+  const r=await this.db.query("insert into ant_lobby(code,version,lobby_json,created_ms) values($1,$2,$3,$4) on conflict(code) do nothing",[lobby.code,lobby.version,lobby,lobby.createdAt]);
+  return r.rowCount===1;
+ }
+ async updateLobby(lobby:Lobby){
+  const r=await this.db.query("update ant_lobby set version=$2,lobby_json=$3 where code=$1 and version=$2-1",[lobby.code,lobby.version,lobby]);
+  return r.rowCount===1;
+ }
+ async deleteLobby(code:string){await this.db.query("delete from ant_lobby where code=$1",[code]);}
+ async countLobbies(){const r=await this.db.query<{n:number}>("select count(*)::int as n from ant_lobby",[]);return r.rows[0]!.n;}
+ async purgeLobbies(createdBefore:number){await this.db.query("delete from ant_lobby where created_ms<$1",[createdBefore]);}
  async replaceSessions(gameId:GameId,sessions:readonly StoredSession[]){
   await this.db.query(
    `with revoked as (delete from ant_session where game_id=$1)

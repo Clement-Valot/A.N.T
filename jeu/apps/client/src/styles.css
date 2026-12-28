@@ -176,3 +176,21 @@
 .market-powers li { margin-block: 12px; }
 .market-powers summary { cursor: pointer; padding-block: 12px; }
 @media (max-width: 600px) { .market-powers .actions { flex-direction: column; } .market-powers button { min-height: 44px; max-width: 100%; white-space: normal; } }
+
+.lobby { margin-top: 16px; min-height: 0; }
+.lobby form, .lobby-seats { max-width: 560px; }
+.lobby label { display: block; margin: 16px 0 6px; font-weight: 700; }
+.lobby input { width: 100%; min-height: 48px; padding: 12px; font: inherit; font-size: 16px; color: #f3efe5; background: #101512; border: 1px solid #64766c; border-radius: 8px; }
+.lobby input.lobby-code-input, .lobby-code { letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.lobby-help { color: #c7d5cb; }
+.lobby button { min-height: 44px; }
+.lobby button:disabled { opacity: .6; cursor: default; }
+.lobby :focus-visible, .topbar :focus-visible { outline: 2px solid #f3efe5; outline-offset: 3px; }
+.lobby button.lobby-link { margin-top: 24px; padding: 11px 0; background: none; color: #c7d5cb; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.lobby-resume { max-width: 560px; margin-bottom: 24px; padding: 4px 16px 16px; border: 1px solid #64766c; border-radius: 8px; background: #18211c; }
+.lobby-seats { list-style: none; margin: 0 0 20px; padding: 0; }
+.lobby-seats li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid #394238; }
+.lobby-name { flex: 1 1 140px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.lobby-ready { color: #80c98b; }
+.lobby-seats .lobby-free { color: #a7b5ab; }
+.topbar-home { margin-left: 12px; }

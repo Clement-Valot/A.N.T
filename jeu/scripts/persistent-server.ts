@@ -47,7 +47,7 @@ async function main(){
   await server.listen(port);
   for(const id of server.resumed)console.log(`Partie reprise : ${id} (les anciens jetons restent valables)`);
   if(env.ANT_NOUVEAUX_JETONS)showLinks(env.ANT_NOUVEAUX_JETONS,await server.renewLinks(env.ANT_NOUVEAUX_JETONS));
-  if(env.ANT_NOUVELLE_PARTIE==="1"||!server.resumed.length){
+  if(env.ANT_NOUVELLE_PARTIE==="1"){
    const id=`partie-${randomUUID()}`;showLinks(id,await server.createGame(id));
   }
   console.log(`\nServeur A.N.T. prêt sur le port ${port}. Ctrl+C pour arrêter ; les parties sont sauvegardées.`);

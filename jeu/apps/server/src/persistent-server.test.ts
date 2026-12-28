@@ -2,12 +2,22 @@ import {afterEach,describe,expect,it} from "vitest";
 import type {GameState} from "../../../packages/game-core/src/index";
 import type {ClientCommand} from "../../../packages/protocol/src/index";
 import {startPersistentServer,type PersistentServerOptions,type ServerLock} from "./persistent-server";
+import type {Lobby} from "./lobby";
+import type {LobbyEntry,LobbyView} from "../../../packages/protocol/src/lobby";
 import {hashToken,type GameStore,type StoredSession} from "./persistent-store";
 import {ControlledClock} from "./scheduler-test.fixture";
 
 /** Behaves like the database: only JSON survives, and it outlives servers. */
 class FakeDatabase implements GameStore {
  rows=new Map<string,string>();sessions=new Map<string,{gameId:string;playerId:string}>();
+ lobbies=new Map<string,string>();
+ async getLobby(code:string){this.check();const raw=this.lobbies.get(code);return raw?JSON.parse(raw) as Lobby:undefined;}
+ async insertLobby(l:Lobby){if(this.lobbies.has(l.code))return false;this.lobbies.set(l.code,JSON.stringify(l));return true;}
+ async updateLobby(l:Lobby){if((await this.getLobby(l.code))?.version!==l.version-1)return false;this.lobbies.set(l.code,JSON.stringify(l));return true;}
+ async deleteLobby(code:string){this.lobbies.delete(code);}
+ async countLobbies(){return this.lobbies.size;}
+ async purgeLobbies(before:number){for(const [code,raw] of this.lobbies)if((JSON.parse(raw) as Lobby).createdAt<before)this.lobbies.delete(code);}
+ async createFromLobby(game:GameState,sessions:readonly StoredSession[],l:Lobby){if(!await this.updateLobby(l))throw new Error("GAME_CREATION_CONFLICT");await this.create(game,sessions);}
  locked=false;down=false;lose=()=>{};
  private check(){if(this.down)throw new Error("connection refused");}
  async get(id:string){this.check();const raw=this.rows.get(id);return raw?JSON.parse(raw) as GameState:undefined;}
@@ -133,5 +143,90 @@ describe("persistent server: saved games with running deadlines",()=>{
   db.lose();await server.close();expect(lost).toBe(1);expect(clock.tasks.size).toBe(0);
   await expect(server.createGame("other")).rejects.toThrow("SERVER_CLOSED");
   await expect(server.service.view("game","player-1")).rejects.toThrow("SERVER_CLOSED");
+ });
+});
+
+describe("lobby",()=>{
+ const post=async(server:Server,path:string,body:object={},token?:string)=>{
+  const r=await server.app.inject({method:"POST",url:path,payload:body,...(token?{headers:{authorization:`Bearer ${token}`}}:{})});
+  return {status:r.statusCode,body:r.json() as LobbyEntry&LobbyView&{error?:string}};
+ };
+ const names=["Ana","Bruno","Chloé","David","Élise","Farid","Gaëlle","Hugo","Inès"];
+ async function full(server:Server){
+  const host=(await post(server,"/lobby",{name:names[0]})).body,code=host.lobby.code,tokens=[host.token];
+  for(const name of names.slice(1))tokens.push((await post(server,`/lobby/${code}/join`,{name})).body.token);
+  return {code,tokens};
+ }
+ const ready=async(server:Server,code:string,tokens:string[])=>{for(const t of tokens.slice(1))expect((await post(server,`/lobby/${code}/ready`,{ready:true},t)).status).toBe(200);};
+
+ it("goes from creation to a running game with chosen names and the same tokens",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock(),server=await start(db,clock),{code,tokens}=await full(server);
+  expect(code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);expect(new Set(tokens).size).toBe(9);
+  const go=()=>post(server,`/lobby/${code}/start`,{},tokens[0]);
+  expect(await go()).toMatchObject({status:409,body:{error:"NOT_READY"}});
+  await ready(server,code,tokens);
+  await clock.advance(600_000,()=>server.idle()); // waiting costs no game time
+  await post(server,`/lobby/${code}/state`,{},tokens[0]);
+  const started=await go();await server.idle();
+  const gameId=started.body.gameId!,g=await state(db,gameId);
+  expect(g).toMatchObject({phase:"MISSION_DRAFT",deadlines:{window:{startedAt:clock.time,expiresAt:clock.time+90_000}}});
+  expect(Object.values(g.players).map(p=>p.displayName)).toEqual(names);
+  expect(await db.findSession(await hashToken(tokens[4]!))).toEqual({gameId,playerId:"player-5"});
+  expect((await go()).body.gameId).toBe(gameId);expect(db.rows.size).toBe(1);
+  expect((await post(server,`/lobby/${code}/join`,{name:"Tard"})).body.error).toBe("ALREADY_STARTED");
+  await clock.advance(90_000,()=>server.idle());expect((await state(db,gameId)).phase).toBe("PREPARATION");
+ });
+ it("creates one game when start is clicked twice at once",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock()),{code,tokens}=await full(server);await ready(server,code,tokens);
+  const both=await Promise.all([1,2].map(()=>post(server,`/lobby/${code}/start`,{},tokens[0])));
+  expect(both.map(r=>r.status)).toEqual([200,200]);expect(both[0]!.body.gameId).toBe(both[1]!.body.gameId);expect(db.rows.size).toBe(1);
+ });
+ it("never seats two people in the same place, nor a tenth player",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock()),code=(await post(server,"/lobby",{name:"Hôte"})).body.lobby.code;
+  const joins=await Promise.all(Array.from({length:12},(_,i)=>post(server,`/lobby/${code}/join`,{name:`Joueur ${i}`})));
+  const seated=joins.filter(j=>j.status===200);
+  expect(new Set(seated.map(j=>j.body.lobby.you)).size).toBe(8);
+  expect(joins.filter(j=>j.body.error==="LOBBY_FULL")).toHaveLength(4);
+ });
+ it("refuses bad names, duplicates, unknown codes and foreign tokens",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock());
+  for(const name of [""," a ","<b>x</b>","x".repeat(21)])expect((await post(server,"/lobby",{name})).body.error).toBe("INVALID_NAME");
+  expect((await post(server,"/lobby",{})).body.error).toBe("INVALID_REQUEST");
+  const {lobby,token}=(await post(server,"/lobby",{name:"Ana"})).body,other=(await post(server,"/lobby",{name:"Ana"})).body;
+  expect((await post(server,`/lobby/${lobby.code.toLowerCase()}/join`,{name:"aNA"})).body.error).toBe("NAME_TAKEN");
+  expect((await post(server,"/lobby/ZZZZZZ/join",{name:"Bob"})).body.error).toBe("LOBBY_NOT_FOUND");
+  expect((await post(server,`/lobby/${lobby.code}/state`,{},other.token)).body.error).toBe("NOT_A_MEMBER");
+  expect((await post(server,`/lobby/${lobby.code}/state`)).status).toBe(401);
+  const seen=await post(server,`/lobby/${lobby.code}/state`,{},token);
+  expect(JSON.stringify(seen.body)).not.toMatch(/token|hash/i);expect([...db.lobbies.values()].join()).not.toContain(token);
+ });
+ it("lets the host remove a player, whose token stops working",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock()),{code,tokens}=await full(server);
+  expect((await post(server,`/lobby/${code}/remove`,{playerId:"player-3"},tokens[1])).body.error).toBe("HOST_ONLY");
+  expect((await post(server,`/lobby/${code}/remove`,{playerId:"player-3"},tokens[0])).body.members).toHaveLength(8);
+  expect((await post(server,`/lobby/${code}/state`,{},tokens[2])).body.error).toBe("NOT_A_MEMBER");
+  expect((await post(server,`/lobby/${code}/join`,{name:"Zoé"})).body.lobby.you).toBe("player-3");
+ });
+ it("hands over the host role on leave or long absence, and deletes an empty lobby",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock(),server=await start(db,clock);
+  const a=(await post(server,"/lobby",{name:"Ana"})).body,code=a.lobby.code,b=(await post(server,`/lobby/${code}/join`,{name:"Bob"})).body;
+  clock.time+=59_000;expect((await post(server,`/lobby/${code}/state`,{},b.token)).body.hostId).toBe("player-1");
+  clock.time+=2_000;expect((await post(server,`/lobby/${code}/state`,{},b.token)).body.hostId).toBe("player-2");
+  expect((await post(server,`/lobby/${code}/state`,{},a.token)).body.hostId).toBe("player-1");
+  await post(server,`/lobby/${code}/leave`,{},a.token);
+  expect((await post(server,`/lobby/${code}/state`,{},b.token)).body).toMatchObject({hostId:"player-2",members:[{name:"Bob"}]});
+  await post(server,`/lobby/${code}/leave`,{},b.token);expect(db.lobbies.size).toBe(0);
+ });
+ it("keeps the lobby across a server restart",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock(),first=await start(db,clock),{code,tokens}=await full(first);await ready(first,code,tokens);await first.close();
+  const second=await start(db,clock);
+  expect((await post(second,`/lobby/${code}/start`,{},tokens[0])).status).toBe(200);
+ });
+ it("limits repeated attempts and hides storage failures",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock(),server=await start(db,clock);
+  for(let i=0;i<60;i++)await post(server,"/lobby/ZZZZZZ/join",{name:"Bob"});
+  expect((await post(server,"/lobby/ZZZZZZ/join",{name:"Bob"})).status).toBe(429);
+  clock.time+=60_000;db.down=true;
+  expect(await post(server,"/lobby/ZZZZZZ/join",{name:"Bob"})).toEqual({status:503,body:{error:"UNAVAILABLE"}});
  });
 });

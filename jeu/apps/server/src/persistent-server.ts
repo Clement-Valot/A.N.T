@@ -5,6 +5,8 @@ import type {GameId,PlayerId} from "../../../packages/protocol/src/index";
 import {AuthoritativeGameService,ConnectionHub,type GameRepository} from "./index";
 import {buildServer} from "./http";
 import {createLocalTestGame} from "./local-test-game";
+import {LobbyService} from "./lobby";
+import {registerLobby} from "./lobby-http";
 import {PersistentScheduler,type SchedulerReport} from "./persistent-scheduler";
 import {hashToken,type GameStore} from "./persistent-store";
 import {systemClock,type Clock} from "./timeouts";
@@ -61,6 +63,17 @@ export async function startPersistentServer(options:PersistentServerOptions){
  // Request logging stays off: the session token travels in the URL.
  const app=await buildServer(new RealtimeGateway(service,hub),auth,{logger:false});
 
+ const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string}[])=>{
+  const catalogue=options.catalogue??"official";
+  return createLocalTestGame(gameId,{catalogue,...(catalogue==="official"?{seed:entropy.seed()}:{}),
+   ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),deadlineTracking:true,deadlineRuntime:runtime});
+ };
+ // The mission deadline starts here, once the host has launched the game.
+ registerLobby(app,new LobbyService(store,{now:runtime.now,token:()=>entropy.token(),
+  randomBytes:size=>globalThis.crypto.getRandomValues(new Uint8Array(size)),
+  async start(lobby,gameId,players,sessions){await store.createFromLobby(newGame(gameId,players),sessions,lobby);scheduler.track(gameId);},
+ }),runtime.now);
+
  let closing:Promise<void>|undefined;
  const close=()=>closing??=(async()=>{
   try{
@@ -93,12 +106,10 @@ export async function startPersistentServer(options:PersistentServerOptions){
  };
  return {
   app,service,resumed,
-  /** The mission deadline starts at creation; a lobby will start it later. */
+  /** Without a lobby: nine default players, mission deadline running at once. */
   async createGame(gameId:GameId):Promise<PlayerLink[]>{
    if(closing)throw new Error("SERVER_CLOSED");
-   const catalogue=options.catalogue??"official";
-   const game=createLocalTestGame(gameId,{catalogue,...(catalogue==="official"?{seed:entropy.seed()}:{}),
-    ...(entropy.random?{random:entropy.random}:{}),deadlineTracking:true,deadlineRuntime:runtime});
+   const game=newGame(gameId);
    const {links,sessions}=await newLinks(Object.keys(game.players));
    await store.create(game,sessions);
    scheduler.track(gameId);
