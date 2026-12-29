@@ -4,7 +4,8 @@ import {describe,it,expect} from "vitest";
 import * as core from "../../../packages/game-core/src/index";
 import {soldierFixture,soldierId} from "../../server/src/soldier141.fixture";
 import {ArsenalPanel,DossierPanel,PlayersPanel,Resources,RoundTrack} from "./GameChrome";
-import {AnthillMap,OverviewPanel} from "./AnthillMap";
+import {WorldMap} from "./WorldMap";
+import {place,readBoard} from "./world";
 import {CardArt} from "./art";
 import {recipeSummary} from "./MarketRecipe";
 import {DecisionClock} from "./StageDecisionPanel";
@@ -36,16 +37,20 @@ describe("écran de jeu permanent",()=>{
     for(const phase of ["PREPARATION","MARKET","MILITARY_PROGRAMMING","ACCUSATION_WINDOW","TRUTH_PHASE"] as const){v.phase=phase;v.decisionDeadline={phase,round:v.round,expiresAt:new Date(Date.now()+15_000).toISOString()};
     expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toMatch(/0:1[45]/);}
   });
-  it("la carte ne montre que mes propres notes, toujours marquées comme incertaines",()=>{
-    const v=view(),other=v.players.find(p=>p.id!==soldierId)!;v.own!.intelNotebook=[];
-    const draw=()=>renderToStaticMarkup(<OverviewPanel view={v} playerId={soldierId}/>);
-    const blank=draw();for(const p of v.players)expect(blank).toContain(p.displayName);
-    expect(blank).not.toContain("chamber-known");
-    v.own!.intelNotebook=[{targetPlayerId:other.id,type:"ARMY",displayedValue:"NAVAL",round:1}] as never;
-    const known=draw();expect(known.match(/chamber-known/g)).toHaveLength(1);expect(known).toMatch(/Nava[^<]* \?/);
+  const map=(v:ReturnType<typeof view>,board={},picking:React.ComponentProps<typeof WorldMap>["picking"]=null)=>renderToStaticMarkup(<WorldMap view={v} playerId={soldierId} board={board} onMove={()=>{}} picking={picking}/>);
+  const zone=(html:string,name:string)=>html.split("data-zone=").find(part=>part.startsWith(`"${name}"`))!;
+  it("la carte me place dans mon armée et laisse les autres sans armée tant que je n’ai rien décidé",()=>{
+    const v=view(),html=map(v);expect(zone(html,v.own!.armyId)).toContain("Vous");
+    expect(html.match(/data-player=/g)).toHaveLength(8);expect(zone(html,"NONE").match(/data-player=/g)).toHaveLength(8);
+    const id=v.players.find(p=>p.id!==soldierId)!.id;expect(zone(map(v,{[id]:"NAVAL"}),"NAVAL")).toContain(`data-player="${id}"`);
   });
-  it("la carte sert à choisir une cible, jamais soi-même",()=>{
-    const v=view(),html=renderToStaticMarkup(<AnthillMap view={v} playerId={soldierId} picking={{target:"",onPick:()=>{},disabled:false,active:true}}/>);
-    expect(html.match(/type="radio"/g)).toHaveLength(v.players.length-1);expect(html).not.toContain(`value="${soldierId}"`);
+  it("la carte ne permet jamais de se viser soi-même",()=>{
+    expect(map(view(),{},{target:"",onPick:()=>{}})).not.toContain(`data-player="${soldierId}"`);
+  });
+  it("le classement privé revient après un rechargement et ignore ce qui est invalide",()=>{
+    const v=view(),id=v.players.find(p=>p.id!==soldierId)!.id,store=(value:string)=>({getItem:()=>value,setItem:()=>{}});
+    expect(readBoard(store(JSON.stringify({[id]:"AIR",[soldierId]:"AIR",inconnu:"LAND"})),v,soldierId)).toEqual({[id]:"AIR"});
+    expect(readBoard(store("{cassé"),v,soldierId)).toEqual({});expect(readBoard(store(JSON.stringify({[id]:"ESPACE"})),v,soldierId)).toEqual({});
+    expect(place(place({},id,"LAND"),id,null)).toEqual({});
   });
 });

@@ -34,13 +34,13 @@ export function RoundTrack({view}:{view:GameView}){
   if(view.round<1||current<0)return null;
   return <div className="round-track">
     <p className="round-count">Manche <strong>{view.round}</strong> sur 9</p>
-    <ol>{STEPS.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span>{label}</span></li>)}</ol>
+    <ol>{STEPS.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span className="sr-only">{label}</span></li>)}</ol>
   </div>;
 }
 export function GameTabs({tab,onTab,stacks}:{tab:GameTab;onTab:(tab:GameTab)=>void;stacks:number}){
-  const item=(id:GameTab,icon:string,label:string)=><button type="button" className="tab" aria-pressed={tab===id} onClick={()=>onTab(id)}><Icon name={icon}/><span>{label}</span></button>;
+  const item=(id:GameTab,icon:string,label:string)=><button type="button" className="tab" data-tab-id={id} aria-pressed={tab===id} onClick={()=>onTab(id)}><Icon name={icon}/><span>{label}</span></button>;
   return <nav className="tabs" aria-label="Parties de l’écran">
-    {item("action","action","Action")}{item("carte","map","Carte")}{item("arsenal","arsenal",stacks?`Arsenal (${stacks})`:"Arsenal")}{item("dossier","dossier","Dossier")}{item("renseignement","players","Joueurs")}
+    {item("action","action","Jouer")}{item("carte","map","Carte")}{item("dossier","dossier","Missions")}{item("arsenal","arsenal",stacks?`Arsenal (${stacks})`:"Arsenal")}{item("renseignement","INTEL","Carnet")}
   </nav>;
 }
 export function DossierPanel({view}:{view:GameView}){
@@ -78,13 +78,13 @@ export function ArsenalPanel({view}:{view:GameView}){
 export function PlayersPanel({view,playerId}:{view:GameView;playerId:string}){
   const active=view.phase==="MARKET"?view.market?.activePlayerId:null;
   return <aside className="panel roster" aria-label="Joueurs et renseignements">
+    <IntelNotebookPanel view={view}/>
     <h2 id="players-heading">Joueurs</h2>
     <ul className="players">{view.players.map(p=><li className={`player${p.id===active?" player-active":""}${p.isConnected?"":" player-away"}`} key={p.id}>
       <span className="player-initial" aria-hidden="true">{p.displayName.slice(0,1).toUpperCase()}</span>
       <span className="player-name">{p.displayName}{p.id===playerId?" (vous)":""}{!p.isConnected&&<small>Absent</small>}{p.id===active&&<small>Au marché</small>}</span>
       <span className="player-cards" title="Cartes construites">{p.constructedCardCount}<Icon name="arsenal"/></span>
     </li>)}</ul>
-    <IntelNotebookPanel view={view}/>
     <p className="muted game-version">Version de partie : {view.gameVersion}</p>
   </aside>;
 }

@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
 import { armyLabel, roleLabel } from "./labels";
+import { WorldContext } from "./world";
 import { TruthDraft, truthArmies, truthRoles, truthCommand, truthScope } from "./truth";
 
 export function TruthPanel(props: {view: GameView; playerId: string; canSubmit: boolean; pending: boolean; error: string; onSubmit: (command: ClientCommand) => void}) {
@@ -8,7 +9,9 @@ export function TruthPanel(props: {view: GameView; playerId: string; canSubmit: 
   return <TruthForm key={truthScope(props.view, props.playerId)} {...props} />;
 }
 function TruthForm({view, playerId, canSubmit, pending, error, onSubmit}: Parameters<typeof TruthPanel>[0]) {
-  const [draft] = useState(() => new TruthDraft(view, playerId));
+  const { board } = useContext(WorldContext);
+  // Start from my own map; every answer stays editable and nothing is sent before the confirmation.
+  const [draft] = useState(() => { const d = new TruthDraft(view, playerId); for (const [id, army] of Object.entries(board)) d.set(id, "armyId", army); return d; });
   const [, redraw] = useState(0);
   const refresh = () => redraw(n => n + 1);
   const confirmed = draft.confirmedCommand(view, playerId);
@@ -18,7 +21,7 @@ function TruthForm({view, playerId, canSubmit, pending, error, onSubmit}: Parame
     <h2 id="truth-heading" className="sr-only" tabIndex={-1}>Instant de Vérité</h2>
     {error && <p role="alert" className="military-error">{error}</p>}
     {view.truth?.submitted ? <div role="status"><h3>Réponse verrouillée</h3><p>Votre réponse a été enregistrée. En attente des autres joueurs.</p></div> : <>
-      <p className="stake">Chaque bonne réponse compte +1, chaque erreur ou oubli −1. Votre carnet reste consultable.</p>
+      <p className="stake">Chaque bonne réponse compte +1, chaque erreur ou oubli −1. Vos armées viennent de votre carte.</p>
       <fieldset className="plain" disabled={disabled || !!confirmed}>
         <legend className="sr-only">Vos hypothèses</legend>
         <div className="truth-grid">{view.players.filter(p => p.id !== playerId).map(p => <div className="truth-choice" key={p.id}>

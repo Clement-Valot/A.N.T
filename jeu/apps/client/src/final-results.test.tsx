@@ -152,7 +152,7 @@ describe("M4.7 C phase visibility and network restoration", () => {
     expect(styles).toMatch(/\.final-player\s*\{[^}]*min-width:\s*0/);
     expect(styles).toMatch(/\.final-player-heading\s*\{[^}]*flex-wrap:\s*wrap/);
     expect(styles).toMatch(/\.final-results\s*\{[^}]*overflow-wrap:\s*anywhere/);
-    expect(styles).toMatch(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.grid\.final-grid\s*\{\s*display:\s*block/);
+    expect(styles).toMatch(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.grid\s*\{\s*display:\s*flex;\s*flex-direction:\s*column/);
     expect(styles).toMatch(/\.final-details\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });

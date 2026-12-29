@@ -1,7 +1,7 @@
 import {decisionKey} from "./decision-key";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
-import {AnthillMap} from "./AnthillMap";
+import {useMapPicking} from "./world";
 import {Icon} from "./art";
 import { militaryChoices, militaryCommand, militaryEffects, militaryLabel, soldierAttackCommand, targetedMilitary, type MilitaryChoice } from "./military";
 
@@ -12,12 +12,13 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
   const [action, setAction] = useState<MilitaryChoice>("ATTACK");
   const [target, setTarget] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const map=useRef<HTMLFieldSetElement>(null);
   const [boost,setBoost]=useState(false);
   useEffect(()=>{setBoost(false);},[view.gameId,view.round,playerId]);
   const key=decisionKey(view);
   useEffect(()=>{setConfirming(false);},[key,view.gameId, playerId, pending]);
-  if (view.phase !== "MILITARY_PROGRAMMING") return null;
+  const programming=view.phase==="MILITARY_PROGRAMMING";
+  useMapPicking(programming&&canProgram&&!pending&&!view.own?.military?.locked&&!confirming&&targetedMilitary(action),target,setTarget);
+  if (!programming) return null;
   const military = view.own?.military;
   const command = boost&&action==="ATTACK"?soldierAttackCommand(view,playerId,target):militaryCommand(view, playerId, action, target);
   const targetName = (id: string) => view.players.find(player => player.id === id)?.displayName ?? id;
@@ -39,26 +40,19 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
           <p className="muted">En attente des autres joueurs.</p>
         </div>
       ) : <>
-        <p className="lead">Une seule action par manche. Elle reste secrète jusqu’à la révélation.</p>
-        <div className="ops-table"><fieldset disabled={disabled || confirming} className="plain">
+        <fieldset disabled={disabled || confirming} className="plain">
           <legend>Votre action</legend>
           <div className="action-tiles">
             {(Object.entries(militaryChoices) as [MilitaryChoice,{label:string;cost:number}][]).map(([type,choice])=>{
               const short=typeof energy==="number"&&choice.cost>energy;
-              return <label key={type} className={`action-tile action-tile-ops${action===type?" action-tile-on":""}${short?" action-tile-short":""}`} onClick={e=>{
-                // One column (phone, tablet): the map is under the actions, so bring it up. Keyboard use never scrolls.
-                if(!disabled&&!confirming&&targetedMilitary(type)&&!(e.target instanceof HTMLInputElement)&&window.matchMedia?.("(max-width:1180px)").matches)map.current?.scrollIntoView({block:"start"});
-              }}>
+              return <label key={type} className={`action-tile action-tile-ops${action===type?" action-tile-on":""}${short?" action-tile-short":""}`}>
                 <input type="radio" name="military-action" value={type} checked={action===type} onChange={()=>{setAction(type);if(!targetedMilitary(type))setTarget("");setBoost(false);}}/>
                 <Icon name={type.startsWith("INTEL_")?"INTEL":type}/><strong>{choice.label}</strong><span className="action-cost">{price(choice.cost)}</span>
-                <span className="action-effect">{militaryEffects[type]}</span>{short&&<span className="market-missing">Énergie insuffisante</span>}
+                <span className="action-effect sr-only">{militaryEffects[type]}</span>{short&&<span className="market-missing">Énergie insuffisante</span>}
               </label>;})}
           </div>
+          <p className="choice-effect" aria-hidden="true">{militaryEffects[action]}</p>
         </fieldset>
-        <fieldset ref={map} disabled={disabled||confirming} className="plain ops-map">
-          <legend>{targetedMilitary(action)?"Contre qui ? Touchez une galerie.":"Cette action n’a pas de cible."}</legend>
-          <AnthillMap view={view} playerId={playerId} picking={{target,onPick:setTarget,disabled:disabled||confirming,active:targetedMilitary(action)}}/>
-        </fieldset></div>
         {action==="ATTACK"&&view.own?.roleId==="SOLDIER"&&view.own.soldierAttack?.canProgram&&<label className="boost" htmlFor="soldier-boost"><input id="soldier-boost" type="checkbox" checked={boost} disabled={disabled||confirming} onChange={event=>setBoost(event.target.checked)}/> Utiliser mon attaque renforcée : +2 Force, une seule fois dans la partie</label>}
         <div className="action-bar action-bar-own">
           {confirming ? <div role="group" aria-label="Confirmation de programmation">
@@ -68,7 +62,7 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
               <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>Revenir au choix</button>
             </div>
           </div> : <>
-            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : choisissez un joueur.`:<strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong>}</p>
+            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : touchez votre cible sur la carte.`:<strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong>}</p>
             <div className="actions"><button type="button" disabled={disabled || !command} onClick={() => setConfirming(true)}>{pending ? "Envoi en cours…" : "Vérifier mon action"}</button></div>
           </>}
         </div>
