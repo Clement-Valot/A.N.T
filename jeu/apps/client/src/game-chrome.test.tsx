@@ -33,8 +33,8 @@ describe("écran de jeu permanent",()=>{
   });
   it("n’affiche un compte à rebours que si le serveur a donné une date pour cette étape",()=>{
     const v=view();delete v.decisionDeadline;expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toBe("");
-    v.phase="PREPARATION";v.decisionDeadline={phase:"PREPARATION",round:v.round,expiresAt:new Date(Date.now()+15_000).toISOString()};
-    expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toMatch(/0:1[45]/);
+    for(const phase of ["PREPARATION","MARKET","MILITARY_PROGRAMMING","ACCUSATION_WINDOW","TRUTH_PHASE"] as const){v.phase=phase;v.decisionDeadline={phase,round:v.round,expiresAt:new Date(Date.now()+15_000).toISOString()};
+    expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toMatch(/0:1[45]/);}
   });
   it("la carte ne montre que mes propres notes, toujours marquées comme incertaines",()=>{
     const v=view(),other=v.players.find(p=>p.id!==soldierId)!;v.own!.intelNotebook=[];

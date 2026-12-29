@@ -3,7 +3,7 @@ import {MilitarySabotagePanel,militarySabotageCommand,militarySabotageError} fro
 import {MissionReplacementPanel,missionReplacementCommand,missionReplacementError} from "./MissionReplacementPanel";
 import {SpyClandestinePanel,spyClandestineCommand,spyClandestineError} from "./SpyClandestinePanel";
 import {DiplomatPanel,diplomatCommand,diplomatError} from "./DiplomatPanel";
-import {StageDecisionPanel,stageCommand,stageError} from "./StageDecisionPanel";
+import {DecisionClock,StageDecisionPanel,stageCommand,stageError} from "./StageDecisionPanel";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { GameView, ServerMessage } from "../../../packages/protocol/src/index";
@@ -482,7 +482,9 @@ setConnectedPlayerId("");
         <Brand/>
         {view&&<RoundTrack view={view}/>}
         {view&&<Resources view={view}/>}
+        {/* In the sticky bar: the time left stays visible while scrolling and on every tab. */}
         <div className="topbar-side">
+          {view&&<DecisionClock view={view}/>}
           {view&&<button type="button" className="secondary map-toggle" aria-pressed={tab==="carte"} onClick={()=>setTab(tab==="carte"?"action":"carte")}>{tab==="carte"?"Fermer la carte":"Voir la carte"}</button>}
           {(view||tokenForm||status!=="DISCONNECTED")&&<span role="status" className={settled?"connection connection-ok":"connection"}>{connectionStatusLabel(status)}</span>}
           {view&&!settled&&<button type="button" disabled={status==="CONNECTING"} onClick={connect}>

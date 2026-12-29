@@ -25,7 +25,18 @@ describe("141N authoritative deadline projection",()=>{
   const v=core.projectGameView(g,"player-1");expect(v.decisionDeadline).toEqual({phase:"PREPARATION",round:1,expiresAt:new Date(32000).toISOString()});
   const ready=core.passPreparation(g,"player-1");expect(core.projectGameView(ready,"player-1").decisionDeadline).toEqual(v.decisionDeadline);expect(ready.players["player-1"]!.private.preparation.ready).toBe(true);
  });
- it.each(["MARKET","MILITARY_PROGRAMMING","TRUTH_PHASE","GAME_ENDED"] as const)("never exposes a window in %s",phase=>{const g=make();g.phase=phase;expect(core.projectGameView(g,"player-1")).not.toHaveProperty("decisionDeadline");});
+ it.each(["MARKET","MILITARY_PROGRAMMING","TRUTH_PHASE","GAME_ENDED"] as const)("never exposes another step's window in %s",phase=>{const g=make();g.phase=phase;expect(core.projectGameView(g,"player-1")).not.toHaveProperty("decisionDeadline");});
+ it.each(["MILITARY_PROGRAMMING","ACCUSATION_WINDOW","TRUTH_PHASE"] as const)("projects the same common date to everyone in %s",phase=>{
+  const g=make();g.phase=phase;g.round=1;g.deadlines!.window={...g.deadlines!.window!,phase,round:1};
+  const dates=Object.keys(g.players).map(id=>JSON.stringify(core.projectGameView(g,id).decisionDeadline));
+  expect(new Set(dates).size).toBe(1);expect(JSON.parse(dates[0]!)).toEqual({phase,round:1,expiresAt:new Date(91000).toISOString()});
+ });
+ it("projects the Market date only for the turn being played",()=>{
+  const g=make();g.phase="MARKET";g.round=1;g.priorityOrder=Object.keys(g.players);g.market.activePlayerIndex=0;
+  g.deadlines!.window={...g.deadlines!.window!,phase:"MARKET",round:1,scope:"TURN",activePlayerId:g.priorityOrder[0]!};
+  expect(core.projectGameView(g,"player-2").decisionDeadline).toMatchObject({phase:"MARKET",round:1});
+  g.market.activePlayerIndex=1;expect(core.projectGameView(g,"player-2")).not.toHaveProperty("decisionDeadline");
+ });
  it.each(["legacy","no-window","wrong-round","wrong-phase","wrong-game","invalid-date"])("omits unavailable or inconsistent %s metadata",kind=>{
   const g=make();if(kind==="legacy")delete g.deadlines;else if(kind==="no-window")g.deadlines!.window=null;else {const w=g.deadlines!.window!;if(kind==="wrong-round")w.round=9;if(kind==="wrong-phase")w.phase="PREPARATION";if(kind==="wrong-game")w.gameId="different";if(kind==="invalid-date")w.expiresAt=NaN;}
   expect(core.projectGameView(g,"player-1")).not.toHaveProperty("decisionDeadline");

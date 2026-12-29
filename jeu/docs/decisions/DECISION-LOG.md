@@ -1,5 +1,11 @@
 # A.N.T. — Decision Log
 
+## 2026-12-29 — M5.4-R1 : compte à rebours à toutes les étapes limitées
+
+- Choix de l'auteur du jeu. Remplace la limite « deux phases » de 141N-R1 ; ses autres règles restent en vigueur.
+- `decisionDeadline` couvre aussi MARKET, MILITARY_PROGRAMMING, ACCUSATION_WINDOW et TRUTH_PHASE. Au marché, la date est celle du tour en cours.
+- La date est la même pour tous les joueurs. Durées, scheduler et snapshots inchangés.
+
 ## 141P-R1 — Correction technique de confidentialité du renforcement Soldat
 
 - Correction autorisée de l'incrément supplémentaire observable entre ATTACK et SOLDIER_BOOSTED_ATTACK, seulement s'il ne constitue pas une frontière de commit nécessaire.

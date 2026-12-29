@@ -202,6 +202,7 @@ dt{color:var(--ink-soft);font-size:.875rem}dd{margin:0;font-weight:700}
   .round-track .step-now{flex:3;font-size:.8125rem;height:auto;padding:0;text-align:center}
   .round-count{font-size:.875rem}.round-count strong{font-size:1.125rem}
   .gauges{gap:4px}.gauge{padding:6px 9px}.gauge strong{font-size:1.1875rem}
+  .topbar-side{gap:8px}.clock{font-size:1.0625rem;padding:8px 9px}
   .topbar-side button{padding:6px 10px;font-size:.9375rem;min-height:44px}
   h1{font-size:1.75rem}
   .grid,.grid.final-grid{display:block;margin-top:14px}
@@ -222,7 +223,7 @@ dt{color:var(--ink-soft);font-size:.875rem}dd{margin:0;font-weight:700}
 @media(max-width:760px){.market-row[data-tier=COMPONENT] .market-art{height:64px}.market-row[data-tier=COMPONENT] .card-art{height:42px;bottom:4px}}
 .military-panel>.lead{margin-top:14px}
 .phase-title{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.clock{font:700 1.625rem/1 var(--display);font-variant-numeric:tabular-nums;padding:7px 14px;background:var(--raised);border-radius:var(--radius);white-space:nowrap}
+.clock{margin:0;font:700 1.375rem/1 var(--display);font-variant-numeric:tabular-nums;padding:7px 14px;background:var(--raised);border-radius:var(--radius);white-space:nowrap}
 .clock-short{background:var(--bad);color:var(--sunken)}
 .choice-title{font:700 1.125rem var(--display);margin:20px 0 10px!important}.stake{color:var(--ink-soft);margin-top:10px}
 .stage-decision{margin-top:18px}.stage-decision h3{font-size:1.25rem}.stage-decision>p{margin-top:6px}
@@ -302,4 +303,16 @@ label.chamber.chamber-target{border-color:var(--signal);box-shadow:0 0 0 3px var
   .chamber{width:31.500%;min-height:24%;padding:6px 4px;font-size:.8125rem}.chamber strong{font-size:.9375rem}
   .tunnels path{stroke-width:18px}.tunnels .tunnel-lit{stroke-width:6px}
   .ops-table .action-tiles{grid-template-columns:1fr}.action-tile-ops{padding:9px 12px}
+}
+
+/* ---------- Top bar: give up words step by step so that the clock always fits */
+@media(max-width:1560px){.shell-game .brand{display:none}.round-track li{padding-inline:8px}.topbar{column-gap:22px}}
+@media(min-width:761px) and (max-width:1330px){
+  .round-track li:not(.step-now){width:24px;padding:6px 0;font-size:0;align-self:end}
+}
+@media(max-width:1100px){.gauge-label{display:none}}
+@media(max-width:1000px){.topbar{flex-wrap:wrap}}
+@media(max-width:760px){
+  .shell-game .brand-block{display:none}.topbar{column-gap:8px}.round-track li{padding-inline:0}
+  .clock{font-size:1.1875rem;padding:8px 9px}
 }

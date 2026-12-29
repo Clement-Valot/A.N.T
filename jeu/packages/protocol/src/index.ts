@@ -126,7 +126,8 @@ export type MarketPowerProgrammingStatus="NOT_USED"|"PROGRAMMED"|"APPLIED"|"NO_E
 export interface TruthStatusView { submitted:boolean; }
 export interface FinalRankingView { rank:number; playerId:PlayerId; totalPM:number }
 export interface DebriefPlayerView { playerId:PlayerId; armyId:ArmyId; roleId:RoleId; score:{cardsPM:number;missionsPM:number;rolePM:number;truthPM:number;totalPM:number}; missionIds:MissionId[]; missions?:MissionView[] }
-export interface DecisionDeadlineView { decisionDeadline?:{phase:"MISSION_DRAFT"|"PREPARATION";round:number;expiresAt:string}; }
+/** One shared date per step (per turn at the Market), identical for every player. */
+export interface DecisionDeadlineView { decisionDeadline?:{phase:"MISSION_DRAFT"|"PREPARATION"|"MARKET"|"MILITARY_PROGRAMMING"|"ACCUSATION_WINDOW"|"TRUTH_PHASE";round:number;expiresAt:string}; }
 export interface GameView extends DecisionDeadlineView { generalOrder?:{round:number;order:GeneralOrder}|null; gameId:GameId; gameVersion:number; round:number; phase:GamePhase; players:PublicPlayerView[]; own:OwnPrivateView|null; truth?:TruthStatusView; ranking?:FinalRankingView[]; debrief?:DebriefPlayerView[]; market?:MarketView; ownStacks?:OwnStackView[]; }
 
 export type CardTier = "COMPONENT" | "WEAPON" | "HEAVY_WEAPON" | "FORBIDDEN_ARSENAL";

@@ -439,7 +439,7 @@ describe("141N real network phase decisions",()=>{
    const prepDate=owner.view.decisionDeadline!.expiresAt,coins=saved.players[owner.playerId]!.resources.coins;
    const pass:CommandEnvelope={...envelope,commandId:"stage-prep-original",expectedGameVersion:saved.version,command:{type:"PASS_PREPARATION",payload:{}}};owner.socket.send(JSON.stringify(pass));expect(await owner.receipt(pass.commandId)).toMatchObject({ok:true});
    expect(owner.view.decisionDeadline!.expiresAt).toBe(prepDate);owner.socket.send(JSON.stringify(pass));expect(await owner.receipt(pass.commandId,owner.receipts.length-1)).toMatchObject({ok:true});
-   await clock.advance(30000,()=>h.testing!.idle());await until(()=>owner.view.phase==="MARKET");const after=(await h.testing!.snapshot(session.gameId))!;expect(after.players[owner.playerId]!.resources.coins).toBe(coins);expect(after.players[owner.playerId]!.private.preparation.ready).toBe(true);expect(owner.view.decisionDeadline).toBeUndefined();
+   await clock.advance(30000,()=>h.testing!.idle());await until(()=>owner.view.phase==="MARKET");const after=(await h.testing!.snapshot(session.gameId))!;expect(after.players[owner.playerId]!.resources.coins).toBe(coins);expect(after.players[owner.playerId]!.private.preparation.ready).toBe(true);expect(owner.view.decisionDeadline).toMatchObject({phase:"MARKET",round:1});
    for(const c of clients)for(const m of c.messages){const v=m.type==="COMMAND_RESULT"?m.result.view:"view" in m?m.view:undefined;if(v){expect(v).not.toHaveProperty("deadlines");expect(v.players.every(p=>!("missionDraft" in p)&&!("private" in p))).toBe(true);}}
   }finally{await Promise.all(clients.map(c=>c.close()));await h.close();expect(clock.tasks.size).toBe(0);}
  });

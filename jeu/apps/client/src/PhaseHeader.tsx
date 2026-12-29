@@ -1,5 +1,4 @@
 import React from "react";
-import {DecisionClock} from "./StageDecisionPanel";
 import type {GamePhase,GameView} from "../../../packages/protocol/src/index";
 
 const titles:Record<GamePhase,string>={
@@ -39,7 +38,7 @@ export function PhaseHeader({view,connected,pending}:{view:GameView;connected:bo
  const summary=phaseSummary(view,connected,pending);
  return <header className="phase-header">
   <p className="phase">Centre d’opérations · Manche {view.round}</p>
-  <div className="phase-title"><h1>{titles[view.phase]??"Phase indisponible"}</h1><DecisionClock view={view}/></div>
+  <div className="phase-title"><h1>{titles[view.phase]??"Phase indisponible"}</h1></div>
   <div className={`phase-summary phase-summary-${summary.kind}`} role="status" aria-live="polite" aria-atomic="true">
    <strong>{summary.label}</strong><p>{summary.detail}</p>
   </div>
