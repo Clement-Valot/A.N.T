@@ -2,7 +2,7 @@
 
 ## 2026-12-29 — M5.4-R2 : carte d'état-major et écran unique
 
-Décision utilisateur : carte d'état-major vue du dessus en relief marqué, galon identique pour tous les joueurs, caisse fermée par construction adverse, un seul écran sans onglets. Le classement des joueurs reste privé et sans effet sur les règles. Montrer la catégorie des constructions après un espionnage de force réussi est souhaité, mais non codé : ce serait un ajout aux règles, dont le cas du faux renseignement reste à trancher.
+Décision utilisateur : carte d'état-major vue du dessus en relief marqué, galon identique pour tous les joueurs, caisse fermée par construction adverse, un seul écran sans onglets. Le classement des joueurs reste privé et sans effet sur les règles. Montrer la catégorie des constructions après un espionnage de force réussi est souhaité, mais non codé : ce serait un ajout aux règles, à confirmer. Dans le moteur, un renseignement de force n'est jamais faux (la désinformation ne porte que sur l'armée ou le rôle) ; il peut seulement être bloqué.
 
 ## 2026-12-29 — M5.4-R1 : compte à rebours à toutes les étapes limitées
 
