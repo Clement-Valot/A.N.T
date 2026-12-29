@@ -43,7 +43,7 @@ try{
   // Reload during the game reconnects without typing anything.
   await guests[3].reload();await guests[3].getByText("Connecté — session synchronisée").waitFor();
   // Home then resume.
-  await button(guests[4],"Accueil").click();await button(guests[4],"Reprendre ma place").click();await guests[4].getByText("Connecté — session synchronisée").waitFor();
+  await guests[4].locator(".my-profile").click();await button(guests[4],"Revenir à l’accueil").click();await button(guests[4],"Reprendre ma place").click();await guests[4].getByText("Connecté — session synchronisée").waitFor();
   assert.deepEqual(problems,[]);console.log("Lobby : neuf navigateurs, OK");
 }catch(error){console.error(problems);for(const c of browser.contexts())for(const p of c.pages()){const t=(await p.locator("main").innerText().catch(()=>"")).slice(0,300);if(t)console.error("---",t);}throw error;}
 finally{await browser.close();}

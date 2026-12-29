@@ -44,16 +44,6 @@ export function CardArt({name="",tier,families}:{name?:string;tier:string;famili
 export function ArmyEmblem({army}:{army:string}){
   return <svg className={`emblem family-${army}`} viewBox="0 0 120 78" aria-hidden="true" focusable="false">{FAMILY_ART[army]??FAMILY_ART.UNIVERSAL}</svg>;
 }
-/** The head of an ant in a helmet, seen from the front. */
-export function AntMark({className="ant-mark"}:{className?:string}){
-  return <svg className={className} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <path d="M37 31C33 17 24 10 9 9M63 31c4-14 13-21 28-22" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M50 21c19 0 30 13 30 29 0 13-7 21-15 25l-7 3H42l-7-3c-8-4-15-12-15-25 0-16 11-29 30-29z"/>
-    <path d="M36 77c-5 4-6 11 1 18l9 2c-5-6-5-10-2-16zM64 77c5 4 6 11-1 18l-9 2c5-6 5-10 2-16z"/>
-    <path d="M25 48c8-1 16 3 19 12-9 3-17-1-19-12zM75 48c-8-1-16 3-19 12 9 3 17-1 19-12z" fill="var(--art-cut)"/>
-    <path d="M48 25h4v22h-4z" fill="var(--art-cut)"/>
-  </svg>;
-}
 const ICONS:Record<string,React.ReactNode>={
   coin:<><circle cx="12" cy="12" r="9"/><path d="M9 8h6v2h-6zM9 14h6v2H9zM11 8h2v8h-2z" fill="var(--art-cut)"/></>,
   energy:<path d="M14 2 5 14h6l-2 8 10-13h-6z"/>,

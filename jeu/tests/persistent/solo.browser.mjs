@@ -23,9 +23,9 @@ try{
     if(round===2){await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
     await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
     await title.getByText("Marché").waitFor();const market=Date.now();await page.locator(".topbar .clock").waitFor();
-    while(await title.innerText()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
+    while(await title.textContent()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
     console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
-    await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await page.locator("label.chamber").first().click();
+    await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await page.locator(".token:not(.token-me)").first().click();
     await press("Vérifier mon action","Confirmer et verrouiller");await title.getByText("Accusations").waitFor();
     if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
     await press("Passer mon accusation","Confirmer et verrouiller");

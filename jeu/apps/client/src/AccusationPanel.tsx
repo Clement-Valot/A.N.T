@@ -6,7 +6,7 @@ import { accusationRoles, type WindowCommand } from "./accusation";
 import {armyLabel,roleLabel} from "./labels";
 import {strategistInterventionPresent} from "./specialized-panels";
 import {Choices} from "./Choices";
-import {useMapPicking} from "./world";
+import {boardArmy,useMapPicking} from "./world";
 
 const typeLabel={ARMY:"Armée",ROLE:"Rôle",BOTH:"Armée et rôle"} as const;
 
@@ -36,7 +36,7 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   useEffect(()=>{setConfirmation(null);},[key,playerId,pending,connected]);
   const accusing=view.phase==="ACCUSATION_WINDOW"&&!!view.own?.accusation&&!view.own.accusation.submitted;
   // The place given on my map is a first suggestion; the player can still change it.
-  const board=useMapPicking(accusing&&connected&&!pending&&!confirmation,target,id=>{setTarget(id);setArmy(board[id]??"");});
+  const board=useMapPicking(accusing&&connected&&!pending&&!confirmation,target,id=>{setTarget(id);setArmy(boardArmy(board,id));});
   if(view.phase!=="ACCUSATION_WINDOW")return null;
   const name=(id:string)=>view.players.find(p=>p.id===id)?.displayName??id;
   const own=view.own;
@@ -67,7 +67,7 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
       </div>:accusation?<>
         <fieldset disabled={choosing} className="plain">
           <legend>Que voulez-vous deviner ?</legend>
-          <Choices name="accusation-type" value={type} options={[["ARMY","Son armée"],["ROLE","Son rôle"],["BOTH","Les deux"]]} onChange={v=>{setType(v as typeof type);setArmy(board[target]??"");setRole("");}}/>
+          <Choices name="accusation-type" value={type} options={[["ARMY","Son armée"],["ROLE","Son rôle"],["BOTH","Les deux"]]} onChange={v=>{setType(v as typeof type);setArmy(boardArmy(board,target));setRole("");}}/>
           <p className="stake">{type==="BOTH"?"Juste : +2 pièces. Une erreur : −2 pièces.":"Juste : +1 pièce. Faux : −1 pièce."}</p>
           <p className="choice-title" role="status">{target?`Vous visez ${name(target)}`:"Touchez un joueur sur la carte"}</p>
           {type!=="ROLE"&&<><p className="choice-title" id="accusation-army-title">Armée supposée</p>

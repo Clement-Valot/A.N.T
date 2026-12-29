@@ -1,7 +1,7 @@
 import React, { useContext, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
 import { armyLabel, roleLabel } from "./labels";
-import { WorldContext } from "./world";
+import { boardArmy, WorldContext } from "./world";
 import { TruthDraft, truthArmies, truthRoles, truthCommand, truthScope } from "./truth";
 
 export function TruthPanel(props: {view: GameView; playerId: string; canSubmit: boolean; pending: boolean; error: string; onSubmit: (command: ClientCommand) => void}) {
@@ -11,7 +11,7 @@ export function TruthPanel(props: {view: GameView; playerId: string; canSubmit: 
 function TruthForm({view, playerId, canSubmit, pending, error, onSubmit}: Parameters<typeof TruthPanel>[0]) {
   const { board } = useContext(WorldContext);
   // Start from my own map; every answer stays editable and nothing is sent before the confirmation.
-  const [draft] = useState(() => { const d = new TruthDraft(view, playerId); for (const [id, army] of Object.entries(board)) d.set(id, "armyId", army); return d; });
+  const [draft] = useState(() => { const d = new TruthDraft(view, playerId); for (const id of Object.keys(board)) { const army = boardArmy(board, id); if (army) d.set(id, "armyId", army); } return d; });
   const [, redraw] = useState(0);
   const refresh = () => redraw(n => n + 1);
   const confirmed = draft.confirmedCommand(view, playerId);

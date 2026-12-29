@@ -23,7 +23,7 @@ const pieces=(n:number)=>`${n} pièce${n>1?"s":""}`;
 /** One tap on the whole card prepares it. The price check is only a hint; the server decides. */
 function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketCardView;selected:boolean;disabled:boolean;coins:number|null|undefined;onChoose:()=>void}){
   const missing=typeof coins==="number"&&card.cost>coins?card.cost-coins:0;
-  return <article className={`market-card family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${missing?" market-card-short":""}`} data-families={card.families.join(" ")}>
+  return <article className={`market-card tier-${card.tier} family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${missing?" market-card-short":""}`} data-families={card.families.join(" ")}>
     <button type="button" className="market-select" aria-pressed={selected} disabled={disabled} onClick={onChoose}>
       <span className="market-art"><CardArt name={card.name} tier={card.tier} families={card.families}/>
         <span className="chip chip-cost">{Number.isFinite(card.cost)?<><Icon name="coin"/><b>{card.cost}</b><span className="sr-only">{card.cost>1?" pièces":" pièce"}</span></>:"Coût indisponible"}</span>
@@ -84,7 +84,7 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
         </section>
       ))}
       <div className={`action-bar${ownTurn?" action-bar-own":""}`}>
-        <p className="market-turn" role="status">{ownTurn?<strong>C’est votre tour.</strong>:<>En attente de votre tour. <strong>{active?.displayName??"Personne"}</strong> est au marché.</>}
+        <p className={`market-turn${chosen&&ownTurn?" sr-only":""}`} role="status">{ownTurn?<strong>C’est votre tour.</strong>:<>En attente de votre tour. <strong>{active?.displayName??"Personne"}</strong> est au marché.</>}
           {!chosen&&(ownTurn?" Choisissez une carte, ou passez.":" Vous pouvez déjà préparer un achat.")}</p>
         <MarketPreparation view={view} draft={currentDraft} disabled={selectionDisabled}
           onMechanicChange={index=>setDraft({...currentDraft,mechanicBypassRequirementIndex:index,notice:""})}

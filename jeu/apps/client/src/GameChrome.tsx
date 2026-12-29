@@ -1,18 +1,22 @@
 import React from "react";
 import type {GamePhase,GameView} from "../../../packages/protocol/src/index";
-import {AntMark,ArmyEmblem,CardArt,Icon} from "./art";
-import {IntelNotebookPanel} from "./IntelNotebookPanel";
+import {ArmyEmblem,CardArt,Icon} from "./art";
+import {IMAGES} from "./images";
+import {PlayerBadge} from "./PlayerBadge";
 import {armyLabel,familyLabel,missionKind,rolePower,roleLabel,tierLabel} from "./labels";
 
-export type GameTab="action"|"carte"|"arsenal"|"dossier"|"renseignement";
 const STEPS:[string,GamePhase[]][]=[
-  ["Préparation",["ROUND_START","PREPARATION"]],["Marché",["MARKET"]],["Action",["MILITARY_PROGRAMMING"]],
+  ["Préparation",["ROUND_START","PREPARATION"]],["Marché",["MARKET"]],["Opérations",["MILITARY_PROGRAMMING"]],
   ["Accusation",["MILITARY_REVEAL","ACCUSATION_WINDOW"]],
   ["Résultats",["INTEL_RESOLUTION","COMBAT_VALIDATION","COMBAT_SNAPSHOT","COMBAT_RESOLUTION","TRANSFER_RESOLUTION","DEFERRED_EFFECTS","ACCUSATION_RESOLUTION","ROUND_CLOSING","INTEL_DELIVERY","ROUND_END"]]
 ];
 
 export function Brand(){
-  return <div className="brand-block"><AntMark/><span className="brand">A.N.T.</span></div>;
+  return <img className="logo" src={IMAGES.logo} alt="A.N.T."/>;
+}
+/** Always at hand: my identity, missions, arsenal and notebook. */
+export function ProfileButton({view,onOpen}:{view:GameView;onOpen:()=>void}){
+  return <button type="button" className="my-profile" aria-label="Mon profil : identité, missions, arsenal et carnet" onClick={onOpen}><PlayerBadge armies={view.own?[view.own.armyId]:[]}/></button>;
 }
 function Gauge({icon,label,value,max}:{icon:string;label:string;value:number|null|undefined;max?:number}){
   const known=typeof value==="number";
@@ -33,15 +37,15 @@ export function RoundTrack({view}:{view:GameView}){
   const current=STEPS.findIndex(([,phases])=>phases.includes(view.phase));
   if(view.round<1||current<0)return null;
   return <div className="round-track">
-    <p className="round-count">Manche <strong>{view.round}</strong> sur 9</p>
+    <p className="round-count"><strong className="step-name">{STEPS[current]![0]}</strong><span>Manche {view.round} sur 9</span></p>
     <ol>{STEPS.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span className="sr-only">{label}</span></li>)}</ol>
   </div>;
 }
-export function GameTabs({tab,onTab,stacks}:{tab:GameTab;onTab:(tab:GameTab)=>void;stacks:number}){
-  const item=(id:GameTab,icon:string,label:string)=><button type="button" className="tab" data-tab-id={id} aria-pressed={tab===id} onClick={()=>onTab(id)}><Icon name={icon}/><span>{label}</span></button>;
-  return <nav className="tabs" aria-label="Parties de l’écran">
-    {item("action","action","Jouer")}{item("carte","map","Carte")}{item("dossier","dossier","Missions")}{item("arsenal","arsenal",stacks?`Arsenal (${stacks})`:"Arsenal")}{item("renseignement","INTEL","Carnet")}
-  </nav>;
+/** Who I am, in one line, when the game starts. */
+export function IdentityStrip({view}:{view:GameView}){
+  const own=view.own;if(!own)return null;
+  return <section className={`identity-strip family-${own.armyId}`} aria-label="Mon identité secrète"><PlayerBadge armies={[own.armyId]}/>
+    <div><h2>{roleLabel(own.roleId)}, armée {own.armyId==="NAVAL"?"navale":own.armyId==="AIR"?"de l’Air":"de Terre"}</h2><p>{rolePower(own.roleId)}</p></div></section>;
 }
 export function DossierPanel({view}:{view:GameView}){
   const own=view.own;
@@ -67,24 +71,11 @@ export function ArsenalPanel({view}:{view:GameView}){
   return <section className="panel arsenal" aria-labelledby="arsenal-heading">
     <h2 id="arsenal-heading">Mon arsenal</h2>
     {!stacks?.length?<p className="muted">{stacks?"Vide pour l’instant. Vos constructions apparaîtront ici.":"Arsenal indisponible."}</p>:
-      <ul className="arsenal-list">{stacks.map(s=><li key={s.id} className={`stack family-${s.activeCard.families[0]??"UNIVERSAL"}${s.sabotaged?" stack-sabotaged":""}`}>
+      <ul className="arsenal-list">{stacks.map(s=><li key={s.id} className={`stack tier-${s.activeCard.tier} family-${s.activeCard.families[0]??"UNIVERSAL"}${s.sabotaged?" stack-sabotaged":""}`}>
         <CardArt name={s.activeCard.name} tier={s.activeCard.tier} families={s.activeCard.families}/>
         <div><strong>{s.activeCard.name}</strong>
           <span>{tierLabel(s.activeCard.tier)} · {s.activeCard.families.map(familyLabel).join(" / ")}</span>
           <span>{s.totalPM} PM{s.consumedCardCount?` · ${s.consumedCardCount} carte${s.consumedCardCount>1?"s":""} dessous`:""}{s.sabotaged?" · Sabotée":""}</span></div>
       </li>)}</ul>}
   </section>;
-}
-export function PlayersPanel({view,playerId}:{view:GameView;playerId:string}){
-  const active=view.phase==="MARKET"?view.market?.activePlayerId:null;
-  return <aside className="panel roster" aria-label="Joueurs et renseignements">
-    <IntelNotebookPanel view={view}/>
-    <h2 id="players-heading">Joueurs</h2>
-    <ul className="players">{view.players.map(p=><li className={`player${p.id===active?" player-active":""}${p.isConnected?"":" player-away"}`} key={p.id}>
-      <span className="player-initial" aria-hidden="true">{p.displayName.slice(0,1).toUpperCase()}</span>
-      <span className="player-name">{p.displayName}{p.id===playerId?" (vous)":""}{!p.isConnected&&<small>Absent</small>}{p.id===active&&<small>Au marché</small>}</span>
-      <span className="player-cards" title="Cartes construites">{p.constructedCardCount}<Icon name="arsenal"/></span>
-    </li>)}</ul>
-    <p className="muted game-version">Version de partie : {view.gameVersion}</p>
-  </aside>;
 }

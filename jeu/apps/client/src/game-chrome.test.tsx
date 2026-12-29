@@ -3,9 +3,12 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {describe,it,expect} from "vitest";
 import * as core from "../../../packages/game-core/src/index";
 import {soldierFixture,soldierId} from "../../server/src/soldier141.fixture";
-import {ArsenalPanel,DossierPanel,PlayersPanel,Resources,RoundTrack} from "./GameChrome";
+import {ArsenalPanel,DossierPanel,Resources,RoundTrack} from "./GameChrome";
 import {WorldMap} from "./WorldMap";
-import {place,readBoard} from "./world";
+import {boardArmy,place,readBoard} from "./world";
+import {armiesAt,settle,spotFor} from "./map-geometry";
+import {ProfileDialog} from "./ProfileDialog";
+import {arrivalBetween} from "./Arrival";
 import {CardArt} from "./art";
 import {recipeSummary} from "./MarketRecipe";
 import {DecisionClock} from "./StageDecisionPanel";
@@ -15,14 +18,26 @@ describe("écran de jeu permanent",()=>{
   it("montre la manche, l’étape et mes seules ressources",()=>{
     const v=view();v.own!.resources={coins:4,energy:null};
     const track=renderToStaticMarkup(<RoundTrack view={v}/>);
-    expect(track).toContain(`<strong>${v.round}</strong> sur 9`);expect(track.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(track).toContain(`Manche ${v.round} sur 9`);expect(track.match(/aria-current="step"/g)).toHaveLength(1);
     const html=renderToStaticMarkup(<Resources view={v}/>);expect(html).toContain("<strong>4</strong>");expect(html).toContain("<strong>?</strong>");
   });
-  it("garde identité et arsenal hors du panneau des joueurs",()=>{
-    const v=view(),players=renderToStaticMarkup(<PlayersPanel view={v} playerId={soldierId}/>);
-    expect(renderToStaticMarkup(<DossierPanel view={v}/>)).toContain("Soldat");
-    expect(players).toContain("(vous)");expect(players).not.toContain("Soldat");expect(players).not.toContain(v.own!.armyId);
-    v.ownStacks=[];expect(renderToStaticMarkup(<ArsenalPanel view={v}/>)).toContain("Vide pour l’instant");
+  const profile=(v:ReturnType<typeof view>,id:string)=>renderToStaticMarkup(<ProfileDialog view={v} playerId={soldierId} id={id} board={{}} onMove={()=>{}} onClose={()=>{}}/>);
+  it("mon profil montre mon identité et mon arsenal, celui des autres seulement ce qui est public",()=>{
+    const v=view(),other=v.players.find(p=>p.id!==soldierId)!;other.constructedCardCount=3;v.ownStacks=[];
+    expect(profile(v,soldierId)).toContain("Soldat");expect(profile(v,soldierId)).toContain("Vide pour l’instant");
+    const html=profile(v,other.id);expect(html.match(/Construction inconnue/g)).toHaveLength(3);expect(html).toContain("Puissance inconnue");
+    expect(html).not.toContain("Soldat");expect(html).not.toMatch(/Composant|Arme lourde|Arsenal/);
+  });
+  it("un renseignement reçu est toujours présenté comme incertain",()=>{
+    const v=view(),id=v.players.find(p=>p.id!==soldierId)!.id;
+    v.own!.intelNotebook=[{attemptId:"a",round:1,targetPlayerId:id,type:"FORCE",displayedValue:7},{attemptId:"b",round:1,targetPlayerId:id,type:"ARMY",displayedValue:"NAVAL"}];
+    expect(profile(v,id)).toContain("Puissance 7, d’après votre espion");expect(profile(v,id)).toContain("Ils peuvent être faux");
+  });
+  it("annonce une étape ou une construction, jamais un rechargement",()=>{
+    const a=view(),b=structuredClone(a);a.phase="PREPARATION";b.phase="MARKET";
+    expect(arrivalBetween(null,b)).toBeNull();expect(arrivalBetween(b,b)).toBeNull();expect(arrivalBetween(a,b)).toEqual({kind:"MARKET"});
+    a.phase="MARKET";a.ownStacks=[];const card={instanceId:"c1",definitionId:"d",name:"Char de Combat",tier:"WEAPON" as const,families:["LAND"],cost:1,pm:2};
+    b.ownStacks=[{id:"s",activeCard:card,consumedCardCount:0,totalPM:2,sabotaged:false}];expect(arrivalBetween(a,b)).toEqual({kind:"BUILD",card});
   });
   it("dessine selon le nom de la carte, puis selon sa famille",()=>{
     const draw=(name:string)=>renderToStaticMarkup(<CardArt name={name} tier="WEAPON" families={["LAND"]}/>);
@@ -37,20 +52,28 @@ describe("écran de jeu permanent",()=>{
     for(const phase of ["PREPARATION","MARKET","MILITARY_PROGRAMMING","ACCUSATION_WINDOW","TRUTH_PHASE"] as const){v.phase=phase;v.decisionDeadline={phase,round:v.round,expiresAt:new Date(Date.now()+15_000).toISOString()};
     expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toMatch(/0:1[45]/);}
   });
-  const map=(v:ReturnType<typeof view>,board={},picking:React.ComponentProps<typeof WorldMap>["picking"]=null)=>renderToStaticMarkup(<WorldMap view={v} playerId={soldierId} board={board} onMove={()=>{}} picking={picking}/>);
-  const zone=(html:string,name:string)=>html.split("data-zone=").find(part=>part.startsWith(`"${name}"`))!;
+  const map=(v:ReturnType<typeof view>,board:React.ComponentProps<typeof WorldMap>["board"]={},picking:React.ComponentProps<typeof WorldMap>["picking"]=null)=>renderToStaticMarkup(<WorldMap view={v} playerId={soldierId} board={board} onMove={()=>{}} onOpen={()=>{}} picking={picking}/>);
+  const pawn=(html:string,id:string)=>html.split("<button").find(part=>part.includes(`data-player="${id}"`))!;
   it("la carte me place dans mon armée et laisse les autres sans armée tant que je n’ai rien décidé",()=>{
-    const v=view(),html=map(v);expect(zone(html,v.own!.armyId)).toContain("Vous");
-    expect(html.match(/data-player=/g)).toHaveLength(8);expect(zone(html,"NONE").match(/data-player=/g)).toHaveLength(8);
-    const id=v.players.find(p=>p.id!==soldierId)!.id;expect(zone(map(v,{[id]:"NAVAL"}),"NAVAL")).toContain(`data-player="${id}"`);
+    const v=view(),html=map(v);expect(pawn(html,soldierId)).toContain(`data-armies="${v.own!.armyId}"`);
+    expect(html.match(/data-player=/g)).toHaveLength(9);expect(html.match(/data-armies="NONE"/g)).toHaveLength(8);
+    const id=v.players.find(p=>p.id!==soldierId)!.id;expect(pawn(map(v,{[id]:spotFor(["NAVAL"],[])}),id)).toContain('data-armies="NAVAL"');
+    expect(pawn(map(v,{[id]:spotFor(["NAVAL","AIR"],[])}),id)).toContain("Air ou Mer");
   });
   it("la carte ne permet jamais de se viser soi-même",()=>{
-    expect(map(view(),{},{target:"",onPick:()=>{}})).not.toContain(`data-player="${soldierId}"`);
+    const picking={target:"",onPick:()=>{}};expect(pawn(map(view(),{},picking),soldierId)).toContain("disabled");
+    expect(map(view(),{},picking).match(/disabled/g)).toHaveLength(1);
+  });
+  it("un joueur posé près d’une frontière reste entre deux armées",()=>{
+    expect(armiesAt(.5,.2)).toEqual(["AIR"]);expect(armiesAt(.1,.75)).toEqual(["NAVAL"]);expect(armiesAt(.9,.8)).toEqual(["LAND"]);expect(armiesAt(.1,.45)).toEqual(["AIR","NAVAL"]);
+    const others=[];for(let i=0;i<8;i++){const p=settle(.6,.75,["NAVAL","LAND"],others);expect(p.armies).toEqual(["NAVAL","LAND"]);others.push(p);}
   });
   it("le classement privé revient après un rechargement et ignore ce qui est invalide",()=>{
-    const v=view(),id=v.players.find(p=>p.id!==soldierId)!.id,store=(value:string)=>({getItem:()=>value,setItem:()=>{}});
-    expect(readBoard(store(JSON.stringify({[id]:"AIR",[soldierId]:"AIR",inconnu:"LAND"})),v,soldierId)).toEqual({[id]:"AIR"});
-    expect(readBoard(store("{cassé"),v,soldierId)).toEqual({});expect(readBoard(store(JSON.stringify({[id]:"ESPACE"})),v,soldierId)).toEqual({});
-    expect(place(place({},id,"LAND"),id,null)).toEqual({});
+    const v=view(),id=v.players.find(p=>p.id!==soldierId)!.id,store=(value:string)=>({getItem:()=>value,setItem:()=>{}}),spot=spotFor(["AIR","LAND"],[]);
+    expect(readBoard(store(JSON.stringify({[id]:spot,[soldierId]:spot,inconnu:spot})),v,soldierId)).toEqual({[id]:spot});
+    // Saved by the earlier map, which only kept one army.
+    expect(readBoard(store(JSON.stringify({[id]:"AIR"})),v,soldierId)[id]!.armies).toEqual(["AIR"]);
+    for(const bad of ["{cassé",JSON.stringify({[id]:"ESPACE"}),JSON.stringify({[id]:{armies:["AIR","NAVAL","LAND"],x:.5,y:.5}}),JSON.stringify({[id]:{armies:["AIR"],x:9,y:.5}})])expect(readBoard(store(bad),v,soldierId)).toEqual({});
+    const board=place({},id,spot);expect(boardArmy(board,id)).toBe("");expect(boardArmy(place({},id,spotFor(["LAND"],[])),id)).toBe("LAND");expect(place(board,id,null)).toEqual({});
   });
 });

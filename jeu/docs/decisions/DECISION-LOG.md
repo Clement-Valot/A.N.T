@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-29 — M5.4-R2 : carte d'état-major et écran unique
+
+Décision utilisateur : carte d'état-major vue du dessus en relief marqué, galon identique pour tous les joueurs, caisse fermée par construction adverse, un seul écran sans onglets. Le classement des joueurs reste privé et sans effet sur les règles. Montrer la catégorie des constructions après un espionnage de force réussi est souhaité, mais non codé : ce serait un ajout aux règles, dont le cas du faux renseignement reste à trancher.
+
 ## 2026-12-29 — M5.4-R1 : compte à rebours à toutes les étapes limitées
 
 - Choix de l'auteur du jeu. Remplace la limite « deux phases » de 141N-R1 ; ses autres règles restent en vigueur.

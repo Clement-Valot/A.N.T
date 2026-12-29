@@ -50,6 +50,7 @@ try{
   const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
   const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
   const choose=text=>page.locator(".panel.main label").filter({hasText:text}).first().click();
+  const target=name=>page.locator(".token").filter({hasText:name}).click();
   // Two players confirming at the very same moment: the server takes one, the other asks again.
   const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   await title.getByText("Choix des missions").waitFor();
@@ -67,7 +68,7 @@ try{
   let done="",round=()=>page.locator(".phase-header .phase").innerText();
   for(const end=Date.now()+100_000;;){
     if(Date.now()>end)throw new Error("GAME_TOO_LONG");
-    const step=await title.innerText(),key=`${await round()} ${step}`,first=/MANCHE 1$/i.test(await round());
+    const step=await title.textContent(),key=`${await round()} ${step}`,first=/MANCHE 1$/i.test(await round());
     if(step==="Partie terminée")break;
     if(key!==done){
       if(step==="Préparation"){
@@ -86,11 +87,11 @@ try{
         await button("Passer mon tour").click();
       }else if(step==="Opérations militaires"){
         await choose(first?"Attaque":"Exercice");
-        if(first){await choose("Chloé");await shot("action");}
+        if(first){await target("Chloé");await shot("action");}
         await press("Vérifier mon action","Confirmer et verrouiller");
       }else if(step==="Accusations"){
         if(first){
-          await choose("David");await choose("Terre");await shot("accusation");
+          await target("David");await choose("Terre");await shot("accusation");
           await press("Vérifier mon accusation","Confirmer et verrouiller");
         }else await press("Passer mon accusation","Confirmer et verrouiller");
         if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState,type FormEvent} from "react";
 import type {LobbyEntry,LobbyView} from "../../../packages/protocol/src/lobby";
-import {AntMark} from "./art";
+import {Brand} from "./GameChrome";
 import {LobbyRequestError,inviteLink,invitedCode,startBlocker,type LobbyApi,type Seat,type SeatMemory} from "./lobby";
 
 const POLL_MS=1500;
@@ -9,7 +9,7 @@ const text=(error:unknown)=>error instanceof LobbyRequestError?error.message:"Un
 export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void}){
   const [name,setName]=useState(""),[code,setCode]=useState(invited);
   const submit=(event:FormEvent)=>{event.preventDefault();if(code.trim())onJoin(code.trim(),name);else onCreate(name);};
-  return <><div className="home-hero"><AntMark/><h1>A.N.T.</h1><p>Neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
+  return <><div className="home-hero"><h1><Brand/></h1><p>Neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
   <section className="panel main lobby" aria-labelledby="lobby-title">
     <h2 id="lobby-title">{invited?"Vous êtes invité à une partie":"Jouer"}</h2>
     {last&&<div className="lobby-resume"><p>Vous avez une place dans la partie {last.code}, sous le nom de {last.name}.</p>
