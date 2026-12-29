@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-29 — M5.4-R3 : « Espionner la force » révèle aussi les catégories
+
+Décision utilisateur : un renseignement de force réussi livre, en plus de la puissance totale, la catégorie de chaque carte construite par la cible à ce moment (composant, arme, arme lourde, arsenal interdit). Ni le nom des cartes, ni leur famille, ni l'ordre de construction. Seul l'espion les reçoit, à la livraison de fin de manche. Un renseignement bloqué ne livre rien. Prix inchangé : 1 énergie. Vaut aussi pour le renseignement clandestin de force de l'Espion. Les renseignements déjà livrés avant cette règle ne contiennent pas les catégories et ne sont pas complétés.
+
 ## 2026-12-29 — M5.4-R2 : carte d'état-major et écran unique
 
 Décision utilisateur : carte d'état-major vue du dessus en relief marqué, galon identique pour tous les joueurs, caisse fermée par construction adverse, un seul écran sans onglets. Le classement des joueurs reste privé et sans effet sur les règles. Montrer la catégorie des constructions après un espionnage de force réussi est souhaité, mais non codé : ce serait un ajout aux règles, à confirmer. Dans le moteur, un renseignement de force n'est jamais faux (la désinformation ne porte que sur l'armée ou le rôle) ; il peut seulement être bloqué.

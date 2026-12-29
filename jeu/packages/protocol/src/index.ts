@@ -99,7 +99,8 @@ export interface OwnPrivateView {
   military:{locked:boolean;action:{type:string;targetPlayerId?:PlayerId|undefined;energyCost:number;status:string}|null};
   accusation?:OwnAccusationView;
   strategistIntervention?:OwnStrategistInterventionView;
-  intelNotebook?:Array<{attemptId:string;round:number;targetPlayerId:PlayerId;type:string;displayedValue:number|RoleId|ArmyId}>;
+  /** constructedTiers: Force only. Categories of the cards built when it was gathered, never their names. */
+  intelNotebook?:Array<{attemptId:string;round:number;targetPlayerId:PlayerId;type:string;displayedValue:number|RoleId|ArmyId;constructedTiers?:readonly CardTier[]}>;
 }
 export type MarketPowerKind = "STRATEGIST_PLAN_MARKET" | "SABOTEUR_MARKET_CARD" | "SABOTEUR_MARKET_PLAYER";
 export type MarketPowerTarget = { kind:"CARD";cardInstanceId:string;name:string|null } | { kind:"PLAYER";targetPlayerId:PlayerId };

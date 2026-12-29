@@ -54,7 +54,7 @@ export type IntelType = "FORCE"|"ROLE"|"ARMY";
 export type GeneralOrderType = "ATTACK"|"DEFENSE"|"INTEL"|"EXERCISE";
 const GENERAL_ORDER_ACTIVE_PHASES:readonly GamePhase[]=["PREPARATION","MARKET","MILITARY_PROGRAMMING","MILITARY_REVEAL","ACCUSATION_WINDOW","INTEL_RESOLUTION","COMBAT_VALIDATION","COMBAT_SNAPSHOT","COMBAT_RESOLUTION","TRANSFER_RESOLUTION","DEFERRED_EFFECTS","ACCUSATION_RESOLUTION","ROUND_CLOSING","INTEL_DELIVERY","ROUND_END"];
 export interface IntelAttempt { id:string; round:number; sourcePlayerId:PlayerId; targetPlayerId:PlayerId; type:IntelType; status:"PENDING"|"BLOCKED"|"RESOLVED"; serverValue?:number|RoleId|ArmyId; resolutionSource?:"TRUTH"|"DOUBLE_AGENT_COVER"|"DOUBLE_AGENT_DISINFORMATION" }
-export interface IntelDelivery { attemptId:string; round:number; targetPlayerId:PlayerId; type:IntelType; displayedValue:number|RoleId|ArmyId }
+export interface IntelDelivery { attemptId:string; round:number; targetPlayerId:PlayerId; type:IntelType; displayedValue:number|RoleId|ArmyId; constructedTiers?:CardTier[] }
 export interface IntelRuntimeState { attempts:IntelAttempt[]; pendingDeliveries:IntelDelivery[] }
 export interface CardInstance { id:string; definitionId:string }
 export interface SabotageState { sourcePlayerId:PlayerId; forceModifier:-2 }
@@ -418,6 +418,9 @@ export function resolveAccusations(game:GameState):GameState {
 }
 
 function rawConstructedForce(p:PlayerState):number { return p.stacks.reduce((n,s)=>n+s.totalPM,0); }
+const TIER_ORDER:readonly CardTier[]=["COMPONENT","WEAPON","HEAVY_WEAPON","FORBIDDEN_ARSENAL"];
+/** One entry per constructed card, sorted by tier: neither names, stacks nor building order can be read from it. */
+function constructedTiers(game:GameState,p:PlayerState):CardTier[] { const tiers=p.stacks.flatMap(s=>s.cardInstanceIds.map(id=>cardDef(game,id).tier));return TIER_ORDER.flatMap(tier=>tiers.filter(t=>t===tier)); }
 export function resolveIntel(game:GameState):GameState {
   if(game.phase!=="INTEL_RESOLUTION")throw new Error("INVALID_PHASE"); const attempts:IntelAttempt[]=[]; const deliveries:IntelDelivery[]=[]; let players={...game.players};
   for(const job of Object.values(players).flatMap(source=>{const jobs:{sourcePlayerId:PlayerId;targetPlayerId:PlayerId;type:IntelType;id:string}[]=[];const action=source.private.military.action;if(action&&(action.type==="INTEL_FORCE"||action.type==="INTEL_ROLE"||action.type==="INTEL_ARMY")&&action.targetPlayerId)jobs.push({sourcePlayerId:source.id,targetPlayerId:action.targetPlayerId,type:action.type==="INTEL_FORCE"?"FORCE":action.type==="INTEL_ROLE"?"ROLE":"ARMY",id:`intel:${game.round}:${source.id}`});const c=source.private.intelRole.spyClandestinePlanned;if(c)jobs.push({sourcePlayerId:source.id,targetPlayerId:c.targetPlayerId,type:c.type,id:`intel:${game.round}:${source.id}:clandestine`});return jobs;})){const source=players[job.sourcePlayerId]!;const target=players[job.targetPlayerId]!;const type=job.type;const id=job.id;
@@ -426,7 +429,7 @@ export function resolveIntel(game:GameState):GameState {
     let value:number|RoleId|ArmyId; let resolutionSource:IntelAttempt["resolutionSource"]="TRUTH"; const daTarget=players[target.id]!; const dr=daTarget.private.intelRole;
     if((type==="ARMY"||type==="ROLE")&&daTarget.private.identity?.roleId==="DOUBLE_AGENT"&&!dr.coverConsumed&&dr.coverType===type&&dr.coverValue!==undefined){value=dr.coverValue;resolutionSource="DOUBLE_AGENT_COVER";players[target.id]={...daTarget,private:{...daTarget.private,intelRole:{...dr,coverConsumed:true}}};}
     else {const da=Object.values(players).find(p=>p.private.identity?.roleId==="DOUBLE_AGENT"&&!p.private.intelRole.disinformationConsumed&&p.private.intelRole.disinformationTargetPlayerId===target.id&&p.private.intelRole.disinformationType===type&&p.private.intelRole.disinformationValue!==undefined);if(da){value=da.private.intelRole.disinformationValue!;resolutionSource="DOUBLE_AGENT_DISINFORMATION";players[da.id]={...da,private:{...da.private,intelRole:{...da.private.intelRole,disinformationConsumed:true}}};}else if(type==="FORCE")value=rawConstructedForce(target);else if(type==="ROLE")value=target.private.identity!.roleId;else value=target.private.identity!.armyId;}
-    attempts.push({id,round:game.round,sourcePlayerId:source.id,targetPlayerId:target.id,type,status:"RESOLVED",serverValue:value,resolutionSource});deliveries.push({attemptId:id,round:game.round,targetPlayerId:target.id,type,displayedValue:value});
+    attempts.push({id,round:game.round,sourcePlayerId:source.id,targetPlayerId:target.id,type,status:"RESOLVED",serverValue:value,resolutionSource});deliveries.push({attemptId:id,round:game.round,targetPlayerId:target.id,type,displayedValue:value,...(type==="FORCE"?{constructedTiers:constructedTiers(game,target)}:{})});
   }
   for(const a of attempts){const p=players[a.sourcePlayerId]!;players[a.sourcePlayerId]={...p,private:{...p.private,missionProgress:{...p.private.missionProgress,intelAttempts:p.private.missionProgress.intelAttempts+1}}};}
   return bump(game,{players,intel:{attempts:[...game.intel.attempts,...attempts],pendingDeliveries:[...game.intel.pendingDeliveries,...deliveries]},phase:"COMBAT_VALIDATION"});

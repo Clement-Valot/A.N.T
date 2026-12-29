@@ -69,7 +69,7 @@ export function useMapPicking(active:boolean,target:string,onPick:(id:string)=>v
 
 /** What my own notebook and results say about someone. Intelligence can be false: nothing is presented as certain. */
 export function knownAbout(view:GameView,id:string){
-  const last=(type:string)=>view.own?.intelNotebook?.filter(e=>e.targetPlayerId===id&&e.type===type).at(-1)?.displayedValue;
+  const entry=(type:string)=>view.own?.intelNotebook?.filter(e=>e.targetPlayerId===id&&e.type===type).at(-1),last=(type:string)=>entry(type)?.displayedValue;
   const fights=view.own?.roundResults?.flatMap(r=>r.combats??[]).filter(c=>c.opponentId===id)??[];
-  return {army:last("ARMY"),role:last("ROLE"),force:last("FORCE"),won:fights.filter(c=>c.result==="WIN").length,lost:fights.filter(c=>c.result==="LOSS").length};
+  return {army:last("ARMY"),role:last("ROLE"),force:last("FORCE"),tiers:entry("FORCE")?.constructedTiers??[],forceRound:entry("FORCE")?.round,won:fights.filter(c=>c.result==="WIN").length,lost:fights.filter(c=>c.result==="LOSS").length};
 }

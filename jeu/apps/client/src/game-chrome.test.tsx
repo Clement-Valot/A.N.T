@@ -25,13 +25,19 @@ describe("écran de jeu permanent",()=>{
   it("mon profil montre mon identité et mon arsenal, celui des autres seulement ce qui est public",()=>{
     const v=view(),other=v.players.find(p=>p.id!==soldierId)!;other.constructedCardCount=3;v.ownStacks=[];
     expect(profile(v,soldierId)).toContain("Soldat");expect(profile(v,soldierId)).toContain("Vide pour l’instant");
-    const html=profile(v,other.id);expect(html.match(/Construction inconnue/g)).toHaveLength(3);expect(html).toContain("Puissance inconnue");
+    const html=profile(v,other.id);expect(html.match(/Inconnue/g)).toHaveLength(3);expect(html).toContain("Puissance inconnue");
     expect(html).not.toContain("Soldat");expect(html).not.toMatch(/Composant|Arme lourde|Arsenal/);
   });
   it("un renseignement reçu est toujours présenté comme incertain",()=>{
     const v=view(),id=v.players.find(p=>p.id!==soldierId)!.id;
     v.own!.intelNotebook=[{attemptId:"a",round:1,targetPlayerId:id,type:"FORCE",displayedValue:7},{attemptId:"b",round:1,targetPlayerId:id,type:"ARMY",displayedValue:"NAVAL"}];
-    expect(profile(v,id)).toContain("Puissance 7, d’après votre espion");expect(profile(v,id)).toContain("Ils peuvent être faux");
+    expect(profile(v,id)).toContain("Puissance 7 à la manche 1, d’après votre espion");expect(profile(v,id)).toContain("Ils peuvent être faux");
+  });
+  it("une force espionnée ouvre les caisses déjà construites, les suivantes restent inconnues",()=>{
+    const v=view(),target=v.players.find(p=>p.id!==soldierId)!;target.constructedCardCount=3;
+    v.own!.intelNotebook=[{attemptId:"a",round:3,targetPlayerId:target.id,type:"FORCE",displayedValue:5,constructedTiers:["COMPONENT","HEAVY_WEAPON"]}];
+    const html=profile(v,target.id);for(const label of ["Composant","Arme lourde","Inconnue"])expect(html.split(`<span>${label}</span>`)).toHaveLength(2);
+    expect(profile(v,v.players.find(p=>p.id!==soldierId&&p.id!==target.id)!.id)).not.toContain("Arme lourde");
   });
   it("annonce une étape ou une construction, jamais un rechargement",()=>{
     const a=view(),b=structuredClone(a);a.phase="PREPARATION";b.phase="MARKET";

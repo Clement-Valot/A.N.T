@@ -219,7 +219,7 @@ describe("M2.4 military programming",()=>{
   it("requires targets only for targeted actions",()=>{const g=militaryGame();const ids=Object.keys(g.players);expect(()=>programMilitaryAction(g,ids[0]!,"ATTACK")).toThrow("TARGET_REQUIRED");expect(()=>programMilitaryAction(g,ids[0]!,"DEFENSE",ids[1]!)).toThrow("TARGET_NOT_ALLOWED");});
 });
 
-import { passAccusation, resolveIntel, strategistIntervene, strategistPassIntervention, submitAccusation } from "./index";
+import { deliverIntel, passAccusation, resolveIntel, strategistIntervene, strategistPassIntervention, submitAccusation } from "./index";
 
 describe("M2.5 accusation + Strategist intervention",()=>{
   const windowGame=()=>{let g=createGame("acc");for(let i=0;i<9;i++)g=addPlayer(g,{id:`p${i}`,displayName:`P${i}`});g=startGame(g,()=>0.42);g.phase="MILITARY_PROGRAMMING";const ids=Object.keys(g.players);g=programMilitaryAction(g,ids[0]!,"ATTACK",ids[1]!);for(const id of ids.slice(1))g=timeoutMilitaryProgramming(g,id);return revealMilitaryActions(g);};
@@ -227,8 +227,8 @@ describe("M2.5 accusation + Strategist intervention",()=>{
   it("lets the Strategist privately cancel one revealed attack",()=>{let g=windowGame();const strategist=Object.values(g.players).find(p=>p.private.identity!.roleId==="STRATEGIST");if(!strategist)return;const attacker=Object.values(g.players).find(p=>p.private.military.action?.type==="ATTACK")!;g=strategistIntervene(g,strategist.id,attacker.id);expect(g.players[attacker.id]!.private.military.action!.status).toBe("CANCELLED");expect(g.players[strategist.id]!.private.strategistIntervention.charges).toBe(0);});
 });
 
+const intelGame=(jammer:boolean)=>{let g=createGame("intel");for(let i=0;i<9;i++)g=addPlayer(g,{id:`p${i}`,displayName:`P${i}`});g=startGame(g,()=>0.42);g.phase="MILITARY_PROGRAMMING";const ids=Object.keys(g.players);g.players[ids[0]!]!.resources.energy=3;g=programMilitaryAction(g,ids[0]!,"INTEL_ARMY",ids[1]!);g=programMilitaryAction(g,ids[1]!,jammer?"JAMMER":"EXERCISE");for(const id of ids.slice(2))g=timeoutMilitaryProgramming(g,id);g=revealMilitaryActions(g);for(const id of ids)g=passAccusation(g,id);const strategist=Object.values(g.players).find(p=>p.private.identity!.roleId==="STRATEGIST");if(strategist&&g.phase==="ACCUSATION_WINDOW")g=strategistPassIntervention(g,strategist.id);return g;};
 describe("M2.6 Intel core resolution",()=>{
-  const intelGame=(jammer:boolean)=>{let g=createGame("intel");for(let i=0;i<9;i++)g=addPlayer(g,{id:`p${i}`,displayName:`P${i}`});g=startGame(g,()=>0.42);g.phase="MILITARY_PROGRAMMING";const ids=Object.keys(g.players);g.players[ids[0]!]!.resources.energy=3;g=programMilitaryAction(g,ids[0]!,"INTEL_ARMY",ids[1]!);g=programMilitaryAction(g,ids[1]!,jammer?"JAMMER":"EXERCISE");for(const id of ids.slice(2))g=timeoutMilitaryProgramming(g,id);g=revealMilitaryActions(g);for(const id of ids)g=passAccusation(g,id);const strategist=Object.values(g.players).find(p=>p.private.identity!.roleId==="STRATEGIST");if(strategist&&g.phase==="ACCUSATION_WINDOW")g=strategistPassIntervention(g,strategist.id);return g;};
   it("blocks every Intel targeting an active Jammer without refund",()=>{let g=intelGame(true);expect(g.phase).toBe("INTEL_RESOLUTION");g=resolveIntel(g);expect(g.intel.attempts.at(-1)!.status).toBe("BLOCKED");expect(g.intel.pendingDeliveries).toHaveLength(0);});
   it("stores truthful Intel server-side for delayed delivery",()=>{let g=intelGame(false);g=resolveIntel(g);expect(g.intel.attempts.at(-1)!.status).toBe("RESOLVED");expect(g.intel.pendingDeliveries).toHaveLength(1);expect(g.phase).toBe("COMBAT_VALIDATION");});
 });
@@ -276,3 +276,28 @@ describe("A.N.T. M2.13 locked combat rules",()=>{
   it("uses the corrected Truth maximum of 16",()=>expect(truthPm(16)).toBe(5));
 });
 
+
+describe("Force intelligence shows categories (M5.4-R3)",()=>{
+  const spied=(jam:boolean)=>{
+    const g=intelGame(jam),action=Object.values(g.players).find(p=>p.private.military.action?.type.startsWith("INTEL_"))!,target=action.private.military.action!.targetPlayerId!;
+    const card=(id:string,tier:"COMPONENT"|"WEAPON"|"HEAVY_WEAPON")=>({id,name:`Nom secret ${id}`,tier,families:["AIR" as const],cost:0,pm:1});
+    const military=action.private.military;
+    return {source:action.id,target,game:{...g,cards:{definitions:{w:card("w","WEAPON"),c:card("c","COMPONENT"),h:card("h","HEAVY_WEAPON")},instances:{w1:{id:"w1",definitionId:"w"},c1:{id:"c1",definitionId:"c"},h1:{id:"h1",definitionId:"h"}}},
+      players:{...g.players,[action.id]:{...action,private:{...action.private,military:{...military,action:{...military.action!,type:"INTEL_FORCE" as const}}}},
+        // A heavy weapon built over a weapon: both are constructed cards.
+        [target]:{...g.players[target]!,constructedCardCount:3,stacks:[{id:"s1",ownerId:target,cardInstanceIds:["w1","h1"],activeCardInstanceId:"h1",totalPM:2},{id:"s2",ownerId:target,cardInstanceIds:["c1"],activeCardInstanceId:"c1",totalPM:1}]}}}};
+  };
+  it("gives one category per constructed card to the source only, and only once delivered",()=>{
+    const {game,source}=spied(false),resolved=resolveIntel(game);
+    expect(resolved.intel.pendingDeliveries.at(-1)).toMatchObject({type:"FORCE",displayedValue:3,constructedTiers:["COMPONENT","WEAPON","HEAVY_WEAPON"]});
+    for(const id of Object.keys(resolved.players))expect(JSON.stringify(projectGameView(resolved,id))).not.toContain("constructedTiers");
+    const delivered=deliverIntel({...resolved,phase:"INTEL_DELIVERY"});
+    for(const id of Object.keys(delivered.players)){
+      const view=JSON.stringify({...projectGameView(delivered,id),ownStacks:null});
+      expect(view.includes("constructedTiers")).toBe(id===source);expect(view).not.toContain("Nom secret");
+    }
+  });
+  it("gives nothing when the target jams",()=>{
+    const resolved=resolveIntel(spied(true).game);expect(resolved.intel.pendingDeliveries).toHaveLength(0);expect(JSON.stringify(resolved.intel)).not.toContain("constructedTiers");
+  });
+});

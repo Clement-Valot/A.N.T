@@ -27,7 +27,7 @@ for(const scene of scenes)it('142D authoritative chain and complete notebook res
  }
  const g=await f.repo.get(f.g.id);assertOutcome(expect,g,scene);
  if(scene==='diplomat-deliveries')expect(snapshots).toEqual([{round:7,coins:4,entries:0,bonus:false},{round:8,coins:6,entries:1,bonus:true},{round:9,coins:6,entries:2,bonus:true}]);
- for(const id of Object.keys(g.players)){const v=core.projectGameView(g,id),restored=core.projectGameView(JSON.parse(JSON.stringify(g)),id);expect(restored).toEqual(v);expect(v.players.every(p=>!('armyId' in p)&&!('roleId' in p)&&!('resources' in p))).toBe(true);expect(JSON.stringify(v)).not.toMatch(/resolutionSource|disinformationValue|spyProtectionConsumed/);for(const e of v.own.intelNotebook)expect(Object.keys(e).sort()).toEqual(['attemptId','displayedValue','round','targetPlayerId','type']);}
+ for(const id of Object.keys(g.players)){const v=core.projectGameView(g,id),restored=core.projectGameView(JSON.parse(JSON.stringify(g)),id);expect(restored).toEqual(v);expect(v.players.every(p=>!('armyId' in p)&&!('roleId' in p)&&!('resources' in p))).toBe(true);expect(JSON.stringify(v)).not.toMatch(/resolutionSource|disinformationValue|spyProtectionConsumed/);for(const e of v.own.intelNotebook)expect(Object.keys(e).sort()).toEqual(['attemptId',...(e.type==='FORCE'?['constructedTiers']:[]),'displayedValue','round','targetPlayerId','type']);}
 });
 it('142D failed CAS and duplicate programming cannot consume charges or reveal a candidate',async()=>{
  const f=await setup('spy-disinformation-ARMY'),g=f.g,messages=[];f.hub.connect(g.id,{playerId:'player-9',send:m=>messages.push(m)});const e={gameId:g.id,playerId:'player-3',commandId:'original',expectedGameVersion:g.version,command:powers('spy-disinformation-ARMY')[0][1]};
