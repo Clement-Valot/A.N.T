@@ -35,7 +35,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("cancels the local preparation",()=>{
     const v=fixture(),d=emptyMarketDraft(v,"self");expect(d.card).toBeNull();expect(d.stacks).toEqual([]);
-    expect(summary(v,d)).toContain("Choisissez une carte visible");
+    expect(summary(v,d)).toBe("");
   });
   it("rejects locked rows, empty slots and fabricated slot/instance correspondences",()=>{
     const v=fixture(),d=emptyMarketDraft(v,"self");
@@ -45,7 +45,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
       {instanceId:"real-weapon#2",tier:"WEAPON" as const,slotIndex:1}
     ])expect(chooseMarketCard(d,v,"self",selection)).toBe(d);
     const html=renderToStaticMarkup(<MarketPanel view={v} playerId="self" canPass pending={false} onPass={()=>{}}/>);
-    expect(html.match(/Préparer cette carte/g)).toHaveLength(2);expect(html).not.toContain("Secret verrouillé");expect(html).toContain("Emplacement 3 — vide");
+    expect(html.match(/class="market-select"/g)).toHaveLength(2);expect(html).not.toContain("Secret verrouillé");expect(html).toContain("Emplacement 3 — vide");
   });
   it("selects/deselects personal piles by real stack ID without duplicates",()=>{
     const v=fixture(),d=choose(v),a=toggleMarketStack(d,v,"self","real-stack-a");
@@ -56,7 +56,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("shows current projected price, PM, recipe and selected stacks without a definitive result",()=>{
     const v=fixture(),d=toggleMarketStack(choose(v),v,"self","real-stack-a"),html=summary(v,d);
-    for(const text of ["Arme proposée","2 pièces","3 PM","famille AIR","Sommet A","real-stack-a","Construction non validée","Aucun achat envoyé","Confirmation indisponible"])expect(html).toContain(text);
+    for(const text of ["Arme proposée","2 pièces","3 PM","famille AIR","Sommet A","Acheter cette carte"])expect(html).toContain(text);
     expect(html).toContain("checked");expect(html).toContain("disabled");expect(html).not.toContain("Construction valide");
     expect(v.own!.resources).toEqual({coins:4,energy:2});
   });
@@ -69,9 +69,9 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("allows a draft with unknown resources without pretending the purchase is affordable",()=>{
     const v=fixture();delete v.own!.resources;
-    expect(summary(v,choose(v))).toContain("Construction non validée");
+    expect(summary(v,choose(v))).toContain("Acheter cette carte");
     const html=renderToStaticMarkup(<MarketPanel view={v} playerId="self" canPass pending={false} onPass={()=>{}}/>);
-    expect(html).toContain("Solde indisponible");expect(html).not.toContain("Achat possible");
+    expect(html).not.toContain("Il manque");
   });
   it("invalidates a disappeared, moved or locked card before displaying its draft",()=>{
     for(const mutation of [
@@ -99,8 +99,8 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("supports legacy views with unavailable recipes and piles",()=>{
     const v=fixture();delete v.ownStacks;delete v.market!.rows[0]!.slots[0]!.recipe;
-    const html=summary(v,choose(v));expect(html).toContain("Piles personnelles indisponibles");expect(html).toContain("Données de recette indisponibles");
-    v.ownStacks=[];expect(summary(v,choose(v))).toContain("Aucune pile personnelle");
+    const html=summary(v,choose(v));expect(html).toContain("Arsenal indisponible");expect(html).toContain("Données de recette indisponibles");
+    v.ownStacks=[];expect(summary(v,choose(v))).toContain("Votre arsenal est vide");
   });
   it("does not offer a Mechanic bypass without authoritative charges",()=>{
     const v=fixture();v.own!.roleId="MECHANIC";const html=summary(v,choose(v));

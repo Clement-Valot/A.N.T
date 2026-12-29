@@ -8,12 +8,7 @@ export function MechanicStatus({view}:{view:GameView}){
   const counters=view.own.mechanic;
   const count=(value:number|null|undefined)=>typeof value==="number"?value:"Inconnu";
   return <section className="market-notice" aria-label="Pouvoir Marché du Mécanicien">
-    <h3>Mécanicien</h3>
-    {counters===undefined&&<p>Projection du pouvoir indisponible.</p>}
-    <p>Charges de contournement restantes : <strong>{count(counters?.bypassCharges)}</strong></p>
-    <p>Réductions de composants restantes : <strong>{count(counters?.componentDiscountsRemaining)}</strong></p>
-    <p>Le serveur applique automatiquement la réduction des composants éligibles. Le prix affiché est déjà personnalisé.</p>
-    {counters?.bypassCharges===0&&<p>Aucune charge de contournement restante.</p>}
+    {counters===undefined?<p>Pouvoir du Mécanicien indisponible.</p>:<p><strong>Mécanicien.</strong> Composants à −1 pièce restants : <strong>{count(counters.componentDiscountsRemaining)}</strong>. Prérequis à ignorer : <strong>{count(counters.bypassCharges)}</strong>. Les prix affichés comptent déjà la réduction.</p>}
   </section>;
 }
 export function MechanicChoice({view,card,index,disabled,onChange}:{view:GameView;card:MarketCardView;index:number|undefined;disabled:boolean;onChange?:(index:number|undefined)=>void}){

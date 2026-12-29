@@ -7,11 +7,22 @@ export const militaryChoices = {
   ATTACK: {label:"Attaque",cost:MILITARY_ACTIONS.ATTACK.energyCost},
   DEFENSE: {label:"Défense",cost:MILITARY_ACTIONS.DEFENSE.energyCost},
   JAMMER: {label:"Brouilleur",cost:MILITARY_ACTIONS.JAMMER.energyCost},
-  INTEL_FORCE: {label:"Renseignement — Force",cost:MILITARY_ACTIONS.INTEL_FORCE.energyCost},
-  INTEL_ROLE: {label:"Renseignement — Rôle",cost:MILITARY_ACTIONS.INTEL_ROLE.energyCost},
-  INTEL_ARMY: { label: "Renseignement — Armée", cost: MILITARY_ACTIONS.INTEL_ARMY.energyCost },
+  INTEL_FORCE: {label:"Espionner : Force",cost:MILITARY_ACTIONS.INTEL_FORCE.energyCost},
+  INTEL_ROLE: {label:"Espionner : Rôle",cost:MILITARY_ACTIONS.INTEL_ROLE.energyCost},
+  INTEL_ARMY: { label: "Espionner : Armée", cost: MILITARY_ACTIONS.INTEL_ARMY.energyCost },
   EXERCISE: { label: "Exercice", cost: MILITARY_ACTIONS.EXERCISE.energyCost }
 } as const;
+export const militaryLabel=(type:string)=>Object.hasOwn(militaryChoices,type)?militaryChoices[type as MilitaryChoice].label:type;
+/** Short reminders of the rules of dossier §5. */
+export const militaryEffects:Record<MilitaryChoice,string>={
+  ATTACK:"Un combat. Le vainqueur vole 1 pièce.",
+  DEFENSE:"+2 Force. Une défaite coûte 1 pièce au plus.",
+  JAMMER:"Bloque tout renseignement contre vous.",
+  INTEL_FORCE:"Apprenez les PM de ses cartes.",
+  INTEL_ROLE:"Apprenez son rôle. Peut être falsifié.",
+  INTEL_ARMY:"Apprenez son armée. Peut être falsifiée.",
+  EXERCISE:"Gagnez 2 énergies, ou 1 pièce si vous êtes au maximum."
+};
 
 export function canProgramMilitary(view: GameView | null, playerId: string): boolean {
   return !!playerId && view?.phase === "MILITARY_PROGRAMMING" && !!view.own &&

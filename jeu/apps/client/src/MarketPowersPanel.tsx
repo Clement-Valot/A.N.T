@@ -28,7 +28,7 @@ export function MarketPowersPanel({view,playerId,connected,pending,message,onSub
   return <section className="market-powers military-panel" aria-label={strategist?"Pouvoir Marché du Stratège":"Pouvoirs Marché du Saboteur"} aria-busy={pending}>
     <h2 id="market-powers-heading" tabIndex={-1}>{strategist?"Planification du Stratège":"Sabotages du Marché"}</h2>
     {strategist?<p>Charges de planification restantes : {count(s?.chargesRemaining)}</p>:<><p>Jetons partagés restants : {count(b?.tokensRemaining)}</p><p>Usages Marché consommés : {count(b?.marketUses)} / 2</p></>}
-    <p role="status">{pending?"Réponse authoritative attendue. Aucun nouvel envoi autorisé.":!connected?"Connexion indisponible. Resynchronisez avant toute programmation.":reason??"Pouvoir disponible."}</p>
+    <p role="status">{pending?"Envoi en cours…":!connected?"Connexion indisponible. Resynchronisez avant toute programmation.":reason??"Pouvoir disponible."}</p>
     {message&&<p role="status">{message}</p>}
     {view.phase==="PREPARATION"&&<>
       <fieldset disabled={disabled||confirming}>

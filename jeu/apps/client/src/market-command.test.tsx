@@ -102,7 +102,7 @@ describe("Step 124 — one authoritative Market action at a time",()=>{
 function confirmButton(node:React.ReactNode):React.ReactElement<{onClick:()=>void;children:React.ReactNode;disabled:boolean}>|undefined {
   for(const child of React.Children.toArray(node)){
     if(!React.isValidElement<{children?:React.ReactNode;onClick?:()=>void;disabled?:boolean}>(child))continue;
-    if(child.type==="button"&&child.props.children==="Confirmer l’achat et la construction")return child as React.ReactElement<{onClick:()=>void;children:React.ReactNode;disabled:boolean}>;
+    if(child.type==="button"&&child.props.children==="Acheter cette carte")return child as React.ReactElement<{onClick:()=>void;children:React.ReactNode;disabled:boolean}>;
     const found=confirmButton(child.props.children);if(found)return found;
   }
 }
@@ -132,8 +132,8 @@ describe("Step 124 — React confirmation → serialized transport → authorita
     const authoritativeCost=g.cards.definitions[g.cards.instances[chosen.instanceId]!.definitionId]!.cost;
     expect(v.own!.resources!.coins).toBe(coins-authoritativeCost);
     const html=renderToStaticMarkup(<MarketResult view={v} playerId="a" message="Achat accepté par le serveur." receipt={settled.receipt}/>);
-    expect(html).toContain("Carte obtenue");expect(html).toContain(acquired.totalPM+" PM");
-    if(kind==="construction"){expect(html).toContain("Piles consommées");expect(html).toContain("real-owned-stack");expect(acquired.cardInstanceIds).toHaveLength(2);}
+    expect(html).toContain("Nouvelle construction");expect(html).toContain(acquired.totalPM+" PM");
+    if(kind==="construction"){expect(html).toContain("Constructions utilisées : Turboréacteur");expect(acquired.cardInstanceIds).toHaveLength(2);}
     expect(await service.execute(envelope)).toMatchObject({ok:true,duplicate:true});expect((await repo.get(g.id))!.version).toBe(saved.version);
     expect(sync.receive(epoch,{type:"GAME_VIEW",gameId:g.id,gameVersion:g.version,view:projectGameView(g,"a")}).status).toBe("stale");
   });
@@ -146,6 +146,6 @@ describe("Step 124 — React confirmation → serialized transport → authorita
     expect(result.ok).toBe(false);if(result.ok)throw new Error("Expected rejection");
     expect(result.message).toBe(reason==="coins"?"INSUFFICIENT_COINS":"INVALID_RECIPE");
     expect(await repo.get(g.id)).toBe(g);expect(result.view!.own!.resources).toEqual(v.own!.resources);
-    expect(renderToStaticMarkup(<MarketResult view={result.view!} playerId="a" message={marketCommandError(result.message)} receipt={null}/>)).not.toContain("Carte obtenue");
+    expect(renderToStaticMarkup(<MarketResult view={result.view!} playerId="a" message={marketCommandError(result.message)} receipt={null}/>)).not.toContain("Nouvelle construction");
   });
 });

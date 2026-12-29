@@ -104,7 +104,7 @@ describe("B2.1 UI and restoration",()=>{
     const g=fixture();g.players.p3!.private.military.action!.status="CANCELLED";
     expect(render(projectGameView(g,"p2"))).toContain("Aucune attaque révélée admissible");
     const html=renderToStaticMarkup(<DecisionConfirmation summary="Passer votre intervention ?" disabled={false} onConfirm={()=>{}} onCancel={()=>{}}/>);
-    for(const label of ["Passer votre intervention ?","Confirmer et verrouiller","Revenir au choix","définitive"])expect(html).toContain(label);
+    for(const label of ["Passer votre intervention ?","Confirmer et verrouiller","Revenir au choix","définitif"])expect(html).toContain(label);
   });
   it("renders restored private decisions without guessing missing legacy details",()=>{
     const view=projectGameView(fixture(),"p2");

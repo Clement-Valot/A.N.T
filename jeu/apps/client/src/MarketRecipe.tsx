@@ -1,5 +1,6 @@
 import React from "react";
 import type {MarketRecipeView} from "../../../packages/protocol/src/index";
+import {familyLabel,tierLabel} from "./labels";
 
 type Ingredient=MarketRecipeView["branches"][number]["requirements"][number];
 const ingredients={COMPONENT:"composant actif",WEAPON:"arme active",HEAVY_WEAPON:"arme lourde active",FORBIDDEN_ARSENAL:"arsenal interdit actif"};
@@ -13,6 +14,16 @@ export function ingredientText(req:Ingredient):string {
     case "EACH_ARMY_WEAPON":return "3 armes actives distinctes : une pour AIR, une pour NAVAL et une pour LAND.";
     default:return "Ingrédient indisponible.";
   }
+}
+
+/** One short line for a market card. The full recipe is shown once the card is chosen. */
+export function recipeSummary(recipe:MarketRecipeView|null|undefined):string {
+  if(recipe===null)return "Sans prérequis";
+  const branches=recipe?.branches;
+  if(!Array.isArray(branches)||!branches.length)return "Données de recette indisponibles.";
+  const short=(req:Ingredient)=>req.kind==="SAME_FAMILY_WEAPONS"?`${req.count} armes de même famille`:req.kind==="EACH_ARMY_WEAPON"?"3 armes, une par armée":`${req.tier?tierLabel(req.tier):"Carte"}${req.family?` ${familyLabel(req.family)}`:""}`;
+  const text=branches.map(b=>Array.isArray(b?.requirements)&&b.requirements.length?b.requirements.map(short).join(" + "):"rien");
+  return `Demande : ${text.length>2?`${text[0]}, ou ${text.length-1} autres recettes`:text.join(" ou ")}`;
 }
 
 export function MarketRecipe({recipe}:{recipe:MarketRecipeView|null|undefined}) {

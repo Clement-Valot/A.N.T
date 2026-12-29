@@ -12,7 +12,7 @@ export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: s
   const ranking = view.ranking;
   return <section className="final-results" aria-labelledby="final-results-heading">
     <h2 id="final-results-heading" tabIndex={-1}>Classement final et débrief</h2>
-    <p role="status">Partie terminée. Les rangs et scores affichés sont les résultats du serveur.</p>
+    
     {!ranking?.length ? <p>Classement non disponible pour le moment.</p> : <>
       {ranking.length !== view.players.length && <p role="status">Classement partiel : seuls les résultats reçus sont affichés.</p>}
       <ol className="final-ranking" aria-label="Classement final">

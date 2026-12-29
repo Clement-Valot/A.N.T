@@ -8,6 +8,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { GameView, ServerMessage } from "../../../packages/protocol/src/index";
 import "./styles.css";
+import {OverviewPanel} from "./AnthillMap";
+import {ArsenalPanel,Brand,DossierPanel,GameTabs,PlayersPanel,Resources,RoundTrack,type GameTab} from "./GameChrome";
 import { initialClientState, sendCommand, isConnectionReplaced } from "./index";
 import type { ClientCommand } from "../../../packages/protocol/src/index";
 import {MarketPowersPanel} from "./MarketPowersPanel";
@@ -29,7 +31,6 @@ import {CommandRecoveryPanel} from "./CommandRecoveryPanel";
 import { MilitaryPanel } from "./MilitaryPanel";
 import { MilitaryCommandGuard, militaryErrorMessage } from "./military";
 import { AccusationPanel } from "./AccusationPanel";
-import { IntelNotebookPanel } from "./IntelNotebookPanel";
 import { AccusationCommandGuard, accusationError, isWindowCommand, isAccusationCommand, isStrategistCommand } from "./accusation";
 import { AuthoritativeViewSync, emptyPreparationChoices, shouldResetPreparationChoices } from "./view-sync";
 import { TruthPanel } from "./TruthPanel";
@@ -40,10 +41,10 @@ import {createSessionConnection} from "./session-connection";
 import {ConnectionWaitingPanel,connectionStatusLabel} from "./ConnectionWaitingPanel";
 import {PhaseHeader} from "./PhaseHeader";
 import {PhaseNavigation} from "./PhaseNavigation";
+import {specializedDestinations} from "./specialized-panels";
 import type {ClientState} from "./index";
 import {LobbyScreen} from "./LobbyScreen";
 import {RoundResultsPanel,roundResultsFirst} from "./RoundResultsPanel";
-import {actionLabel,armyLabel,missionKind,roleLabel} from "./labels";
 import {SeatMemory,lobbyApi} from "./lobby";
 
 const endpointConfig=clientEndpoint({
@@ -57,6 +58,7 @@ const seatMemory=new SeatMemory(window.sessionStorage,window.localStorage);
 const lobby=lobbyApi((path,init)=>fetch(path,init));
 
 function App() {
+  const [tab,setTab]=useState<GameTab>("action");
   const [tokenForm,setTokenForm]=useState(!lobbyEnabled);
   const [token, setToken] = useState("");
 const [playerId, setPlayerId] = useState("");
@@ -96,6 +98,8 @@ const [serverPort, setServerPort] = useState<3000 | 3001>(3001);
   const [coverMessage,setCoverMessage]=useState("");
   const [disinformationMessage,setDisinformationMessage]=useState("");
   const [generalMessage,setGeneralMessage]=useState("");
+  // Each new step brings the reader back to what has to be decided.
+  useEffect(()=>{setTab("action");window.scrollTo(0,0);setStageMessage("");if(view?.phase!=="MARKET"&&view?.phase!=="MILITARY_PROGRAMMING"){setMarketMessage("");setMarketReceipt(null);}},[view?.phase,view?.round]);
   useEffect(()=>{setCounterMessage("");},[view?.gameId,view?.round,connectedPlayerId]);
   useEffect(()=>{setWindowError("");},[view?.gameId,view?.round]);
 
@@ -386,37 +390,37 @@ setConnectedPlayerId("");
           if(recovered&&truthRecovery){
             truthGuard.current.settle(message.result.commandId,message.result.ok);setTruthPending(false);
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
-            if(received.status!=="stale")setTruthMessage(message.result.ok?"Réponse de Vérité enregistrée par le serveur.":truthError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
+            if(received.status!=="stale")setTruthMessage(message.result.ok?"Réponse de Vérité enregistrée.":truthError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
           }
           if(recovered&&windowRecovery){
             accusationGuard.current.settle(message.result.commandId,message.result.ok);
             setAccusationPending(false);
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
-            if(received.status!=="stale")setWindowError(message.result.ok?(strategistRecovery?"Décision d’intervention enregistrée par le serveur.":"Décision d’accusation enregistrée par le serveur."):accusationError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
+            if(received.status!=="stale")setWindowError(message.result.ok?(strategistRecovery?"Décision d’intervention enregistrée.":"Décision d’accusation enregistrée."):accusationError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
           }
-          if(recovered&&recoveryAction==="SABOTEUR_MILITARY"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setSabotageMessage(message.result.ok?"Tentative de sabotage acceptée par le serveur.":militarySabotageError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
-          if(recovered&&recoveryAction==="INTEL_OFFICER_REPLACE_MISSION"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setReplacementMessage(message.result.ok?"Remplacement accepté par le serveur.":missionReplacementError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
-          if(recovered&&recoveryAction==="SPY_COUNTER_INTEL"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setCounterMessage(message.result.ok?"Protection enregistrée par le serveur.":spyCounterIntelError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
+          if(recovered&&recoveryAction==="SABOTEUR_MILITARY"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setSabotageMessage(message.result.ok?"Tentative de sabotage acceptée.":militarySabotageError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
+          if(recovered&&recoveryAction==="INTEL_OFFICER_REPLACE_MISSION"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setReplacementMessage(message.result.ok?"Remplacement accepté.":missionReplacementError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
+          if(recovered&&recoveryAction==="SPY_COUNTER_INTEL"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setCounterMessage(message.result.ok?"Protection enregistrée.":spyCounterIntelError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
           if(recovered&&recoveryAction==="SPY_CLANDESTINE_INTEL"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setClandestineMessage(message.result.ok?"Renseignement clandestin programmé par le serveur.":spyClandestineError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
-          if(recovered&&recoveryAction==="DIPLOMAT_PROTECT"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setDiplomatMessage(message.result.ok?"Protection acceptée par le serveur.":diplomatError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
+          if(recovered&&recoveryAction==="DIPLOMAT_PROTECT"){setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());if(received.status!=="stale")setDiplomatMessage(message.result.ok?"Protection acceptée.":diplomatError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));}
           if(recovered&&(recoveryAction==="SELECT_MISSIONS"||recoveryAction==="PASS_PREPARATION"))setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
-          if(recovered&&(recoveryAction==="SELECT_MISSIONS"||recoveryAction==="PASS_PREPARATION")&&received.status!=="stale")setStageMessage(message.result.ok?"Décision acceptée par le serveur.":stageError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
-          if(recovered&&recoveryAction==="REPAIR_SABOTAGE"&&received.status!=="stale")setRepairMessage(message.result.ok?"Réparation acceptée par le serveur.":repairError(message.result.message));
-          if(recovered&&recoveryAction==="DOUBLE_AGENT_COVER"&&received.status!=="stale")setCoverMessage(message.result.ok?"Couverture acceptée par le serveur.":coverError(message.result.message));
-          if(recovered&&recoveryAction==="DOUBLE_AGENT_DISINFORMATION"&&received.status!=="stale")setDisinformationMessage(message.result.ok?"Désinformation acceptée par le serveur.":disinformationError(message.result.message));
+          if(recovered&&(recoveryAction==="SELECT_MISSIONS"||recoveryAction==="PASS_PREPARATION")&&received.status!=="stale")setStageMessage(message.result.ok?"Décision acceptée.":stageError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
+          if(recovered&&recoveryAction==="REPAIR_SABOTAGE"&&received.status!=="stale")setRepairMessage(message.result.ok?"Réparation acceptée.":repairError(message.result.message));
+          if(recovered&&recoveryAction==="DOUBLE_AGENT_COVER"&&received.status!=="stale")setCoverMessage(message.result.ok?"Couverture acceptée.":coverError(message.result.message));
+          if(recovered&&recoveryAction==="DOUBLE_AGENT_DISINFORMATION"&&received.status!=="stale")setDisinformationMessage(message.result.ok?"Désinformation acceptée.":disinformationError(message.result.message));
           if(recovered&&recoveryAction==="GENERAL_ORDER"&&received.status!=="stale")setGeneralMessage(message.result.ok?"Ordre accepté et publié par le serveur.":generalOrderError(message.result.message));
           if(recovered&&(recoveryAction==="PROGRAM_MILITARY"||recoveryAction==="SOLDIER_BOOSTED_ATTACK")){
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
             setMilitaryPending(false);
-            if(received.status!=="stale")setMilitaryError(message.result.ok?"Programmation acceptée par le serveur.":militaryErrorMessage(message.result.message));
+            if(received.status!=="stale")setMilitaryError(message.result.ok?"Programmation acceptée.":militaryErrorMessage(message.result.message));
           }
-          if(recovered&&recoveryAction&&isMarketPower({type:recoveryAction} as ClientCommand)&&received.status!=="stale")setPowerMessage(message.result.ok?"Programmation acceptée par le serveur.":powerError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
+          if(recovered&&recoveryAction&&isMarketPower({type:recoveryAction} as ClientCommand)&&received.status!=="stale")setPowerMessage(message.result.ok?"Programmation acceptée.":powerError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
           const marketResult=recovered?marketGuard.current.settle(message.result.commandId,message.result.ok):null;
           if (marketResult) {
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
             if(marketResult.active||!marketGuard.current.isPending()){
               setMarketReceipt(marketResult.receipt);
-              setMarketMessage(message.result.ok?(marketResult.purchase?"Achat accepté par le serveur.":"Tour passé."):marketCommandError(message.result.message));
+              setMarketMessage(message.result.ok?(marketResult.purchase?"Achat réussi.":"Tour passé."):marketCommandError(message.result.message));
             }
           }
           if (!message.result.ok && received.status!=="stale") {
@@ -471,16 +475,17 @@ setConnectedPlayerId("");
     };
   }
 
+  const settled=status==="CONNECTED"&&!marketGuard.current.isPending()&&!commandRecovery.current.hasPending();
   return (
-    <main className="shell">
+    <main className={`shell${view?" shell-game":" shell-home"}`}>
       <header className="topbar">
-        <div>
-          <div className="brand">A.N.T.</div>
-          <div className="phase">Centre de commandement · M4.1</div>
-        </div>
-        <div>
-          {(view||tokenForm||status!=="DISCONNECTED")&&<span role="status">{connectionStatusLabel(status)}</span>}
-          {view&&(status!=="CONNECTED"||marketGuard.current.isPending()||commandRecovery.current.hasPending())&&<button type="button" disabled={status==="CONNECTING"} onClick={connect}>
+        <Brand/>
+        {view&&<RoundTrack view={view}/>}
+        {view&&<Resources view={view}/>}
+        <div className="topbar-side">
+          {view&&<button type="button" className="secondary map-toggle" aria-pressed={tab==="carte"} onClick={()=>setTab(tab==="carte"?"action":"carte")}>{tab==="carte"?"Fermer la carte":"Voir la carte"}</button>}
+          {(view||tokenForm||status!=="DISCONNECTED")&&<span role="status" className={settled?"connection connection-ok":"connection"}>{connectionStatusLabel(status)}</span>}
+          {view&&!settled&&<button type="button" disabled={status==="CONNECTING"} onClick={connect}>
             {status==="CONNECTING"?"Reconnexion…":"Resynchroniser la connexion"}
           </button>}
           {lobbyEnabled&&view&&<button type="button" className="secondary topbar-home" onClick={leaveGame}>Accueil</button>}
@@ -576,22 +581,12 @@ setConnectedPlayerId("");
           {error && <p style={{ color: "#f1a24a" }}>{error}</p>}
         </section>
       ) : (
-        <section className={`grid${view.phase === "GAME_ENDED" ? " final-grid" : ""}`}>
-          <aside className="panel">
-            <div className="phase">Identité secrète</div>
-            <h2 className="army-air">
-              {view.own ? armyLabel(view.own.armyId) : "Inconnue"}
-            </h2>
-            <p>Rôle : <strong>{view.own ? roleLabel(view.own.roleId) : "Inconnu"}</strong></p>
-            <p>
-              PM privés : <strong>{view.own?.score.totalPM ?? 0}</strong>
-            </p>
-          </aside>
-
+        <>
+        <section className={`grid${view.phase === "GAME_ENDED" ? " final-grid" : ""}`} data-tab={tab}>
+          <DossierPanel view={view}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
-            <PhaseNavigation view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
-            <p>Version de partie : {view.gameVersion}</p>
+            {view.phase==="PREPARATION"&&specializedDestinations(view).length>0&&<PhaseNavigation view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>}
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
             <CommandRecoveryPanel pending={commandRecovery.current.hasPending()} uncertain={commandRecovery.current.isUncertain()} action={commandRecovery.current.action()}
               canRecover={status==="CONNECTED"&&commandRecovery.current.canRecover(view,connectedPlayerId)} onRecover={recoverMarketCommand}/>
@@ -618,11 +613,11 @@ setConnectedPlayerId("");
             <MissionReplacementPanel key={JSON.stringify(["replacement",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={replacementMessage} onSubmit={submitCommand}/>
             <SpyClandestinePanel key={JSON.stringify(["clandestine",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={clandestineMessage} onSubmit={submitCommand}/>
             <DiplomatPanel key={JSON.stringify(["diplomat",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={diplomatMessage} onSubmit={submitCommand}/>
-            <RepairPanel key={JSON.stringify(["repair",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={repairMessage} onSubmit={submitCommand}/>
+            {view.ownStacks?.some(s=>s.sabotaged)&&<RepairPanel key={JSON.stringify(["repair",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={repairMessage} onSubmit={submitCommand}/>}
             <CoverPanel key={JSON.stringify(["cover",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={coverMessage} onSubmit={submitCommand}/>
             <DisinformationPanel key={JSON.stringify(["disinformation",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={disinformationMessage} onSubmit={submitCommand}/>
-            <GeneralOrderPanel key={JSON.stringify(["general",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={generalMessage} onSubmit={submitCommand}/>
-            <MarketPowersPanel key={JSON.stringify(["powers",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={powerMessage} onSubmit={submitCommand}/>
+            {(view.generalOrder||view.own?.roleId==="GENERAL"&&view.phase==="PREPARATION")&&<GeneralOrderPanel key={JSON.stringify(["general",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={generalMessage} onSubmit={submitCommand}/>}
+            {(view.phase==="PREPARATION"||view.phase==="MARKET"&&!!view.own?.marketPowers?.programming.length)&&<MarketPowersPanel key={JSON.stringify(["powers",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={powerMessage} onSubmit={submitCommand}/>}
             <MarketPanel
               key={`market:${view.gameId}:${connectedPlayerId}`}
               view={view}
@@ -638,70 +633,18 @@ setConnectedPlayerId("");
               }}
               onPass={() => submitCommand({ type: "PASS_MARKET", payload: {} })}
             />
-{view.phase === "PREPARATION" && (
-<section className="preparation-panel">
-    <h2>Phase de préparation</h2>
-
-
-
-    <p>
-      Statut :{" "}
-      <strong>
-        {view.own?.preparation.ready
-          ? "Préparation terminée"
-          : "En attente de préparation"}
-      </strong>
-    </p>
-
-    <h3>Actions disponibles</h3>
-
-    {view.own?.preparation.availableActions.length ? (
-      <div className="preparation-actions">
-        {view.own.preparation.availableActions.map((action) => (
-          <div className="player" key={action}>
-            {actionLabel(action)}
-          </div>
-        ))}
-      </div>
-    ) : (
-      <p className="muted">
-        Aucune action disponible actuellement.
-      </p>
-    )}
-<StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>
-  <SpyCounterIntelPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={counterMessage} onSubmit={submitCommand}/>
-
-</section>
-)}
-          {view.phase==="MISSION_DRAFT"?<StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>:<><h2>Mes missions</h2>{view.own?.missionDraft.selected.map(m=><div className="mission-item" key={m.id}><p>{m.name} · {m.completed?"Accomplie":"En cours"}</p>{m.description&&<p>{m.description}</p>}<p className="muted">{missionKind(m)}</p></div>)}</>}
+            <SpyCounterIntelPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={counterMessage} onSubmit={submitCommand}/>
+            <StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>
             {!roundResultsFirst(view)&&<RoundResultsPanel view={view}/>}
-            <IntelNotebookPanel view={view} />
             {error && <p style={{ color: "#f1a24a" }}>{error}</p>}
           </section>
 
-          <aside className="panel">
-            <div className="phase">Joueurs</div>
-            <h2>
-              {view.players.filter((player) => player.isConnected).length}
-              {" / "}
-              {view.players.length} connectés
-            </h2>
-
-            <div className="players">
-              {view.players.map((player) => (
-                <div className="player" key={player.id}>
-                  <span
-                    className="dot"
-                    style={{
-                      color: player.isConnected ? "#80c98b" : "#777"
-                    }}
-                  />
-                  {player.displayName}
-                </div>
-              ))}
-            </div>
-          </aside>
+          {tab==="carte"&&<section className="panel map-panel"><OverviewPanel view={view} playerId={connectedPlayerId}/></section>}
+          <ArsenalPanel view={view}/>
+          <PlayersPanel view={view} playerId={connectedPlayerId}/>
         </section>
+        <GameTabs tab={tab} onTab={setTab} stacks={view.ownStacks?.length??0}/>
+        </>
       )}
     </main>
   );
@@ -718,17 +661,3 @@ createRoot(root).render(
     <App />
   </React.StrictMode>
 );
-
-
-
-
-
-
-
-
-
-
-
-
-
-

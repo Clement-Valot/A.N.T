@@ -152,7 +152,7 @@ describe("M4.7 A Truth presentation and confidentiality", () => {
     const html = renderToStaticMarkup(<TruthConfirmation view={view} command={command} disabled={false} pending={false} onConfirm={() => {}} onEdit={() => {}} />);
     expect((html.match(/<li>/g) ?? [])).toHaveLength(8);
     expect(html).toContain("Fiction 2 : Terre / Espion"); expect(html).toContain("Fiction 9 : Terre / Espion");
-    expect(html).toContain("définitivement verrouillées");
+    expect(html).toContain("définitives");
     expect(html).toContain("Confirmer et verrouiller mes réponses"); expect(html).toContain("Modifier mes choix");
     const pending = renderToStaticMarkup(<TruthConfirmation view={view} command={command} disabled pending onConfirm={() => {}} onEdit={() => {}} />);
     expect((pending.match(/disabled=""/g) ?? [])).toHaveLength(2);
@@ -169,7 +169,7 @@ describe("M4.7 A Truth presentation and confidentiality", () => {
     expect(render({ ...fixture(), phase: "PREPARATION" })).toBe("");
   });
   it("disables pending controls and replaces the form completely when authoritative lock is restored", () => {
-    expect(render(fixture(), true)).toContain('<fieldset disabled="">');
+    expect(render(fixture(), true)).toContain('<fieldset class="plain" disabled="">');
     const html = render({ ...fixture(), truth: { submitted: true } });
     expect(html).toContain("Réponse verrouillée"); expect(html).not.toContain("<select"); expect(html).not.toContain("<button");
     expect(html).not.toContain("récapitulatif");

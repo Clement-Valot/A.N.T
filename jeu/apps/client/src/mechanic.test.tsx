@@ -38,13 +38,13 @@ describe("Step 131 — private mechanic projection and React choices",()=>{
     expect(v.own!.mechanic!.bypassCharges).toBe(count===0?0:null);
     expect(purchaseMarketCommand(v,"self",d)).toBeNull();
     const html=renderToStaticMarkup(<MechanicStatus view={v}/>);
-    expect(html).toContain(count===0?"Aucune charge":"Inconnu");
+    expect(html).toContain(count===0?"Prérequis à ignorer : <strong>0</strong>":"Inconnu");
   });
   it("supports old projections with the power absent while preserving normal purchases",()=>{
     const v=projectGameView(fixture(),"self");delete v.own!.mechanic;
     expect(purchaseMarketCommand(v,"self",draft(v))).toBeNull();
     expect(purchaseMarketCommand(v,"self",draft(v,false))!.payload).not.toHaveProperty("mechanicBypassRequirementIndex");
-    expect(renderToStaticMarkup(<MechanicStatus view={v}/>)).toContain("Projection du pouvoir indisponible");
+    expect(renderToStaticMarkup(<MechanicStatus view={v}/>)).toContain("Pouvoir du Mécanicien indisponible");
   });
   it("sends the exact zero-based requirement index, not a branch, cost or invented effect",()=>{
     const v=projectGameView(fixture(),"self"),command=purchaseMarketCommand(v,"self",draft(v));

@@ -20,7 +20,7 @@ export function DisinformationPanel({view,playerId,connected,pending,message,onS
   <p>Charges restantes : {power.chargesRemaining} / 1. Une utilisation par partie.</p>
   <p>Choisissez un autre joueur et le type de renseignement. Le serveur génère une fausse identité qui reste secrète, y compris pour vous.</p>
   <p>La charge est consommée à la programmation. Le premier renseignement correspondant non bloqué utilise cette désinformation si aucune couverture prioritaire ne s’applique.</p>
-  {message&&<p role="status">{message}</p>}{pending&&<p role="status">Réponse authoritative attendue. Aucun nouvel envoi autorisé.</p>}
+  {message&&<p role="status">{message}</p>}{pending&&<p role="status">Envoi en cours…</p>}
   {program&&<div className="military-confirmation"><p>Désinformation programmée : {name(program.targetPlayerId)} · {program.intelType==="ARMY"?"Armée":"Rôle"}.</p><p>Fausse identité : secrète. Aucun résultat de renseignement adverse n’est communiqué ici.</p></div>}
   {power.used&&!program&&<p>Désinformation déjà utilisée. Les paramètres de la manche précédente ne sont plus disponibles.</p>}
   {view.phase==="PREPARATION"&&!power.used&&power.chargesRemaining>0&&own.preparation.availableActions.includes("DOUBLE_AGENT_DISINFORMATION")&&!own.preparation.ready&&<>

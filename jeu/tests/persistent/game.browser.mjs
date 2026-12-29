@@ -49,6 +49,7 @@ try{
   await page.goto(url);
   const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
   const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
+  const choose=text=>page.locator(".panel.main label").filter({hasText:text}).first().click();
   // Two players confirming at the very same moment: the server takes one, the other asks again.
   const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   await title.getByText("Choix des missions").waitFor();
@@ -83,17 +84,18 @@ try{
       }else if(step==="Marché"){
         if(!await button("Passer mon tour").isEnabled().catch(()=>false)){await page.waitForTimeout(30);continue;}
         await button("Passer mon tour").click();
-      }else if(step==="Programmation militaire"){
-        await page.locator("#military-action").selectOption(first?"ATTACK":"EXERCISE");
-        if(first)await page.locator("#military-target").selectOption({label:"Chloé"});
+      }else if(step==="Opérations militaires"){
+        await choose(first?"Attaque":"Exercice");
+        if(first){await choose("Chloé");await shot("action");}
         await press("Vérifier mon action","Confirmer et verrouiller");
-      }else if(step==="Accusations et intervention"){
+      }else if(step==="Accusations"){
         if(first){
-          await page.locator("#accusation-target").selectOption({label:"David"});await page.locator("#accusation-army").selectOption({label:"Terre"});
+          await choose("David");await choose("Terre");await shot("accusation");
           await press("Vérifier mon accusation","Confirmer et verrouiller");
         }else await press("Passer mon accusation","Confirmer et verrouiller");
         if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
       }else if(step==="Instant de Vérité"){
+        await shot("verite");
         assert.match(await results.innerText(),/manche 9/);
         for(const s of await page.locator('.truth-panel select[id^="truth-army"]').all())await s.selectOption({label:"Naval"});
         for(const s of await page.locator('.truth-panel select[id^="truth-role"]').all())await s.selectOption({label:"Soldat"});

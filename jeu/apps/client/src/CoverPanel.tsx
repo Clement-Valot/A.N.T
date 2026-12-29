@@ -21,7 +21,7 @@ export function CoverPanel({view,connected,pending,message,onSubmit}:{view:GameV
     <p>Le premier renseignement correspondant non bloqué utilise la couverture. Une charge est consommée à la programmation, même sans renseignement reçu.</p>
     {generated&&<p>La fausse identité est générée par le serveur et reste secrète, y compris pour vous.</p>}
     {message&&<p role="status">{message}</p>}
-    {pending&&<p role="status">Réponse authoritative attendue. Aucun nouvel envoi autorisé.</p>}
+    {pending&&<p role="status">Envoi en cours…</p>}
     {cover.type&&<div className="military-confirmation"><p>Couverture programmée : {cover.type==="ARMY"?"Armée":"Rôle"}.</p>
       {generated?<p>Fausse identité : secrète.</p>:<p>Fausse identité : {cover.value??"Indisponible"}.</p>}
       <p>{cover.consumed?"Couverture utilisée":"En attente d’un renseignement"}</p></div>}

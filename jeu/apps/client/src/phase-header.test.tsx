@@ -38,19 +38,19 @@ describe("144D authoritative phase header",()=>{
   expect(phaseSummary(locked,false,false).label).toBe("Vue non actualisée");
  });
  it("explains server transitions and identifies actual round and game end",()=>{
-  const v=fixture("COMBAT_RESOLUTION");expect(phaseSummary(v,true,false).label).toBe("En attente du serveur");
+  const v=fixture("COMBAT_RESOLUTION");expect(phaseSummary(v,true,false).label).toBe("Résolution en cours");
   v.phase="ROUND_CLOSING";expect(phaseSummary(v,true,false).kind).toBe("waiting");
   v.phase="ROUND_END";expect(phaseSummary(v,true,false).label).toBe("Manche terminée");
   v.phase="FINAL_SCORING";expect(phaseSummary(v,true,false).kind).toBe("waiting");
   v.phase="GAME_ENDED";expect(phaseSummary(v,true,false).label).toBe("Partie terminée");
  });
  it("does not equate an accusation with completion of an independent intervention",()=>{
-  const v=fixture("ACCUSATION_WINDOW");v.own!.accusation={submitted:true};
+  const v=fixture("ACCUSATION_WINDOW");v.own!.roleId="STRATEGIST";v.own!.accusation={submitted:true};
   expect(phaseSummary(v,true,false).kind).toBe("decision");
-  expect(phaseSummary(v,true,false).detail).toContain("Stratège");
+  expect(phaseSummary(v,true,false).detail).toContain("annuler une attaque");
  });
- it("adds no clock and invents no market availability",()=>{
-  const v=fixture("MARKET");expect(phaseSummary(v,true,false).detail).toContain("panneau Marché");
+ it("shows no clock without a server date and invents no market availability",()=>{
+  const v=fixture("MARKET");expect(phaseSummary(v,true,false).detail).toContain("Une carte par manche");
   expect(html(v)).not.toContain("votre tour");expect(html(v)).not.toContain("Temps restant");
  });
  it("renders only the phase summary, without identities, offers or private fields",()=>{
@@ -58,6 +58,6 @@ describe("144D authoritative phase header",()=>{
   v.own!.missionDraft.offered=[{id:"secret-mission",name:"hidden-mission",difficulty:"HARD",scope:"PERSONAL",pmReward:9,completed:false}];
   const result=html(v);
   for(const value of ["private-game","secret-target","hidden-name","secret-mission","hidden-mission","SPY","AIR"])expect(result).not.toContain(value);
-  expect(result).toContain('role="status"');expect(result).toContain("Décision à préparer");
+  expect(result).toContain('role="status"');expect(result).toContain("À vous");
  });
 });

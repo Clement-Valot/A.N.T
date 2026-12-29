@@ -124,7 +124,8 @@ describe("M4.5 military presentation", () => {
     const v = view();
     v.own!.military = { locked: true, action: { type: "INTEL_ARMY", targetPlayerId: "player-5", energyCost: 3, status: "PROGRAMMED" } };
     const html = render(v);
-    for (const text of ["Action verrouillée", "INTEL_ARMY", "player-5", "3 énergie(s)", "PROGRAMMED"]) expect(html).toContain(text);
+    for (const text of ["Action verrouillée", "Espionner : Armée", "player-5", "3 énergies"]) expect(html).toContain(text);
+    for (const code of ["INTEL_ARMY", "PROGRAMMED"]) expect(html).not.toContain(code);
     expect(html).not.toContain("<select");
   });
   it.each(["INSUFFICIENT_ENERGY", "ACTION_ALREADY_LOCKED", "INVALID_TARGET", "VERSION_CONFLICT"])("presents a readable refusal for %s", reason => {

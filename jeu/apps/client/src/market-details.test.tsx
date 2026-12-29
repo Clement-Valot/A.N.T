@@ -3,6 +3,9 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {describe,it,expect} from "vitest";
 import type {GameView,MarketRecipeView,ServerMessage} from "../../../packages/protocol/src/index";
 import {MarketPanel} from "./MarketPanel";
+import {Resources} from "./GameChrome";
+import {MarketPreparation} from "./MarketPreparation";
+import {chooseMarketCard,emptyMarketDraft,visibleMarketCards} from "./market-draft";
 import {AuthoritativeViewSync} from "./view-sync";
 
 const recipe=(branches:MarketRecipeView["branches"]):MarketRecipeView=>({branches,distinctActiveCards:true,universalMatches:["AIR","NAVAL","LAND"]});
@@ -12,7 +15,12 @@ function fixture():GameView{return {
   own:{armyId:"AIR",roleId:"SOLDIER",score:{cardsPM:0,missionsPM:0,rolePM:0,truthPM:0,totalPM:0},missionDraft:{offered:[],selected:[],locked:true,replacementUsed:false},preparation:{ready:true,availableActions:[]},military:{locked:false,action:null},resources:{coins:4,energy:2}},
   market:{activePlayerId:"a",rows:[{tier:"WEAPON",locked:false,slots:[{instanceId:"fiction#1",definitionId:"fiction",name:"Nom reçu",tier:"WEAPON",families:["AIR"],cost:1,pm:2}]}]}
 };}
-const render=(g:GameView)=>renderToStaticMarkup(<MarketPanel view={g} playerId="a" pending={false} canPass onPass={()=>{}}/>);
+// Balances sit in the top bar; the whole recipe is shown once a card is chosen.
+const render=(g:GameView)=>{
+  const first=visibleMarketCards(g)[0],draft=emptyMarketDraft(g,"a"),chosen=first?chooseMarketCard(draft,g,"a",first.selection):draft;
+  return renderToStaticMarkup(<><Resources view={g}/><MarketPanel view={g} playerId="a" pending={false} canPass onPass={()=>{}}/>
+    <MarketPreparation view={g} draft={chosen} disabled={false} onToggleStack={()=>{}} onCancel={()=>{}}/></>);
+};
 function withRecipe(r:MarketRecipeView|null|undefined,name="Nom reçu"){
   const g=fixture(),card=g.market!.rows[0]!.slots[0]!;card.name=name;
   if(r!==undefined)card.recipe=r;return g;
@@ -20,21 +28,21 @@ function withRecipe(r:MarketRecipeView|null|undefined,name="Nom reçu"){
 
 describe("Step 122 — personal balances and structured recipe presentation",()=>{
   it("renders the authoritative personal coin and energy balances",()=>{
-    const html=render(fixture());expect(html).toContain("<dt>Pièces disponibles</dt><dd>4</dd>");expect(html).toContain("<dt>Énergie disponible</dt><dd>2</dd>");
-    expect(html).not.toContain("Solde indisponible");
+    const html=render(fixture());expect(html).toContain("<strong>4</strong><span class=\"gauge-label\">Pièces");expect(html).toContain("<strong>2</strong><span class=\"gauge-label\">Énergie");
+    expect(html).not.toContain("<strong>?</strong>");
   });
   it("preserves zero balances as known numbers",()=>{
     const g=fixture();g.own!.resources={coins:0,energy:0};const html=render(g);
-    expect(html.match(/<dd>0<\/dd>/g)).toHaveLength(2);expect(html).not.toContain("Solde indisponible");
+    expect(html.match(/<strong>0<\/strong>/g)).toHaveLength(3);expect(html).not.toContain("<strong>?</strong>");
   });
   it.each(["coins","energy"] as const)("keeps only an unknown %s balance unavailable",field=>{
     const g=fixture();g.own!.resources![field]=null;const html=render(g);
-    expect(html.match(/Solde indisponible/g)).toHaveLength(1);
-    expect(html).toContain(field==="coins"?"<dd>2</dd>":"<dd>4</dd>");
+    expect(html.match(/<strong>\?<\/strong>/g)).toHaveLength(1);
+    expect(html).toContain(field==="coins"?"<strong>2</strong>":"<strong>4</strong>");
   });
   it.each(["own-absent","own-null","resources-absent"])("supports %s without inventing zeros",state=>{
     const g=fixture();if(state==="own-absent")Reflect.deleteProperty(g,"own");else if(state==="own-null")g.own=null;else delete g.own!.resources;
-    const html=render(g);expect(html.match(/Solde indisponible/g)).toHaveLength(2);expect(html).not.toContain("<dd>0</dd>");
+    const html=render(g);expect(html.match(/<strong>\?<\/strong>/g)).toHaveLength(state==="resources-absent"?2:3);expect(html).not.toContain("<strong>0</strong><span class=\"gauge-label\">Pièces");
   });
   it("ignores opponent resources, reserves, seeds and private recipe annotations",()=>{
     const g=withRecipe(recipe([{requirements:[{kind:"ACTIVE_CARD",tier:"COMPONENT",family:"AIR"}]}]));
@@ -89,7 +97,7 @@ describe("Step 122 — personal balances and structured recipe presentation",()=
   it("handles partial resource/recipe payloads with explicit unavailable text",()=>{
     const g=fixture();Object.assign(g.own!.resources!,{energy:undefined});
     Object.assign(g.market!.rows[0]!.slots[0]!,{recipe:{branches:[{}]}});
-    const html=render(g);expect(html).toContain("<dd>4</dd>");expect(html).toContain("Solde indisponible");expect(html).toContain("Ingrédients indisponibles.");
+    const html=render(g);expect(html).toContain("<strong>4</strong>");expect(html).toContain("<strong>?</strong>");expect(html).toContain("Ingrédients indisponibles.");
   });
   it("renders a new authoritative view after resync and ignores an older network view",()=>{
     const sync=new AuthoritativeViewSync(),epoch=sync.begin("a","isolated");
@@ -97,7 +105,7 @@ describe("Step 122 — personal balances and structured recipe presentation",()=
     const old=fixture();expect(render(sync.receive(epoch,message(old)).view!)).toContain("Données de recette indisponibles.");
     const next=withRecipe(null);next.gameVersion=2;next.own!.resources={coins:0,energy:5};
     const received=sync.receive(epoch,message(next));const html=render(received.view!);
-    expect(html).toContain("<dd>0</dd>");expect(html).toContain("<dd>5</dd>");expect(html).toContain("Aucun prérequis.");
+    expect(html).toContain("<strong>0</strong>");expect(html).toContain("<strong>5</strong>");expect(html).toContain("Aucun prérequis.");
     expect(sync.receive(epoch,message(old)).status).toBe("stale");
     expect(render(next)).toBe(html); // no component-local balance/recipe cache
   });

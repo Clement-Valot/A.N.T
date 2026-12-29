@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameView } from "../../../packages/protocol/src/index";
 import { MarketPanel } from "./MarketPanel";
+import { Resources } from "./GameChrome";
 import { MarketPassGuard } from "./market";
 import { initialClientState, sendCommand } from "./index";
 import { addPlayer, createGame } from "../../../packages/game-core/src/index";
@@ -69,7 +70,7 @@ describe("M4.4 market presentation", () => {
 
   it("renders projected cards, personalized prices, empty slots and locked rows", () => {
     const html = render();
-    for (const text of ["Carte exemple", "Composants", "AIR · UNIVERSAL", "3 pièces", "2 PM", "Emplacement 2 — vide", "Verrouillée", "Joueur un", "C’est votre tour."]) expect(html).toContain(text);
+    for (const text of ["Carte exemple", "Composants", "Air", "Universel", "<b>3</b><span class=\"sr-only\"> pièces</span>", "2 PM", "Emplacement 2 — vide", "Verrouillée", "C’est votre tour."]) expect(html).toContain(text);
     expect(html).not.toContain("disabled");
     expect(html).not.toContain("Acheter");
     expect(html).not.toContain("SOLDIER");
@@ -78,8 +79,9 @@ describe("M4.4 market presentation", () => {
   it("hides outside MARKET and disables passing while waiting, disconnected or pending", () => {
     expect(render({ ...view, phase: "PREPARATION" })).toBe("");
     expect(render(view, "p2")).toContain("disabled");
+    expect(render(view, "p2")).toContain("<strong>Joueur un</strong> est au marché.");
     expect(render(view, "p1", false)).toContain("disabled");
-    expect(render(view, "p1", true, true)).toContain("Passage en cours…");
+    expect(render(view, "p1", true, true)).toContain("Envoi en cours…");
     expect(render(view, "p1", true, true)).toContain("disabled");
   });
 
@@ -125,7 +127,7 @@ describe("Step 120 — read-only authoritative Market, without recipe/resource c
   });
   it("shows the projected name, category, personalized cost, PM, families and read-only availability",()=>{
     const html=render(withCard("Nom reçu exact ",["AIR","NAVAL"]));
-    for(const text of ["Nom reçu exact ","Catégorie : Armes","2 pièces","4 PM","AIR · NAVAL","Visible · lecture seule"])expect(html).toContain(text);
+    for(const text of ["Nom reçu exact ","Armes","<b>2</b>","4 PM",">Air<",">Naval<"])expect(html).toContain(text);
     expect(html).not.toContain(">Acheter<");expect(html).not.toContain(">Construire<");
   });
   it.each([
@@ -139,17 +141,16 @@ describe("Step 120 — read-only authoritative Market, without recipe/resource c
     const html=render(withCard(name as string,families as string[]));
     expect(html).toContain(name as string);expect(html).toContain("Données de recette indisponibles.");
     expect(html).not.toContain("3 armes");expect(html).not.toContain("OU");
-    if((families as string[]).includes("UNIVERSAL"))expect(html).toContain("Ce n’est pas une quatrième armée.");
+    if((families as string[]).includes("UNIVERSAL"))expect(html).toContain(">Universel<");
   });
   it("displays unavailable personal balances instead of a fabricated zero, even with an own projection",()=>{
-    const html=render();expect(html).toContain("Mes ressources");expect(html).toContain("Pièces");expect(html).toContain("Énergie");
-    expect(html.match(/Solde indisponible/g)).toHaveLength(2);
-    expect(html).toContain("Les soldes personnels ne sont pas disponibles dans la vue reçue.");
-    expect(html).not.toContain("0 pièces");expect(html).not.toContain("0 énergie");
+    const html=renderToStaticMarkup(<Resources view={view}/>);
+    for(const text of ["Mes ressources","Pièces","Énergie"])expect(html).toContain(text);
+    expect(html.match(/<strong>\?<\/strong>/g)).toHaveLength(2);
   });
   it("handles an absent private view without showing identities or inferring resources",()=>{
     const html=render({...view,own:null});
-    expect(html).toContain("Les données privées du joueur ne sont pas disponibles.");
+    expect(html).not.toContain("Il manque");
     expect(html).not.toContain("SOLDIER");expect(html).toContain("disabled");
   });
   it("does not read hidden reserves, unknown private fields or full card definitions",()=>{
@@ -177,9 +178,9 @@ describe("Step 120 — read-only authoritative Market, without recipe/resource c
     expect(html).toContain("Chargement du Marché…");expect(html).toContain("disabled");
   });
   it("marks a retained offline view as potentially outdated without recomputing any value",()=>{
-    const html=render(view,"offline");expect(html).toContain("Désynchronisation temporaire");
-    expect(html).toContain("dernière vue reçue");expect(html).toContain("3 pièces");expect(html).toContain("disabled");
-    expect(render(view)).not.toContain("Désynchronisation temporaire");
+    const html=render(view,"offline");expect(html).toContain("Connexion coupée");
+    expect(html).toContain("dernière vue reçue");expect(html).toContain("<b>3</b>");expect(html).toContain("disabled");
+    expect(render(view)).not.toContain("Connexion coupée");
   });
   it("does not substitute zero for unavailable prices or PM",()=>{
     const current=withCard("Missing numeric data");current.market.rows[0]!.slots[0]!.cost=NaN;current.market.rows[0]!.slots[0]!.pm=NaN;

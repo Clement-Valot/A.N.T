@@ -17,7 +17,7 @@ export function GeneralOrderPanel({view,connected,pending,message,onSubmit}:{vie
   {active?<div className="military-confirmation"><p>Ordre actif · manche {active.round} : <strong>{generalOrderLabels[active.order]}</strong>.</p><p>Si un autre joueur de la véritable armée du Général exécute cette action, le Général gagne au plus un Commandement pour la manche.</p>{active.order==="INTEL"&&<p>Renseignement : FORCE, RÔLE ou ARMÉE par l’action militaire ; le réseau clandestin ne satisfait pas cet ordre.</p>}</div>:<p>Aucun ordre public actif.</p>}
   {own?.commandPoints!==undefined&&<p className="own-command-points">Vos Commandements : {own.commandPoints??"Indisponibles"}. Compteur privé.</p>}
   {own?.roleId==="GENERAL"&&power&&<>
-   {message&&<p role="status">{message}</p>}{pending&&<p role="status">Réponse authoritative attendue. Aucun nouvel envoi autorisé.</p>}
+   {message&&<p role="status">{message}</p>}{pending&&<p role="status">Envoi en cours…</p>}
    {view.phase==="PREPARATION"&&<><p>Un ordre par manche, sans coût de pièce ou d’énergie ni réserve de charges.</p>
     {power.order?<p>Votre ordre est verrouillé : {generalOrderLabels[power.order]}.</p>:own.preparation.ready?<p>Préparation terminée : programmation verrouillée.</p>:<>
      <fieldset disabled={disabled||confirming}><legend>Programmer un ordre</legend><label htmlFor="general-order">Consigne</label><select id="general-order" value={order} onChange={e=>setOrder(e.target.value as GeneralOrder)}>{(Object.keys(generalOrderLabels) as GeneralOrder[]).map(value=><option key={value} value={value}>{generalOrderLabels[value]}</option>)}</select></fieldset>

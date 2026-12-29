@@ -1,12 +1,14 @@
 import React, {useState} from "react";
-import type { CardTier, GameView } from "../../../packages/protocol/src/index";
+import type { CardTier, GameView, MarketCardView } from "../../../packages/protocol/src/index";
 import { isOwnMarketTurn } from "./market";
-import { MarketRecipe } from "./MarketRecipe";
+import { recipeSummary } from "./MarketRecipe";
 import {MarketPreparation} from "./MarketPreparation";
-import {chooseMarketCard,emptyMarketDraft,reconcileMarketDraft,toggleMarketStack} from "./market-draft";
+import {chooseMarketCard,emptyMarketDraft,reconcileMarketDraft,selectedMarketCard,toggleMarketStack} from "./market-draft";
 import type {MarketDraft} from "./market-draft";
 import {purchaseMarketCommand} from "./market-command";
 import {MechanicStatus} from "./MechanicMarket";
+import {CardArt,Icon} from "./art";
+import {familyLabel} from "./labels";
 
 const tierNames: Record<CardTier, string> = {
   COMPONENT: "Composants",
@@ -14,6 +16,24 @@ const tierNames: Record<CardTier, string> = {
   HEAVY_WEAPON: "Armes lourdes",
   FORBIDDEN_ARSENAL: "Arsenal interdit"
 };
+const opening:Partial<Record<CardTier,number>>={HEAVY_WEAPON:3,FORBIDDEN_ARSENAL:5};
+const pieces=(n:number)=>`${n} pièce${n>1?"s":""}`;
+
+/** One tap on the whole card prepares it. The price check is only a hint; the server decides. */
+function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketCardView;selected:boolean;disabled:boolean;coins:number|null|undefined;onChoose:()=>void}){
+  const missing=typeof coins==="number"&&card.cost>coins?card.cost-coins:0;
+  return <article className={`market-card family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${missing?" market-card-short":""}`} data-families={card.families.join(" ")}>
+    <button type="button" className="market-select" aria-pressed={selected} disabled={disabled} onClick={onChoose}>
+      <span className="market-art"><CardArt name={card.name} tier={card.tier} families={card.families}/>
+        <span className="chip chip-cost">{Number.isFinite(card.cost)?<><Icon name="coin"/><b>{card.cost}</b><span className="sr-only">{card.cost>1?" pièces":" pièce"}</span></>:"Coût indisponible"}</span>
+        <span className="chip chip-pm">{Number.isFinite(card.pm)?<b>{card.pm} PM</b>:"PM indisponibles"}</span></span>
+      <span className="market-name">{card.name}</span>
+      <span className="market-families">{card.families.map(f=><span key={f} className={`family-tag family-${f}`}>{familyLabel(f)}</span>)}</span>
+      <span className="market-need">{recipeSummary(card.recipe)}</span>
+      {missing>0&&<span className="market-missing">Il manque {pieces(missing)}</span>}
+    </button>
+  </article>;
+}
 
 export function MarketPanel({ view, playerId, canPass, pending, onPass, syncState = "ready",onPurchase,canPurchase=false }: {
   view: GameView;
@@ -32,75 +52,45 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
   const selectionDisabled=syncState!=="ready"||pending||!view.own;
   const ownTurn = isOwnMarketTurn(view, playerId);
   const active = view.players.find(player => player.id === view.market?.activePlayerId);
-  const resources=view.own?.resources;
-  const balance=(value:number|null|undefined)=>typeof value==="number"&&Number.isFinite(value)?value:"Solde indisponible";
+  const chosen=selectedMarketCard(view,currentDraft);
 
   return (
     <section className="market-panel" aria-labelledby="market-heading" aria-busy={syncState === "loading"}>
-      <h2 id="market-heading" tabIndex={-1}>Marché</h2>
-      <p className="muted">{onPurchase?"Préparez votre achat, puis confirmez pour le faire vérifier par le serveur.":"Préparez un choix local. Aucun achat ni construction ne sera envoyé."}</p>
-      {syncState === "loading" && <p className="market-notice" role="status">Chargement du Marché… En attente de la vue du serveur.</p>}
-      {syncState === "offline" && <p className="market-notice" role="status">Désynchronisation temporaire : la dernière vue reçue est affichée. Reconnectez-vous pour actualiser les données.</p>}
-      <section className="market-resources" aria-labelledby="market-resources-heading">
-        <h3 id="market-resources-heading">Mes ressources</h3>
-        <dl>
-          <div><dt>Pièces disponibles</dt><dd>{balance(resources?.coins)}</dd></div>
-          <div><dt>Énergie disponible</dt><dd>{balance(resources?.energy)}</dd></div>
-        </dl>
-        {!view.own?<p className="muted">Les données privées du joueur ne sont pas disponibles.</p>:!resources?<p className="muted">Les soldes personnels ne sont pas disponibles dans la vue reçue.</p>:null}
-      </section>
+      <h2 id="market-heading" className="sr-only" tabIndex={-1}>Marché</h2>
+      {syncState === "loading" && <p className="market-notice" role="status">Chargement du Marché…</p>}
+      {syncState === "offline" && <p className="market-notice" role="status">Connexion coupée : voici la dernière vue reçue. Reconnectez-vous pour l’actualiser.</p>}
       <MechanicStatus view={view}/>
-      <p className={`market-turn ${ownTurn ? "market-turn-own" : ""}`} role="status">
-        {ownTurn ? "C’est votre tour." : "En attente de votre tour."}
-        {" "}Joueur actif : <strong>{active?.displayName ?? view.market?.activePlayerId ?? "Aucun"}</strong>
-      </p>
       {!view.market?.rows.length && <p className="muted">Aucune rangée disponible.</p>}
-      {!view.market && <p className="market-notice" role="status">Données du Marché indisponibles. En attente d’une vue du serveur.</p>}
+      {!view.market && <p className="market-notice" role="status">Données du Marché indisponibles.</p>}
       {view.market?.rows.length && !view.market.rows.some(row => !row.locked && row.slots.some(Boolean)) ? <p className="muted">Aucune carte visible.</p> : null}
       {view.market?.rows.map(row => (
-        <section className="market-row" data-tier={row.tier} key={row.tier}
+        <section className={`market-row${row.locked?" market-row-locked":""}`} data-tier={row.tier} key={row.tier}
           aria-label={`${tierNames[row.tier]}${row.locked ? " — verrouillée" : ""}`}>
-          <h3>{tierNames[row.tier]} {row.locked && <span className="market-lock">Verrouillée</span>}</h3>
-          {row.locked && <p className="muted">Cette rangée n’est pas encore accessible.</p>}
-          <div className="market-slots">
-            {!row.locked && row.slots.length === 0 && <p className="muted">Aucun emplacement visible.</p>}
-            {!row.locked && row.slots.map((card, index) => card ? (
-              <article className={`market-card${currentDraft.card?.instanceId===card.instanceId?" market-card-selected":""}`} data-families={card.families.join(" ")}
-                key={`${index}:${card.instanceId}`}>
-                <h4>{card.name}</h4>
-                <p className="market-availability">{onPurchase?"Carte visible":"Visible · lecture seule"}</p>
-                <p>Catégorie : {tierNames[card.tier]}</p>
-                <p>Familles : {card.families.join(" · ") || "Aucune"}</p>
-                {card.families.includes("UNIVERSAL") && <p className="muted">UNIVERSAL : famille polyvalente. Ce n’est pas une quatrième armée.</p>}
-                <p>Votre prix : <strong>{Number.isFinite(card.cost) ? `${card.cost} pièces` : "Coût indisponible"}</strong></p>
-                <p><strong>{Number.isFinite(card.pm) ? `${card.pm} PM` : "PM indisponibles"}</strong></p>
-                <MarketRecipe recipe={card.recipe}/>
-                <button type="button" className="market-select" aria-pressed={currentDraft.card?.instanceId===card.instanceId} disabled={selectionDisabled}
-                  onClick={()=>setDraft(chooseMarketCard(currentDraft,view,playerId,{instanceId:card.instanceId,tier:row.tier,slotIndex:index}))}>
-                  {currentDraft.card?.instanceId===card.instanceId?"Carte sélectionnée":"Préparer cette carte"}
-                </button>
-              </article>
-            ) : (
-              <div className="market-card market-empty" key={`empty:${index}`}>
-                Emplacement {index + 1} — vide
-              </div>
-            ))}
-          </div>
+          <h3>{row.locked&&<Icon name="lock"/>}{tierNames[row.tier]} {row.locked && <span className="market-lock">{opening[row.tier]?`Verrouillée jusqu’à la manche ${opening[row.tier]}`:"Verrouillée"}</span>}</h3>
+          {!row.locked&&<div className="market-slots">
+            {row.slots.length === 0 && <p className="muted">Aucun emplacement visible.</p>}
+            {row.slots.map((card, index) => card ? <MarketCard key={`${index}:${card.instanceId}`} card={card} coins={view.own?.resources?.coins}
+              selected={currentDraft.card?.instanceId===card.instanceId} disabled={selectionDisabled}
+              onChoose={()=>setDraft(currentDraft.card?.instanceId===card.instanceId?emptyMarketDraft(view,playerId):chooseMarketCard(currentDraft,view,playerId,{instanceId:card.instanceId,tier:row.tier,slotIndex:index}))}/>
+              : <div className="market-card market-empty" key={`empty:${index}`}>Emplacement {index + 1} — vide</div>)}
+          </div>}
         </section>
       ))}
-      <MarketPreparation view={view} draft={currentDraft} disabled={selectionDisabled}
-        onMechanicChange={index=>setDraft({...currentDraft,mechanicBypassRequirementIndex:index,notice:""})}
-        onToggleStack={id=>setDraft(toggleMarketStack(currentDraft,view,playerId,id))}
-        onCancel={()=>setDraft(emptyMarketDraft(view,playerId))}
-        {...(onPurchase?{onConfirm:()=>onPurchase(currentDraft)}:{})}
-        canConfirm={canPurchase&&!!purchaseMarketCommand(view,playerId,currentDraft)} pending={pending}/>
-      <div className="actions">
-        <button type="button" disabled={syncState !== "ready" || !canPass || !ownTurn || pending} onClick={onPass}>
-          {pending ? onPurchase?"Action Marché en cours…":"Passage en cours…" : "Passer mon tour"}
-        </button>
+      <div className={`action-bar${ownTurn?" action-bar-own":""}`}>
+        <p className="market-turn" role="status">{ownTurn?<strong>C’est votre tour.</strong>:<>En attente de votre tour. <strong>{active?.displayName??"Personne"}</strong> est au marché.</>}
+          {!chosen&&(ownTurn?" Choisissez une carte, ou passez.":" Vous pouvez déjà préparer un achat.")}</p>
+        <MarketPreparation view={view} draft={currentDraft} disabled={selectionDisabled}
+          onMechanicChange={index=>setDraft({...currentDraft,mechanicBypassRequirementIndex:index,notice:""})}
+          onToggleStack={id=>setDraft(toggleMarketStack(currentDraft,view,playerId,id))}
+          onCancel={()=>setDraft(emptyMarketDraft(view,playerId))}
+          {...(onPurchase?{onConfirm:()=>onPurchase(currentDraft)}:{})}
+          canConfirm={canPurchase&&!!purchaseMarketCommand(view,playerId,currentDraft)} pending={pending}/>
+        {(!chosen||pending)&&<div className="actions">
+          <button type="button" className="secondary" disabled={syncState !== "ready" || !canPass || !ownTurn || pending} onClick={onPass}>
+            {pending ? "Envoi en cours…" : "Passer mon tour"}
+          </button>
+        </div>}
       </div>
-      {!onPurchase&&<p className="muted">Les achats seront disponibles dans un prochain incrément.</p>}
-      <p className="muted">Chaque ingrédient d’une recette doit être une carte active distincte.</p>
     </section>
   );
 }

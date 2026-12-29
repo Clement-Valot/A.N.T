@@ -18,7 +18,7 @@ export function RepairPanel({view,connected,pending,message,onSubmit}:{view:Game
     <p>Coût : 1 pièce par pile. Le serveur valide et débite la réparation ; les cartes et leurs PM sont conservés.</p>
     <p>Pièces disponibles : {view.own?.resources?.coins??"Indisponibles"}</p>
     {message&&<p role="status">{message}</p>}
-    {pending&&<p role="status">Réponse authoritative attendue. Aucun nouvel envoi autorisé.</p>}
+    {pending&&<p role="status">Envoi en cours…</p>}
     {view.own?.preparation.ready&&<p>Préparation terminée : réparations verrouillées.</p>}
     {!view.own||stacks===undefined?<p>Données des piles indisponibles.</p>:!stacks.length?<p>Aucune pile sabotée à réparer.</p>:<>
       <fieldset disabled={disabled||confirming}><legend>Votre pile</legend>

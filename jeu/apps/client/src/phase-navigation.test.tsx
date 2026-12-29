@@ -17,13 +17,13 @@ function destinationAt(items:ReturnType<typeof phaseDestinations>,index:number){
  return item;
 }
 describe("144E contextual navigation — prepared, not executed",()=>{
- it("links only the main panel of each decision phase and the always rendered notebook",()=>{
+ it("links only the main panel of each decision phase (the notebook has its own place on screen)",()=>{
   const cases:[GamePhase,string][]=[["MISSION_DRAFT","stage-decision-heading"],["PREPARATION","stage-decision-heading"],["MARKET","market-heading"],["MILITARY_PROGRAMMING","military-heading"],["ACCUSATION_WINDOW","own-accusation-heading"],["TRUTH_PHASE","truth-heading"],["FINAL_SCORING","final-results-heading"],["DEBRIEF","final-results-heading"],["GAME_ENDED","final-results-heading"]];
-  for(const [phase,id] of cases)expect(destinations(fixture(phase)).map(x=>x.id)).toEqual([id,"intel-notebook-heading"]);
+  for(const [phase,id] of cases)expect(destinations(fixture(phase)).map(x=>x.id)).toEqual([id]);
  });
  it("omits the absent stage panel but retains panels rendering unavailable-data explanations",()=>{
   const v=fixture();v.own=null;
-  expect(destinations(v).map(x=>x.id)).toEqual(["intel-notebook-heading"]);
+  expect(destinations(v).map(x=>x.id)).toEqual([]);
   v.phase="MILITARY_PROGRAMMING";
   expect(destinations(v)[0]).toMatchObject({id:"military-heading",state:"État indisponible"});
   v.phase="TRUTH_PHASE";delete v.truth;
@@ -31,7 +31,7 @@ describe("144E contextual navigation — prepared, not executed",()=>{
  });
  it("removes old destinations when the phase changes",()=>{
   const v=fixture("MARKET");expect(destinationAt(destinations(v),0).id).toBe("market-heading");
-  v.phase="COMBAT_RESOLUTION";expect(destinations(v).map(x=>x.id)).toEqual(["intel-notebook-heading"]);
+  v.phase="COMBAT_RESOLUTION";expect(destinations(v).map(x=>x.id)).toEqual([]);
  });
  it("separates pending, authoritative confirmation and stale view",()=>{
   const v=fixture();expect(destinationAt(destinations(v),0).state).toBe("À consulter");

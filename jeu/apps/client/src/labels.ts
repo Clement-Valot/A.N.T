@@ -14,3 +14,20 @@ export const intelTypeLabel=(type:string)=>pick(INTEL,type);
 /** A delivered value is a Force number, an army or a role. */
 export const intelValueLabel=(value:number|string)=>typeof value==="number"?String(value):value in ARMY?armyLabel(value):roleLabel(value);
 export const missionKind=(m:MissionView)=>`${m.scope==="COLLECTIVE"?"Collective":"Personnelle"} · ${pick(DIFFICULTY,m.difficulty)} · ${m.pmReward} PM`;
+
+const FAMILY:Record<string,string>={...ARMY,UNIVERSAL:"Universel"};
+export const familyLabel=(id:string)=>pick(FAMILY,id);
+const TIER:Record<string,string>={COMPONENT:"Composant",WEAPON:"Arme",HEAVY_WEAPON:"Arme lourde",FORBIDDEN_ARSENAL:"Arsenal interdit"};
+export const tierLabel=(id:string)=>pick(TIER,id);
+const POWER:Record<RoleId,string>={
+  SOLDIER:"+1 Force en permanence. Une fois par partie, +2 Force sur une attaque.",
+  DIPLOMAT:"Une fois par partie, protégez un joueur : −2 Force aux attaques contre lui.",
+  SPY:"Deux renseignements gratuits, et une protection contre le premier renseignement visant un joueur.",
+  DOUBLE_AGENT:"Deux fausses identités pour vous, et une désinformation sur un autre joueur.",
+  MECHANIC:"Vos deux premiers composants payants coûtent 1 pièce de moins. Une fois, ignorez un prérequis.",
+  STRATEGIST:"Trois achats planifiés à −1 pièce. Une fois, annulez une attaque révélée.",
+  GENERAL:"Donnez un ordre public par manche. Vous gagnez des Commandements si un allié le suit.",
+  SABOTEUR:"Trois jetons de sabotage, un par manche au maximum : au Marché ou contre une arme.",
+  INTEL_OFFICER:"Quatre missions proposées au lieu de trois. Une fois, remplacez une mission."
+};
+export const rolePower=(id:RoleId)=>POWER[id];

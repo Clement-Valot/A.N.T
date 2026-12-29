@@ -19,18 +19,18 @@ try{
   const cards=page.locator("button.mission-card").filter({hasText:"Personnelle"});await cards.first().click();await page.locator('button.mission-card[aria-pressed="false"]').first().click();
   await press("Vérifier mes missions","Confirmer mes missions");
   for(const round of [1,2]){
-    await page.getByText(new RegExp(`Manche ${round}$`,"i")).first().waitFor();await title.getByText("Préparation").waitFor();
+    await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText("Préparation").waitFor();
     if(round===2){await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
     await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
     await title.getByText("Marché").waitFor();const market=Date.now();
     while(await title.innerText()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
     console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
-    await page.locator("#military-action").selectOption("ATTACK");await page.locator("#military-target").selectOption({index:1});
+    await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await page.locator("label.chamber").first().click();
     await press("Vérifier mon action","Confirmer et verrouiller");await title.getByText("Accusations").waitFor();
     if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
     await press("Passer mon accusation","Confirmer et verrouiller");
   }
-  await page.getByText(/Manche 3$/i).first().waitFor();
+  await page.locator(".phase-header .phase").filter({hasText:/Manche 3$/i}).waitFor({state:"attached"});
   assert.deepEqual(problems,[]);console.log(`Partie seul avec huit robots : OK (${Math.round((Date.now()-began)/1000)} s)`);
 }catch(error){console.error(problems,(await page.locator("main").innerText().catch(()=>"")).slice(0,1200));throw error;}
 finally{await browser.close();}

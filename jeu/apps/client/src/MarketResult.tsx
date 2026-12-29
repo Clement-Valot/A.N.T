@@ -8,7 +8,7 @@ export function MarketResult({view,playerId,message,receipt}:{view:GameView;play
   const consumed=acquired&&ownReceipt?.proposedStacks.every(s=>!view.ownStacks?.some(current=>current.id===s.id))?ownReceipt.proposedStacks:[];
   return message||ownReceipt?<section className="market-notice" role="status">
     {message&&<p>{message}</p>}
-    {acquired&&<><p>Carte obtenue : <strong>{acquired.activeCard.name}</strong> · pile à {acquired.totalPM} PM.</p>
-      {!!consumed.length&&<p>Piles consommées : {consumed.map(s=>`${s.name} (${s.id})`).join(" · ")}</p>}</>}
+    {acquired&&<><p>Nouvelle construction : <strong>{acquired.activeCard.name}</strong>, {acquired.totalPM} PM.</p>
+      {!!consumed.length&&<p>Constructions utilisées : {consumed.map(s=>s.name).join(", ")}.</p>}</>}
   </section>:null;
 }

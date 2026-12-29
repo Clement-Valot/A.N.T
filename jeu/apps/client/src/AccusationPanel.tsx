@@ -5,6 +5,7 @@ import { ARMIES } from "../../../packages/game-data/src/index";
 import { accusationRoles, type WindowCommand } from "./accusation";
 import {armyLabel,roleLabel} from "./labels";
 import {strategistInterventionPresent} from "./specialized-panels";
+import {Choices} from "./Choices";
 
 const typeLabel={ARMY:"Armée",ROLE:"Rôle",BOTH:"Armée et rôle"} as const;
 
@@ -12,7 +13,7 @@ export function DecisionConfirmation({ summary, disabled, onConfirm, onCancel }:
   summary: string; disabled: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
   return <div className="decision-confirmation" role="group" aria-label="Confirmation de décision">
-    <p>{summary}</p><p>Cette décision sera définitive après acceptation par le serveur.</p>
+    <p>{summary}</p><p>Ce choix sera définitif.</p>
     <div className="actions">
       <button type="button" disabled={disabled} onClick={onConfirm}>Confirmer et verrouiller</button>
       <button type="button" className="secondary" disabled={disabled} onClick={onCancel}>Revenir au choix</button>
@@ -49,7 +50,7 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   };
   const guess=accusation?.accusation;
   return <section className="accusation-panel" aria-labelledby="accusation-heading" aria-busy={pending}>
-    <h2 id="accusation-heading">Fenêtre d’accusation</h2>
+    <h2 id="accusation-heading" className="sr-only">Accusation</h2>
     {error&&<p className="decision-error" role="alert">{error}</p>}
     {pending&&<p role="status">Décision en cours d’envoi…</p>}
     <section aria-labelledby="own-accusation-heading">
@@ -60,32 +61,23 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
           {guess.armyId&&` · Armée supposée : ${armyLabel(guess.armyId)}`}{guess.roleId&&` · Rôle supposé : ${roleLabel(guess.roleId)}`}</p>}
         {accusation.decision==="ACCUSE"&&!guess&&<p>Détail indisponible dans la vue reçue.</p>}
       </div>:accusation?<>
-        <fieldset disabled={choosing}>
-          <legend>Hypothèse privée</legend>
-          <label htmlFor="accusation-target">Joueur ciblé</label>
-          <select id="accusation-target" value={target} onChange={e=>setTarget(e.target.value)}>
-            <option value="">Choisir un autre joueur</option>
-            {view.players.filter(p=>p.id!==playerId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>)}
-          </select>
-          <label htmlFor="accusation-type">Type d’accusation</label>
-          <select id="accusation-type" value={type} onChange={e=>{setType(e.target.value as typeof type);setArmy("");setRole("");}}>
-            <option value="ARMY">Armée</option><option value="ROLE">Rôle</option><option value="BOTH">Armée et rôle</option>
-          </select>
-          {type!=="ROLE"&&<><label htmlFor="accusation-army">Armée supposée</label>
-            <select id="accusation-army" value={army} onChange={e=>setArmy(e.target.value as ArmyId)}>
-              <option value="">Choisir une armée</option>{ARMIES.map(a=><option key={a} value={a}>{armyLabel(a)}</option>)}
-            </select></>}
-          {type!=="ARMY"&&<><label htmlFor="accusation-role">Rôle supposé</label>
-            <select id="accusation-role" value={role} onChange={e=>setRole(e.target.value as RoleId)}>
-              <option value="">Choisir un rôle</option>{accusationRoles.map(r=><option key={r} value={r}>{roleLabel(r)}</option>)}
-            </select></>}
-          <p>Le serveur vérifie les pièces nécessaires à la pénalité et les accusations déjà utilisées.</p>
+        <fieldset disabled={choosing} className="plain">
+          <legend>Que voulez-vous deviner ?</legend>
+          <Choices name="accusation-type" value={type} options={[["ARMY","Son armée"],["ROLE","Son rôle"],["BOTH","Les deux"]]} onChange={v=>{setType(v as typeof type);setArmy("");setRole("");}}/>
+          <p className="stake">{type==="BOTH"?"Juste : +2 pièces. Une erreur : −2 pièces.":"Juste : +1 pièce. Faux : −1 pièce."}</p>
+          <p className="choice-title" id="accusation-target-title">Joueur</p>
+          <Choices name="accusation-target" labelledBy="accusation-target-title" value={target} options={view.players.filter(p=>p.id!==playerId).map(p=>[p.id,p.displayName])} onChange={setTarget}/>
+          {type!=="ROLE"&&<><p className="choice-title" id="accusation-army-title">Armée supposée</p>
+            <Choices name="accusation-army" labelledBy="accusation-army-title" value={army} options={ARMIES.map(a=>[a,armyLabel(a)])} onChange={v=>setArmy(v as ArmyId)}/></>}
+          {type!=="ARMY"&&<><p className="choice-title" id="accusation-role-title">Rôle supposé</p>
+            <Choices name="accusation-role" labelledBy="accusation-role-title" value={role} options={accusationRoles.map(r=>[r,roleLabel(r)])} onChange={v=>setRole(v as RoleId)}/></>}
+          {!confirmation&&<div className="action-bar action-bar-own">
           <div className="actions">
             <button type="button" disabled={!canSend(submit)} onClick={()=>propose(submit,`Accuser ${name(target)} : ${typeLabel[type]}${type!=="ROLE"?` · ${armyLabel(army)}`:""}${type!=="ARMY"?` · ${roleLabel(role)}`:""} ?`)}>Vérifier mon accusation</button>
             <button type="button" className="secondary" disabled={!canSend(pass)} onClick={()=>propose(pass,"Passer votre accusation pour cette manche ?")}>Passer mon accusation</button>
-          </div>
+          </div></div>}
         </fieldset>
-      </>:<p>État d’accusation indisponible. Attendez une vue serveur à jour.</p>}
+      </>:<p>Accusation indisponible pour le moment.</p>}
     </section>
     {strategistInterventionPresent(view)&&<section className="strategist-panel" aria-labelledby="strategist-heading">
       <h3 id="strategist-heading" tabIndex={-1}>Intervention du Stratège</h3>
@@ -111,12 +103,12 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
         </fieldset>}
       </>:<p>État d’intervention indisponible. Attendez une vue serveur à jour.</p>}
     </section>}
-    {confirmation&&<DecisionConfirmation summary={confirmation.summary}
+    {confirmation&&<div className="action-bar action-bar-own"><DecisionConfirmation summary={confirmation.summary}
       disabled={disabled||confirmation.key!==key||!canSend(confirmation.command)}
       onCancel={()=>setConfirmation(null)} onConfirm={()=>{
         if(!disabled&&confirmation.key===key&&canSend(confirmation.command)) {
           setConfirmation(null);onSubmit(confirmation.command);
         }
-      }}/>}
+      }}/></div>}
   </section>;
 }

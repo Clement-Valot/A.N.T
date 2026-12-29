@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState,type FormEvent} from "react";
 import type {LobbyEntry,LobbyView} from "../../../packages/protocol/src/lobby";
+import {AntMark} from "./art";
 import {LobbyRequestError,inviteLink,invitedCode,startBlocker,type LobbyApi,type Seat,type SeatMemory} from "./lobby";
 
 const POLL_MS=1500;
@@ -8,8 +9,9 @@ const text=(error:unknown)=>error instanceof LobbyRequestError?error.message:"Un
 export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void}){
   const [name,setName]=useState(""),[code,setCode]=useState(invited);
   const submit=(event:FormEvent)=>{event.preventDefault();if(code.trim())onJoin(code.trim(),name);else onCreate(name);};
-  return <section className="panel main lobby" aria-labelledby="lobby-title">
-    <h1 id="lobby-title">{invited?"Vous êtes invité à une partie":"Jouer à A.N.T."}</h1>
+  return <><div className="home-hero"><AntMark/><h1>A.N.T.</h1><p>Neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
+  <section className="panel main lobby" aria-labelledby="lobby-title">
+    <h2 id="lobby-title">{invited?"Vous êtes invité à une partie":"Jouer"}</h2>
     {last&&<div className="lobby-resume"><p>Vous avez une place dans la partie {last.code}, sous le nom de {last.name}.</p>
       <button type="button" disabled={busy} onClick={onResume}>Reprendre ma place</button></div>}
     <form onSubmit={submit}>
@@ -22,7 +24,7 @@ export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onTo
       <div className="actions"><button type="submit" disabled={busy}>{code.trim()?"Rejoindre la partie":"Créer une partie"}</button></div>
     </form>
     <button type="button" className="lobby-link" onClick={onToken}>J’ai un jeton de session</button>
-  </section>;
+  </section></>;
 }
 
 export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onFill:()=>void;onLeave:()=>void;onStart:()=>void}){
