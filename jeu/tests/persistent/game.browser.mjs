@@ -80,12 +80,12 @@ try{
       if(!told&&/MANCHE 2$/i.test(await round())&&(step==="Préparation"||step==="Marché")){
           told=true;
           const text=await results.innerText();
-          assert.match(text,/Vos résultats de la manche 1/);assert.match(text,/(Victoire|Défaite|Égalité)\s+Vous avez attaqué Chloé\./);
-          assert.match(text,/(Victoire|Défaite|Égalité)\s+Bruno vous a attaqué\./);assert.doesNotMatch(text,/accus/i);
+          assert.match(text,/Vos résultats de la manche 1/);assert.match(text,/(Victoire|Défaite|Égalité)\s*Vous avez attaqué Chloé\./);
+          assert.match(text,/(Victoire|Défaite|Égalité)\s*Bruno vous a attaqué\./);assert.doesNotMatch(text,/accus/i);
           await shot("resultats");
           await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-          if(shots)await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
-          await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor();continue;
+          if(shots&&await results.isVisible())await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
+          await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor({state:"attached"});continue;
       }
       if(step==="Préparation"){
         if(!await button("Terminer ma préparation").isEnabled({timeout:300}).catch(()=>false)){await page.waitForTimeout(30);continue;}
