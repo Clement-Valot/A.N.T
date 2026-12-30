@@ -110,8 +110,8 @@ try{
         assert.match(await results.innerText(),/manche 9/);
         // One player at a time: the second answer brings the next one.
         for(const name of ["Bruno","Chloé","David","Élise","Farid","Gaëlle","Hugo","Inès"]){await page.locator(".truth-rival h3").getByText(name).waitFor();await choose("Naval");await choose("Soldat");}
-        if(shots){await button("Vérifier mes huit réponses").click();await shot("verite-recapitulatif");await button("Modifier mes choix").click();}
-        await press("Vérifier mes huit réponses","Confirmer et verrouiller mes réponses");
+        if(shots){await button("Vérifier mes réponses").click();await shot("verite-recapitulatif");await button("Modifier mes choix").click();}
+        await press("Vérifier mes réponses","Confirmer et verrouiller mes réponses");
       }else{await page.waitForTimeout(30);continue;}
       done=key;
     }
