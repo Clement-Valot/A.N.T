@@ -43,6 +43,7 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
       <details><summary>Une manche, étape par étape</summary><dl>{HELP_STEPS.slice(1,-1).map(s=><React.Fragment key={s.title}><dt>{s.title}</dt><dd>{s.text.join(" ")}</dd></React.Fragment>)}</dl></details>
       <details><summary>Les sept opérations</summary><dl>{(Object.keys(militaryChoices) as MilitaryChoice[]).map(a=><React.Fragment key={a}><dt>{militaryChoices[a].label}<span>{cost(militaryChoices[a].cost)}</span></dt><dd>{militaryEffects[a]}</dd></React.Fragment>)}</dl></details>
       <details><summary>Qui gagne un combat</summary><p>La Force la plus haute gagne. Elle part de votre puissance, c’est-à-dire des PM de vos cartes.</p><p>S’y ajoutent +1 pour chaque carte construite de votre armée, +2 en défense, et les effets des rôles.</p><p>À égalité, la Mer bat l’Air, l’Air bat la Terre et la Terre bat la Mer. Entre deux joueurs de la même armée, personne ne gagne.</p></details>
+      <details><summary>Parler aux autres</summary><p>Touchez la bulle en haut à droite, choisissez un joueur ou tout le monde, puis une phrase.</p><p>Un message à un seul joueur reste secret. Le jeu ne dit jamais si un message est vrai : on peut mentir, promettre et trahir.</p></details>
       <details><summary>La carte</summary><p>Touchez un joueur pour voir ce que vous savez de lui.</p><p>Glissez-le vers l’armée que vous lui supposez, ou entre deux si vous hésitez. Vous seul voyez ce classement.</p></details>
       <details><summary>Les neuf rôles</summary><dl>{ROLES.map(r=><React.Fragment key={r}><dt>{roleLabel(r)}</dt><dd>{rolePower(r)}</dd></React.Fragment>)}</dl></details>
       {view&&<SoundSwitches prefs={prefs} onPrefs={onPrefs}/>}
@@ -50,9 +51,10 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
   </dialog>;
 }
 /** Help and sound, always in the same corner. */
-export function Tools({prefs,onPrefs,onHelp}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void}){
+export function Tools({prefs,onPrefs,onHelp,children}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void;children?:React.ReactNode}){
   const off=silent(prefs);
   return <div className="tools">
+    {children}
     <button type="button" aria-label={off?"Remettre le son":"Couper le son"} onClick={()=>onPrefs({sounds:off,music:off})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>{off?<path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>:<path d="M15.500 8.500a5 5 0 0 1 0 7M18.300 5.700a9 9 0 0 1 0 12.600" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>}</svg></button>
     <button type="button" aria-label="Aide du jeu" onClick={onHelp}>?</button>
   </div>;

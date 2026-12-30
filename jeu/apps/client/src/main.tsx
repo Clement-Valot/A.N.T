@@ -50,6 +50,9 @@ import {RoundResultsPanel} from "./RoundResultsPanel";
 import {RoundMoment,useRoundMoment} from "./RoundMoment";
 import {SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
+import {TalkButton,TalkDialog} from "./TalkPanel";
+import {addTalk,isTalkMessage,talkFrame} from "./talk";
+import type {TalkView} from "../../../packages/protocol/src/talk";
 import {Tutorial,useTutorial} from "./Tutorial";
 import {RoleDialog,useRoleDialog} from "./RoleDialog";
 import {stepOf} from "./steps";
@@ -80,6 +83,8 @@ function PowerDrawer({view,onRole,children}:{view:GameView;onRole:()=>void;child
 function App() {
   const announceRef=useRef<(event:{kind:"POWER"})=>void>(()=>{});
   const [profile,setProfile]=useState("");
+  /** Null: this server has no messages between players. */
+  const [talk,setTalk]=useState<TalkView[]|null>(null),[talkTo,setTalkTo]=useState<{to:string|null}|null>(null),[talkError,setTalkError]=useState("");
   const [tokenForm,setTokenForm]=useState(!lobbyEnabled);
   const [token, setToken] = useState("");
 const [playerId, setPlayerId] = useState("");
@@ -274,7 +279,7 @@ function recoverMarketCommand(){
     const socket=socketRef.current;
     socketRef.current=null;latestViewRef.current=null;
     seatMemory.clear(view?.phase==="GAME_ENDED");
-    setProfile("");setView(null);setToken("");setPlayerId("");setConnectedPlayerId("");setError("");setTokenForm(false);setStatus("DISCONNECTED");
+    setProfile("");setTalkTo(null);setTalk(null);setView(null);setToken("");setPlayerId("");setConnectedPlayerId("");setError("");setTokenForm(false);setStatus("DISCONNECTED");
     socket?.close();
   }
   function connectAs(rawToken:string,rawPlayerId:string) {
@@ -328,7 +333,7 @@ setConnectedPlayerId("");
     latestViewRef.current = null;
 
     setError("");
-    setView(null);
+    setView(null);setTalk(null);
     setStatus("CONNECTING");
 
     const attempt=createSessionConnection(connectionEndpoint,cleanToken,url=>new WebSocket(url));
@@ -352,7 +357,15 @@ setConnectedPlayerId("");
     socket.onmessage = (event) => {
       if (socketRef.current !== socket || !viewSync.current.isActive(connectionEpoch)) return;
       try {
-        const message = JSON.parse(event.data) as ServerMessage;
+        const incoming:unknown=JSON.parse(event.data);
+        if(isTalkMessage(incoming)){
+          const message=incoming;
+          if(latestViewRef.current&&message.gameId!==latestViewRef.current.gameId)return;
+          if(message.type==="TALK_REFUSED")setTalkError(message.reason==="TOO_FAST"?"Trop de messages d’un coup. Attendez quelques secondes.":"Ce message n’a pas pu partir.");
+          else{const received=message;setTalkError("");setTalk(known=>addTalk(known,received));}
+          return;
+        }
+        const message=incoming as ServerMessage;
         if(isConnectionReplaced(message)){
           // Retire the exact epoch before closing. A late close/ACK cannot
           // replace this status or revive controls; no automatic reconnect.
@@ -623,7 +636,9 @@ setConnectedPlayerId("");
       ) : (
         <WorldContext.Provider value={world}>
         <section className="grid" data-phase={view.phase} data-layout={SIDE_PHASES.has(view.phase)?"side":"dock"}>
-          <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
+          <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}>{talk&&<TalkButton key={view.gameId} view={view} playerId={connectedPlayerId} talk={talk} open={!!talkTo} onOpen={to=>{setTalkError("");setTalkTo({to});}}/>}</Tools>
+          {talk&&talkTo&&<TalkDialog view={view} playerId={connectedPlayerId} talk={talk} connected={status==="CONNECTED"} error={talkError} first={talkTo.to} onClose={()=>setTalkTo(null)}
+            onSend={(to,say)=>{const socket=socketRef.current;setTalkError("");if(socket?.readyState===WebSocket.OPEN)socket.send(talkFrame(to,say));else setTalkError("Connexion au serveur indisponible.");}}/>}
           <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapScene(mapLook).picture} wide={mapScene(mapLook).wide}/>
           <StepTab view={view} playerId={connectedPlayerId}/>
           <section className="panel main">
@@ -686,7 +701,7 @@ setConnectedPlayerId("");
           </section>
           {roleOpen&&<RoleDialog view={view} onClose={closeRole}/>}
           {help&&<HelpDialog view={view} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
-          {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(lobbyEnabled?{onLeave:leaveGame}:{})}/>}
+          {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(talk&&view.phase!=="GAME_ENDED"?{onTalk:()=>{const to=profile;setProfile("");setTalkError("");setTalkTo({to});}}:{})} {...(lobbyEnabled?{onLeave:leaveGame}:{})}/>}
         </section>
         </WorldContext.Provider>
       )}

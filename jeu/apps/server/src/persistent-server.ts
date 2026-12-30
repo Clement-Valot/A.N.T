@@ -13,6 +13,7 @@ import {hashToken,type GameStore} from "./persistent-store";
 import {systemClock,type Clock} from "./timeouts";
 import {AutoPlayers} from "./auto-players";
 import {RealtimeGateway} from "./transport";
+import {TalkRoom} from "./talk";
 
 /** Held for the whole life of the server: one database, one running server. */
 export interface ServerLock {
@@ -58,13 +59,15 @@ export async function startPersistentServer(options:PersistentServerOptions){
  const service=new AuthoritativeGameService(repository,hub,runtime);
  const scheduler=new PersistentScheduler(repository,service,clock,options.report);
  const robots=new AutoPlayers(repository,service,clock,entropy.random??Math.random,()=>globalThis.crypto.randomUUID());
+ const talk=new TalkRoom(repository,hub,()=>clock.now());
+ talk.heard=(id,from,to,say)=>robots.hear(id,from,to,say);robots.speak=(id,from,to,say)=>talk.receive(id,from,{type:"TALK",to,say});
  repository.committed=id=>{scheduler.reconcile(id);robots.wake(id);};
  const auth={async authenticate(request:unknown){
   const token=new URL((request as {url?:string}).url??"/","http://127.0.0.1").searchParams.get("token");
   return token?store.findSession(await hashToken(token)):undefined;
  }};
  // Request logging stays off: the session token travels in the URL.
- const app=await buildServer(new RealtimeGateway(service,hub),auth,{logger:false});
+ const app=await buildServer(new RealtimeGateway(service,hub,talk),auth,{logger:false});
 
  const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string;auto?:boolean}[])=>{
   const catalogue=options.catalogue??"official";

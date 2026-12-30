@@ -1,5 +1,11 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R3 : messages tout prêts
+
+Décision utilisateur : phrases toutes prêtes, à un joueur en secret ou à tous. Le jeu ne dit jamais si un message est vrai. Ajout de Claude : « D’accord » et « Non », pour pouvoir répondre. Les messages sont hors de l’état de partie (ils ne changent pas sa version, donc ne font jamais échouer un choix) et gardés en mémoire seulement : un redémarrage du serveur les efface. Les robots répondent, peuvent mentir et tiennent leur parole 8 fois sur 10.
+
+Le même jour, Gauthier a validé toutes les recommandations de la liste des 25 améliorations.
+
 ## 2026-12-30 — M5.5-R2 : bonus de l'armée la plus forte
 
 Décision utilisateur : à la fin, les trois joueurs de l'armée la plus forte gagnent chacun 3 PM. La victoire reste individuelle. Précisions de Claude, à confirmer après essai : la force d'une armée est la somme des PM de cartes de ses membres, et des armées à égalité au sommet reçoivent toutes le bonus. Réglé à la création (`armyBonus`) : une partie déjà commencée n'a pas ce bonus.

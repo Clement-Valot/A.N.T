@@ -31,6 +31,7 @@ export async function buildServer(gateway:RealtimeGateway,auth:SessionAuthentica
      try{
        const connection=await ready;
        if(closed||!principal||!connection)return;
+       if(await gateway.receiveTalk(principal,String(data),connection))return;
        const result=await gateway.receive(principal,String(data),connection);
        gateway.sendResult(principal,connection,result);
      }catch{socket.close(1011,"COMMAND_FAILED");}

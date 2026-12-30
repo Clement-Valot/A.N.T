@@ -1,4 +1,5 @@
-﻿import type { CommandEnvelope,CommandResult,GameId,GameView,PlayerId,ServerMessage } from "../../../packages/protocol/src/index";
+﻿import type {TalkMessage} from "../../../packages/protocol/src/talk";
+import type { CommandEnvelope,CommandResult,GameId,GameView,PlayerId,ServerMessage } from "../../../packages/protocol/src/index";
 import { doubleAgentPrepareCover,doubleAgentPrepareDisinformation,diplomatProtectPlayer,generalIssueOrder,intelOfficerReplaceMission,passAccusation,passMarket,passPreparation,programMilitaryAction,programSoldierBoostedAttack,projectGameView,purchaseMarketCard,repairSabotagedStack,saboteurMarketCard,saboteurMarketPlayer,saboteurMilitarySabotage,selectMissionDraft,spyPlanClandestineIntel,spyPrepareCounterIntel,strategistIntervene,strategistPassIntervention,strategistPlanMarket,submitAccusation,submitTruth,setPlayerConnection,timeoutAccusation,timeoutMarket,timeoutMilitaryProgramming,timeoutPreparation,timeoutTruth,type AccusationType,type GameState,type GeneralOrderType,type IntelType,type MilitaryActionType } from "../../../packages/game-core/src/index";
 
 import { resolveAutomaticMilitaryPhases } from "./automatic-phases";
@@ -22,7 +23,7 @@ export class InMemoryGameRepository implements GameRepository {
     this.games.set(game.id,game);return true;
   }
 }
-export interface Connection {playerId:PlayerId;send(message:ServerMessage):void}
+export interface Connection {playerId:PlayerId;send(message:ServerMessage):void;/** Messages between players. Absent: this connection does not show them. */talk?(message:TalkMessage):void}
 export class ConnectionHub {
   private byGame=new Map<GameId,Map<PlayerId,Connection>>();
   connect(gameId:GameId,c:Connection){let m=this.byGame.get(gameId);if(!m){m=new Map();this.byGame.set(gameId,m);}m.set(c.playerId,c);}
@@ -34,6 +35,7 @@ export class ConnectionHub {
     if(!connections.size)this.byGame.delete(gameId);
     return true;
   }
+  talk(gameId:GameId,playerId:PlayerId,message:TalkMessage){this.byGame.get(gameId)?.get(playerId)?.talk?.(message);}
   send(gameId:GameId,playerId:PlayerId,message:ServerMessage){this.byGame.get(gameId)?.get(playerId)?.send(message);}
   broadcastProjected(game:GameState){
     for(const [pid,c] of this.byGame.get(game.id)??[]){

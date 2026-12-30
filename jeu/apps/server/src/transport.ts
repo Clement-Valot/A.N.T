@@ -1,6 +1,8 @@
 import {z} from "zod";
 import {ARMIES,SPECIAL_ROLES,SOLDIER_ROLE} from "../../../packages/game-data/src/index";
 import type {CommandEnvelope,CommandResult,GameId,PlayerId,ServerMessage} from "../../../packages/protocol/src/index";
+import type {TalkMessage} from "../../../packages/protocol/src/talk";
+import {isTalk,type TalkRoom} from "./talk";
 import {AuthoritativeGameService,ConnectionHub,type Connection} from "./index";
 
 const id=z.string().min(1).max(128);
@@ -64,7 +66,9 @@ export function failWebSocket(socket:Pick<DeliverySocket,"readyState"|"terminate
 }
 export class JsonSocketConnection implements Connection {
  constructor(public readonly playerId:PlayerId,private readonly socket:DeliverySocket){}
- send(message:ServerMessage){
+ send(message:ServerMessage){this.write(message);}
+ talk(message:TalkMessage){this.write(message);}
+ private write(message:ServerMessage|TalkMessage){
   if(this.socket.readyState===undefined||this.socket.readyState===1){
    const raw=JSON.stringify(message);
    this.socket.send(raw,error=>{if(error)failWebSocket(this.socket);});
@@ -78,7 +82,7 @@ export class RealtimeGateway {
  // A disconnect write already in flight finishes before the replacement's
  // presence is reconciled. Read desired presence when the queued job runs.
  private presence=new Map<string,Promise<void>>();
- constructor(private readonly service:AuthoritativeGameService,private readonly hub:ConnectionHub){}
+ constructor(private readonly service:AuthoritativeGameService,private readonly hub:ConnectionHub,private readonly talk?:TalkRoom){}
  private async syncPresence(principal:SessionPrincipal){
    const key=JSON.stringify([principal.gameId,principal.playerId]);
    const previous=this.presence.get(key)??Promise.resolve();
@@ -101,6 +105,7 @@ export class RealtimeGateway {
      const view=await this.service.reconnect(principal.gameId,connection);
      if(!view)return undefined;
      await this.syncPresence(principal);
+     if(this.isActive(principal,connection))this.talk?.sync(principal.gameId,principal.playerId);
      return connection;
    }catch(error){
      if(this.hub.disconnect(principal.gameId,connection))await this.syncPresence(principal).catch(()=>{});
@@ -114,6 +119,13 @@ export class RealtimeGateway {
    // An engaged command may commit after replacement; never send its private
    // result to the superseded socket. Recovery uses the original ID on the new one.
    connection.send({type:"COMMAND_RESULT",result:this.isActive(principal,connection)?result:{ok:false,commandId:result.commandId,code:"UNAUTHORIZED",message:"CONNECTION_REPLACED"}});
+ }
+ /** True when the frame was a message to other players, already handled: no command result follows. */
+ async receiveTalk(principal:SessionPrincipal,raw:string,connection?:JsonSocketConnection):Promise<boolean>{
+   if(!this.talk)return false;
+   const value=safeJson(raw);if(!isTalk(value))return false;
+   if(this.isActive(principal,connection))await this.talk.receive(principal.gameId,principal.playerId,value);
+   return true;
  }
  async receive(principal:SessionPrincipal,raw:string,connection?:JsonSocketConnection):Promise<CommandResult>{
    const parsed=commandEnvelopeSchema.safeParse(safeJson(raw));
