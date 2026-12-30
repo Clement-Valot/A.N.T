@@ -36,14 +36,15 @@ export function StageDecisionPanel({view,connected,pending,message,onSubmit}:{vi
  useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
  if(!view.own||(view.phase!=="MISSION_DRAFT"&&view.phase!=="PREPARATION"))return null;
  const draft=view.phase==="MISSION_DRAFT",locked=draft?view.own.missionDraft.locked:view.own.preparation.ready,command=stageCommand(view,ids),disabled=!connected||pending||locked;
+ const send=()=>{if(command&&!disabled&&!sent.current){sent.current=true;setConfirm(false);onSubmit(command);}};
  const selected=locked?view.own.missionDraft.selected.map(m=>m.id):ids;
  return <section className="stage-decision" aria-label={draft?"Choix des missions":"Fin de préparation"} aria-busy={pending}>
   <h3 id="stage-decision-heading" className="sr-only" tabIndex={-1}>{draft?"Choisir mes missions":"Terminer ma préparation"}</h3>
   {message&&<p role="status">{message}</p>}{pending&&<p role="status">Envoi en cours…</p>}
   {draft&&<><p className="lead">Une seule collective au maximum.</p><div className="mission-list">{view.own.missionDraft.offered.map(m=><button key={m.id} type="button" aria-pressed={selected.includes(m.id)} className={`mission-card paper${selected.includes(m.id)?" mission-selected":""}`} disabled={disabled||confirm} onClick={()=>setIds(current=>current.includes(m.id)?current.filter(id=>id!==m.id):current.length<2?[...current,m.id]:current)}><span className="stamp" aria-hidden="true">{selected.includes(m.id)?"Retenue":"Secret"}</span><strong>{m.name}</strong>{m.description&&<span>{m.description}</span>}<span>{missionKind(m)}</span></button>)}</div></>}
   <div className={`action-bar${locked?"":" action-bar-own"}`}>{locked?<p><strong>{draft?"Sélection verrouillée":"Préparation terminée"}.</strong> En attente des autres joueurs.</p>:confirm?<div className="military-confirmation" role="group" aria-label="Confirmation de la décision">
-   {draft?<p>Conserver : {ids.map(id=>view.own!.missionDraft.offered.find(m=>m.id===id)?.name).join(" ; ")} ?</p>:<p>Terminer votre préparation ? Vous ne pourrez plus utiliser de pouvoir de préparation pendant cette manche.</p>}
-   <p>Ce choix sera définitif.</p><div className="actions"><button type="button" disabled={disabled||!command} onClick={()=>{if(command&&!disabled&&!sent.current){sent.current=true;setConfirm(false);onSubmit(command);}}}>{draft?"Confirmer mes missions":"Confirmer la fin de préparation"}</button><button type="button" disabled={pending} className="secondary" onClick={()=>setConfirm(false)}>Revenir au choix</button></div>
-  </div>:<button type="button" disabled={disabled||!command} onClick={()=>setConfirm(true)}>{draft?"Vérifier mes missions":"Vérifier la fin de préparation"}</button>}</div>
+   <p>Conserver : {ids.map(id=>view.own!.missionDraft.offered.find(m=>m.id===id)?.name).join(" ; ")} ?</p>
+   <p>Ce choix sera définitif.</p><div className="actions"><button type="button" disabled={disabled||!command} onClick={send}>Confirmer mes missions</button><button type="button" disabled={pending} className="secondary" onClick={()=>setConfirm(false)}>Revenir au choix</button></div>
+  </div>:draft?<button type="button" disabled={disabled||!command} onClick={()=>setConfirm(true)}>Vérifier mes missions</button>:<button type="button" disabled={disabled||!command} onClick={send}>Terminer ma préparation</button>}</div>
  </section>;
 }

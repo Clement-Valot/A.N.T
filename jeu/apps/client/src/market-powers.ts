@@ -1,29 +1,29 @@
 import type {ClientCommand,GameView,MarketPowerKind} from "../../../packages/protocol/src/index";
 
-export const powerLabels:Record<MarketPowerKind,string>={STRATEGIST_PLAN_MARKET:"Planification du Stratège",SABOTEUR_MARKET_CARD:"Sabotage de carte",SABOTEUR_MARKET_PLAYER:"Sabotage de joueur"};
+export const powerLabels:Record<MarketPowerKind,string>={STRATEGIST_PLAN_MARKET:"Achat planifié",SABOTEUR_MARKET_CARD:"Sabotage de carte",SABOTEUR_MARKET_PLAYER:"Sabotage de joueur"};
 export const isMarketPower=(command:ClientCommand)=>command.type in powerLabels;
 export const visiblePowerCards=(view:GameView)=>view.market?.rows.filter(row=>!row.locked).flatMap(row=>row.slots.flatMap(card=>card?[card]:[]))??[];
 export function powerAvailability(view:GameView,playerId:string):string|null {
   const own=view.own,p=own?.marketPowers;
   if(!own||!p||!playerId||!view.players.some(player=>player.id===playerId))return "Données privées indisponibles.";
-  if(view.phase!=="PREPARATION")return "Programmation disponible uniquement en PREPARATION.";
-  if(own.preparation.ready)return "Préparation terminée : programmation verrouillée.";
+  if(view.phase!=="PREPARATION")return "À utiliser pendant la préparation.";
+  if(own.preparation.ready)return "Préparation terminée.";
   if(own.roleId==="STRATEGIST"&&p.strategist){
     const s=p.strategist;
     if(s.usedThisRound===true)return "Pouvoir déjà utilisé cette manche.";
-    if(s.chargesRemaining===0)return "Aucune charge disponible.";
-    if(s.usedThisRound!==false||s.chargesRemaining===null)return "Disponibilité inconnue.";
+    if(s.chargesRemaining===0)return "Aucune charge restante.";
+    if(s.usedThisRound!==false||s.chargesRemaining===null)return "Informations indisponibles pour le moment.";
     return null;
   }
   if(own.roleId==="SABOTEUR"&&p.saboteur){
     const s=p.saboteur;
     if(s.anySabotageUsedThisRound===true||s.marketUsedThisRound===true)return "Pouvoir déjà utilisé cette manche.";
     if(s.tokensRemaining===0)return "Aucun jeton disponible.";
-    if(s.marketUses!==null&&s.marketUses>=2)return "Limite des deux usages Marché atteinte.";
-    if(s.tokensRemaining===null||s.marketUses===null||s.anySabotageUsedThisRound!==false||s.marketUsedThisRound!==false)return "Disponibilité inconnue.";
+    if(s.marketUses!==null&&s.marketUses>=2)return "Limite atteinte : deux sabotages du marché par partie.";
+    if(s.tokensRemaining===null||s.marketUses===null||s.anySabotageUsedThisRound!==false||s.marketUsedThisRound!==false)return "Informations indisponibles pour le moment.";
     return null;
   }
-  return "Données du pouvoir indisponibles.";
+  return "Informations indisponibles pour le moment.";
 }
 export function marketPowerCommand(view:GameView,playerId:string,kind:MarketPowerKind,target:string):ClientCommand|null {
   if(powerAvailability(view,playerId)||!target)return null;

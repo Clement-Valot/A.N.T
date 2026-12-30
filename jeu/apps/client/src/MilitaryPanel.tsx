@@ -11,6 +11,7 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
 }) {
   const [action, setAction] = useState<MilitaryChoice>("ATTACK");
   const [target, setTarget] = useState("");
+  // Only the boosted attack, usable once in the game, asks twice.
   const [confirming, setConfirming] = useState(false);
   const [boost,setBoost]=useState(false);
   useEffect(()=>{setBoost(false);},[view.gameId,view.round,playerId]);
@@ -21,6 +22,8 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
   if (!programming) return null;
   const military = view.own?.military;
   const command = boost&&action==="ATTACK"?soldierAttackCommand(view,playerId,target):militaryCommand(view, playerId, action, target);
+  const boosted=boost&&action==="ATTACK";
+  const send=()=>{if(command&&canProgram&&!pending&&!view.own?.military?.locked){setConfirming(false);onSubmit(command);}};
   const targetName = (id: string) => view.players.find(player => player.id === id)?.displayName ?? id;
   const disabled = !canProgram || pending || !!military?.locked;
 
@@ -56,14 +59,14 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
         {action==="ATTACK"&&view.own?.roleId==="SOLDIER"&&view.own.soldierAttack?.canProgram&&<label className="boost" htmlFor="soldier-boost"><input id="soldier-boost" type="checkbox" checked={boost} disabled={disabled||confirming} onChange={event=>setBoost(event.target.checked)}/> Utiliser mon attaque renforcée : +2 Force, une seule fois dans la partie</label>}
         <div className="action-bar action-bar-own">
           {confirming ? <div role="group" aria-label="Confirmation de programmation">
-            <p><strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong> pour {price(militaryChoices[action].cost).toLowerCase()}{boost&&action==="ATTACK"?", avec l’attaque renforcée":""}. Ce choix sera définitif.</p>
+            <p><strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong> pour {price(militaryChoices[action].cost).toLowerCase()}, avec l’attaque renforcée. Vous ne pourrez plus l’utiliser ensuite.</p>
             <div className="actions">
-              <button type="button" disabled={disabled || !command} onClick={() => { if (command && !disabled) { setConfirming(false); onSubmit(command); } }}>Confirmer et verrouiller</button>
+              <button type="button" disabled={disabled || !command} onClick={send}>Confirmer l’attaque renforcée</button>
               <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>Revenir au choix</button>
             </div>
           </div> : <>
-            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : touchez votre cible sur la carte.`:<strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong>}</p>
-            <div className="actions"><button type="button" disabled={disabled || !command} onClick={() => setConfirming(true)}>{pending ? "Envoi en cours…" : "Vérifier mon action"}</button></div>
+            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : touchez votre cible sur la carte.`:<><strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong> · {price(militaryChoices[action].cost)}</>}</p>
+            <div className="actions"><button type="button" disabled={disabled || !command} onClick={boosted?() => setConfirming(true):send}>{pending ? "Envoi en cours…" : "Valider mon action"}</button></div>
           </>}
         </div>
       </>}

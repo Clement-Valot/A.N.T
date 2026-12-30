@@ -22,11 +22,11 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picking}:{view:GameV
   };
   const pawn=(id:string)=>{
     const player=view.players.find(p=>p.id===id);if(!player)return null;
-    const me=id===playerId,moving=drag?.id===id?drag:null,target=picking?.target===id;
+    const me=id===playerId,moving=drag?.id===id?drag:null,target=picking?.target===id,barred=!!picking&&(me?!picking.self:!!picking.excluded?.includes(id));
     const at:Place|undefined=me?(own&&{armies:[own],...HOME[own]}):board[id],armies=moving?.armies??at?.armies??[];
     const force=me?view.own?.score.cardsPM:knownAbout(view,id).force,name=me?"Vous":player.displayName;
-    return <button key={id} type="button" data-player={id} data-armies={armies.join(" ")||"NONE"} aria-pressed={picking&&!me?target:undefined} disabled={!!picking&&me}
-      className={`token${me?" token-me":""}${target?" token-target":""}${id===active?" token-active":""}${player.isConnected?"":" token-away"}${moving?" token-dragging":""}`}
+    return <button key={id} type="button" data-player={id} data-armies={armies.join(" ")||"NONE"} aria-pressed={picking&&!barred?target:undefined} disabled={barred}
+      className={`token${me?" token-me":""}${picking&&!barred?" token-pick":""}${target?" token-target":""}${id===active?" token-active":""}${player.isConnected?"":" token-away"}${moving?" token-dragging":""}`}
       style={{...(at?{left:`${at.x*100}%`,top:`${at.y*100}%`,zIndex:Math.round(at.y*100)}:{}),...(moving?{transform:`translate(${moving.x}px,${moving.y}px)`}:{})}}
       onPointerDown={e=>{if(e.button||me)return;const box=e.currentTarget.getBoundingClientRect();justDragged.current=false;
         start.current={x:e.clientX,y:e.clientY,gapX:e.clientX-box.x-box.width/2,gapY:e.clientY-box.y-62,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}
@@ -44,7 +44,7 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picking}:{view:GameV
     </button>;
   };
   const others=view.players.filter(p=>p.id!==playerId).map(p=>p.id),unknown=others.filter(id=>!board[id]);
-  const targetName=view.players.find(p=>p.id===picking?.target)?.displayName;
+  const targetName=picking?.target===playerId?"vous":view.players.find(p=>p.id===picking?.target)?.displayName;
   return <section className={`world${picking?" world-picking":""}`} aria-label="Carte des armées">
     <div className="world-scene" ref={map} data-zone="MAP"><img className="world-picture" src={IMAGES.map} alt="" draggable={false}/>
       {ARMY_ORDER.map(a=><span key={a} className={`zone-name zone-${a}`} aria-hidden="true">{zoneLabel[a]}</span>)}
@@ -52,7 +52,7 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picking}:{view:GameV
     </div>
     <div className={`tray${unknown.length||drag?"":" tray-empty"}`} data-zone="NONE" role="group" aria-label="Armée inconnue"><span className="tray-name" aria-hidden="true">Armée inconnue</span>{unknown.map(pawn)}
       {picking&&(targetName?<button type="button" className="world-hint" onClick={()=>onOpen(picking.target)}>Cible : {targetName}. <u>Son profil</u></button>
-        :<p className="world-hint" role="status">Touchez votre cible</p>)}
+        :<p className="world-hint" role="status">Touchez {picking.self?"un joueur, ou vous":"votre cible"}</p>)}
     </div>
   </section>;
 }

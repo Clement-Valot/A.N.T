@@ -14,19 +14,19 @@ const render=(v:GameView,pending=false,message="")=>renderToStaticMarkup(<Repair
 describe("141D repair UI and existing authoritative contract",()=>{
   it("lists only own sabotaged stacks, requires selection and shows no fabricated balance",()=>{
     const f=fixture(),v=core.projectGameView(f.game,f.buyer);
-    expect(render(v)).toContain(f.stackId);expect(render(v)).toContain('id="repair-stack"');expect(render(v)).not.toContain("Confirmer la réparation");
+    expect(render(v)).toContain(f.stackId);expect(render(v)).toContain('name="repair-stack"');expect(render(v)).toContain("Réparer pour 1 pièce");
     expect(repairCommand(v,"")).toBeNull();expect(repairCommand(v,"other")).toBeNull();expect(repairCommand(v,f.stackId)).toEqual({type:"REPAIR_SABOTAGE",payload:{stackId:f.stackId}});
-    expect(render({...v,own:{...v.own!,resources:{coins:0,energy:0}}})).toContain("Pièces disponibles : 0");
-    expect(render({...v,own:{...v.own!,resources:{coins:null,energy:null}}})).toContain("Indisponibles");
-    expect(render({...v,ownStacks:[]})).toContain("Aucune pile sabotée");expect(render({...v,own:null})).toContain("Données des piles indisponibles");
+    expect(render({...v,own:{...v.own!,resources:{coins:0,energy:0}}})).toContain("Il vous manque 1 pièce");
+    expect(render({...v,own:{...v.own!,resources:{coins:null,energy:null}}})).not.toContain("Il vous manque");
+    expect(render({...v,ownStacks:[]})).toContain("Rien à réparer");expect(render({...v,own:null})).toContain("Informations indisponibles");
     expect(render({...v,phase:"MARKET"})).toBe("");
   });
   it("pending and ready disable controls and refreshed repaired view removes the target",()=>{
     const f=fixture(),v=core.projectGameView(f.game,f.buyer);
     expect(render(v,true)).toContain('aria-busy="true"');expect(render(v,true)).toContain('disabled');
-    const ready={...v,own:{...v.own!,preparation:{...v.own!.preparation,ready:true}}};expect(repairCommand(ready,f.stackId)).toBeNull();expect(render(ready)).toContain("réparations verrouillées");
+    const ready={...v,own:{...v.own!,preparation:{...v.own!.preparation,ready:true}}};expect(repairCommand(ready,f.stackId)).toBeNull();expect(render(ready)).toContain("Préparation terminée");
     const after=core.projectGameView(core.repairSabotagedStack(f.game,f.buyer,f.stackId),f.buyer);
-    expect(render(after,false,"Réparation acceptée par le serveur.")).toContain("Réparation acceptée");expect(render(after)).not.toContain('id="repair-stack"');
+    expect(render(after,false,"Réparation acceptée par le serveur.")).toContain("Réparation acceptée");expect(render(after)).not.toContain('name="repair-stack"');
     for(const code of ["INSUFFICIENT_COINS","STACK_NOT_SABOTAGED","INVALID_PHASE","PREPARATION_ALREADY_COMPLETED","VERSION_CONFLICT"])expect(render(v,false,repairError(code))).not.toContain(code);
   });
   it.each(["SOLDIER","DIPLOMAT","SPY","DOUBLE_AGENT","MECHANIC","STRATEGIST","GENERAL","SABOTEUR","INTEL_OFFICER"] as RoleId[])("repairs for role %s at exactly one coin, without changing cards, PM or Saboteur charges",role=>{

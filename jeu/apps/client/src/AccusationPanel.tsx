@@ -49,6 +49,8 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   const intervene:WindowCommand={type:"STRATEGIST_INTERVENE",payload:{attackerId:attacker}};
   const submit:WindowCommand={type:"SUBMIT_ACCUSATION",payload:{targetPlayerId:target,accusationType:type,
     ...(type!=="ROLE"&&army?{armyId:army}:{}),...(type!=="ARMY"&&role?{roleId:role}:{})}};
+  /** Everyday choices leave at the first press; only the cancellation, usable once in the game, asks twice. */
+  const send=(command:WindowCommand)=>{if(!disabled&&canSend(command))onSubmit(command);};
   const propose=(command:WindowCommand,summary:string)=>{
     if(!disabled&&canSend(command))setConfirmation({command,summary,key});
   };
@@ -76,8 +78,8 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
             <Choices name="accusation-role" labelledBy="accusation-role-title" value={role} options={accusationRoles.map(r=>[r,roleLabel(r)])} onChange={v=>setRole(v as RoleId)}/></>}
           {!confirmation&&<div className="action-bar action-bar-own">
           <div className="actions">
-            <button type="button" disabled={!canSend(submit)} onClick={()=>propose(submit,`Accuser ${name(target)} : ${typeLabel[type]}${type!=="ROLE"?` · ${armyLabel(army)}`:""}${type!=="ARMY"?` · ${roleLabel(role)}`:""} ?`)}>Vérifier mon accusation</button>
-            <button type="button" className="secondary" disabled={!canSend(pass)} onClick={()=>propose(pass,"Passer votre accusation pour cette manche ?")}>Passer mon accusation</button>
+            <button type="button" disabled={!canSend(submit)} onClick={()=>send(submit)}>Valider mon accusation</button>
+            <button type="button" className="secondary" disabled={!canSend(pass)} onClick={()=>send(pass)}>Passer mon accusation</button>
           </div></div>}
         </fieldset>
       </>:<p>Accusation indisponible pour le moment.</p>}
@@ -85,23 +87,20 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
     {strategistInterventionPresent(view)&&<section className="strategist-panel" aria-labelledby="strategist-heading">
       <h3 id="strategist-heading" tabIndex={-1}>Intervention du Stratège</h3>
       {strategist?<>
-        <p>Charges restantes : {strategist.chargesRemaining}</p>
+        <p>Annulez une attaque, une seule fois dans la partie.</p>
         {strategist.respondedThisRound?<div className="decision-summary" role="status">
           <p>Réponse verrouillée : {strategist.decision==="INTERVENE"?"intervention":"passage"}.</p>
           {strategist.cancelledAttackPlayerId&&<p>Attaque annulée : {name(strategist.cancelledAttackPlayerId)}</p>}
         </div>:<fieldset disabled={choosing}>
           <legend>Votre réponse privée</legend>
-          {strategist.chargesRemaining<=0?<p>Aucune charge disponible. Votre intervention n’est pas requise pour terminer la fenêtre.</p>
+          {strategist.chargesRemaining<=0?<p>Vous avez déjà utilisé votre intervention.</p>
             :strategist.eligibleAttacks===undefined?<p>Liste des attaques indisponible dans la vue serveur.</p>
             :!strategist.eligibleAttacks.length?<p>Aucune attaque révélée admissible. Vous pouvez passer votre intervention.</p>
-            :<><label htmlFor="strategist-attack">Attaque révélée à annuler</label>
-              <select id="strategist-attack" value={attacker} onChange={e=>setAttacker(e.target.value)}>
-                <option value="">Choisir une attaque</option>
-                {strategist.eligibleAttacks.map(a=><option key={a.attackerId} value={a.attackerId}>{name(a.attackerId)} → {name(a.targetPlayerId)}</option>)}
-              </select></>}
+            :<><p className="choice-title" id="strategist-attack-title">Quelle attaque annuler ?</p>
+              <Choices name="strategist-attack" labelledBy="strategist-attack-title" value={attacker} options={strategist.eligibleAttacks.map(a=>[a.attackerId,`${name(a.attackerId)} attaque ${name(a.targetPlayerId)}`] as const)} onChange={setAttacker}/></>}
           <div className="actions">
-            <button type="button" disabled={!canSend(intervene)} onClick={()=>propose(intervene,`Annuler l’attaque de ${name(attacker)} et utiliser une charge ?`)}>Vérifier mon intervention</button>
-            <button type="button" className="secondary" disabled={!canSend(strategistPass)} onClick={()=>propose(strategistPass,"Passer votre intervention pour cette manche ?")}>Passer mon intervention</button>
+            <button type="button" disabled={!canSend(intervene)} onClick={()=>propose(intervene,`Annuler l’attaque de ${name(attacker)} et utiliser votre unique intervention ?`)}>Vérifier mon intervention</button>
+            <button type="button" className="secondary" disabled={!canSend(strategistPass)} onClick={()=>send(strategistPass)}>Passer mon intervention</button>
           </div>
         </fieldset>}
       </>:<p>État d’intervention indisponible. Attendez une vue serveur à jour.</p>}

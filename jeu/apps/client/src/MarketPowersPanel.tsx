@@ -1,56 +1,40 @@
-import {decisionKey} from "./decision-key";
 import React,{useEffect,useState} from "react";
 import type {ClientCommand,GameView,MarketPowerKind,MarketPowerHistoryEntry} from "../../../packages/protocol/src/index";
 import {marketPowerCommand,powerAvailability,powerLabels,visiblePowerCards} from "./market-powers";
+import {PowerCard,timesLeft} from "./PowerCard";
+import {jetons} from "./MilitarySabotagePanel";
+import {MarketCard} from "./MarketPanel";
+import {Choices} from "./Choices";
 import {marketPowersPresent} from "./specialized-panels";
 
+const WHY={PURCHASE:"achat",PRICE_FLOOR:"la carte était déjà gratuite",CARD_BOUGHT_BY_OTHER:"un autre joueur l’a achetée",OTHER_CARD_BOUGHT:"vous avez acheté une autre carte",MARKET_PASSED:"vous avez passé votre tour",TARGET_PASSED:"ce joueur a passé son tour",ROUND_CLOSED:"la manche est finie"} as const;
 export function MarketPowersPanel({view,playerId,connected,pending,message,onSubmit}:{view:GameView;playerId:string;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
   const strategist=view.own?.roleId==="STRATEGIST",saboteur=view.own?.roleId==="SABOTEUR";
   const [kind,setKind]=useState<MarketPowerKind>(strategist?"STRATEGIST_PLAN_MARKET":"SABOTEUR_MARKET_CARD");
-  const [target,setTarget]=useState("");const [confirming,setConfirming]=useState(false);
-  const key=decisionKey(view);
-  useEffect(()=>{setConfirming(false);},[key,pending,connected]);
-  useEffect(()=>{setTarget("");setConfirming(false);setKind(strategist?"STRATEGIST_PLAN_MARKET":"SABOTEUR_MARKET_CARD");},[view.gameId,view.round,playerId,strategist]);
-  useEffect(()=>{if(target&&(kind==="SABOTEUR_MARKET_PLAYER"?!view.players.some(p=>p.id===target&&p.id!==playerId):!visiblePowerCards(view).some(c=>c.instanceId===target))){setTarget("");setConfirming(false);}},[view,kind,target,playerId]);
+  const [target,setTarget]=useState("");
+  useEffect(()=>{if(target&&(kind==="SABOTEUR_MARKET_PLAYER"?!view.players.some(p=>p.id===target&&p.id!==playerId):!visiblePowerCards(view).some(c=>c.instanceId===target)))setTarget("");},[view,kind,target,playerId]);
   if(!marketPowersPresent(view))return null;
   const p=view.own?.marketPowers,s=strategist?p?.strategist:undefined,b=saboteur?p?.saboteur:undefined;
   const cards=visiblePowerCards(view),reason=powerAvailability(view,playerId),command=marketPowerCommand(view,playerId,kind,target);
-  const disabled=!connected||pending||!!reason;
   const playerName=(id:string)=>view.players.find(p=>p.id===id)?.displayName??id;
   const cardName=(id:string)=>cards.find(c=>c.instanceId===id)?.name??id;
-  const targetLabel=kind==="SABOTEUR_MARKET_PLAYER"?playerName(target):cardName(target);
-  const count=(n:number|null|undefined)=>n??"Inconnu";
+  const onPlayer=kind==="SABOTEUR_MARKET_PLAYER",done=p?.programming??[],past=p?.history.entries.filter(e=>!done.some(d=>d.id===e.id))??[];
   const entry=(e:MarketPowerHistoryEntry)=><li key={e.id}>
-    <strong>{powerLabels[e.kind]}</strong> · Manche {e.round} · {e.target.kind==="CARD"?e.target.name??e.target.cardInstanceId:playerName(e.target.targetPlayerId)}
-    <p>{!e.result?"Programmation enregistrée — résultat en attente.":e.result.status==="APPLIED"?(e.kind==="STRATEGIST_PLAN_MARKET"?`Planification appliquée. Économie personnelle : ${e.result.coinsSaved??"indisponible"} pièce(s).`:"Sabotage déclenché lors d’un achat."):"Résolution sans effet."}
-    {e.result&&<> Motif : {({PURCHASE:"Achat",PRICE_FLOOR:"Prix plancher",CARD_BOUGHT_BY_OTHER:"Carte achetée par un autre joueur",OTHER_CARD_BOUGHT:"Autre carte achetée",MARKET_PASSED:"Tour passé",TARGET_PASSED:"Cible ayant passé son tour",ROUND_CLOSED:"Manche terminée"} as const)[e.result.reason]} · Manche de résolution {e.result.round}.</>}</p>
+    <strong>{powerLabels[e.kind]}</strong>, manche {e.round} : {e.target.kind==="CARD"?e.target.name??"carte inconnue":playerName(e.target.targetPlayerId)}.{" "}
+    {!e.result?"Résultat en attente.":e.result.status!=="APPLIED"?`Sans effet : ${WHY[e.result.reason]}.`:e.kind==="STRATEGIST_PLAN_MARKET"?`Économie : ${e.result.coinsSaved??"montant inconnu"}${typeof e.result.coinsSaved==="number"?` pièce${e.result.coinsSaved>1?"s":""}`:""}.`:"Réussi : l’acheteur a payé plus cher."}
   </li>;
-  return <section className="market-powers military-panel" aria-label={strategist?"Pouvoir Marché du Stratège":"Pouvoirs Marché du Saboteur"} aria-busy={pending}>
-    <h2 id="market-powers-heading" tabIndex={-1}>{strategist?"Planification du Stratège":"Sabotages du Marché"}</h2>
-    {strategist?<p>Charges de planification restantes : {count(s?.chargesRemaining)}</p>:<><p>Jetons partagés restants : {count(b?.tokensRemaining)}</p><p>Usages Marché consommés : {count(b?.marketUses)} / 2</p></>}
-    <p role="status">{pending?"Envoi en cours…":!connected?"Connexion indisponible. Resynchronisez avant toute programmation.":reason??"Pouvoir disponible."}</p>
-    {message&&<p role="status">{message}</p>}
-    {view.phase==="PREPARATION"&&<>
-      <fieldset disabled={disabled||confirming}>
-        <legend>Programmer mon pouvoir Marché</legend>
-        {saboteur&&<><label htmlFor="market-power-kind">Type de sabotage</label><select id="market-power-kind" value={kind} onChange={e=>{setKind(e.target.value as MarketPowerKind);setTarget("");setConfirming(false);}}><option value="SABOTEUR_MARKET_CARD">Sabotage de carte</option><option value="SABOTEUR_MARKET_PLAYER">Sabotage de joueur</option></select></>}
-        <label htmlFor="market-power-target">{kind==="SABOTEUR_MARKET_PLAYER"?"Joueur à saboter":"Carte visible ciblée"}</label>
-        <select id="market-power-target" value={target} onChange={e=>setTarget(e.target.value)}>
-          <option value="">Choisir une cible</option>
-          {kind==="SABOTEUR_MARKET_PLAYER"?view.players.filter(p=>p.id!==playerId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>):cards.map(c=><option key={c.instanceId} value={c.instanceId}>{c.name} · {c.tier}</option>)}
-        </select>
-        {kind!=="SABOTEUR_MARKET_PLAYER"&&cards.length===0&&<p>Aucune carte visible disponible.</p>}
-      </fieldset>
-      {confirming?<div className="military-confirmation" role="group" aria-label="Confirmation du pouvoir Marché"><p>{powerLabels[kind]} : {targetLabel}. Une charge sera consommée après acceptation. Cette programmation sera verrouillée pour la manche.</p><div className="actions"><button disabled={disabled||!command} onClick={()=>{if(command&&!disabled){setConfirming(false);onSubmit(command);}}}>Confirmer mon pouvoir</button><button className="secondary" disabled={pending} onClick={()=>setConfirming(false)}>Revenir au choix</button></div></div>:<button disabled={disabled||!command} onClick={()=>setConfirming(true)}>Vérifier mon pouvoir</button>}
-    </>}
-    <h3>Programmations personnelles</h3>
-    {p?.programming.length?<ul>{p.programming.map(entry)}</ul>:<p>Aucune programmation documentée.</p>}
-    {s?.plannedCardInstanceId&&<p>Cible actuellement planifiée : {cardName(s.plannedCardInstanceId)}</p>}
-    {b?.activeCardTargets.map(c=><p key={c.cardInstanceId}>Marqueur personnel de carte : {cardName(c.cardInstanceId)}</p>)}
-    {b?.playerTargets.map((t,i)=><p key={i}>Sabotage personnel : {playerName(t.targetPlayerId)} · Manche {t.round} · {t.consumed?"Marqueur consommé":"Marqueur non consommé"}</p>)}
-    <details><summary>Historique privé des pouvoirs</summary>
-      <p>{p?.history.availability==="AVAILABLE"?"Historique disponible.":p?.history.availability==="PARTIAL"?"Historique partiel : les résultats anciens manquants sont indisponibles.":"Historique indisponible : aucun résultat ancien ne peut être déduit."}</p>
-      {p?.history.entries.length?<ul>{p.history.entries.map(entry)}</ul>:<p>Aucun résultat documenté.</p>}
-    </details>
-  </section>;
+  const programmed=done.length?<ul className="power-log">{done.map(entry)}</ul>:null;
+  const history=<details className="power-history"><summary>Mes résultats passés</summary>
+    {p?.history.availability!=="AVAILABLE"&&<p>{p?.history.availability==="PARTIAL"?"Historique partiel : les plus anciens résultats manquent.":"Historique indisponible."}</p>}
+    {past.length?<ul className="power-log">{past.map(entry)}</ul>:<p>Aucun pour l’instant.</p>}</details>;
+  const status=programmed??(reason?<p>{reason}</p>:null);
+  return <><PowerCard id="market-powers-heading" title={strategist?"Achat planifié":"Saboter le marché"}
+    text={strategist?"Choisissez une carte visible : si vous l’achetez cette manche, elle vous coûte 1 pièce de moins.":onPlayer?"Votre cible paiera 1 pièce de plus sur son achat de cette manche.":"Une carte ou un joueur : l’achat coûtera 1 pièce de plus."}
+    left={strategist?timesLeft(s?.chargesRemaining):`${jetons(b?.tokensRemaining)}${typeof b?.marketUses==="number"?`, ${Math.max(0,2-b.marketUses)} au marché`:""}`}
+    connected={connected} pending={pending} message={message} status={status} {...(onPlayer?{pick:{target,onPick:setTarget}}:{})} command={command}
+    recap={strategist?`Planifier l’achat de ${cardName(target)}.`:onPlayer?`Faire payer 1 pièce de plus à ${playerName(target)}.`:`Rendre ${cardName(target)} plus chère de 1 pièce, pour son prochain acheteur.`}
+    confirm={strategist?"Confirmer l’achat planifié":"Confirmer le sabotage du marché"} onSubmit={onSubmit}>
+    {saboteur&&<Choices name="market-power-kind" value={kind} options={[["SABOTEUR_MARKET_CARD","Une carte"],["SABOTEUR_MARKET_PLAYER","Un joueur"]]} onChange={v=>{setKind(v as MarketPowerKind);setTarget("");}}/>}
+    {!onPlayer&&(cards.length?<div className="market-slots">{cards.map(c=><MarketCard key={c.instanceId} card={c} selected={target===c.instanceId} disabled={!connected||pending} coins={null} onChoose={()=>setTarget(c.instanceId)}/>)}</div>:<p>Aucune carte visible.</p>)}
+  </PowerCard>{history}</>;
 }

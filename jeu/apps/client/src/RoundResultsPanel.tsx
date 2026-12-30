@@ -44,5 +44,3 @@ export function RoundResultsPanel({view}:{view:GameView}){
   </section>)}</details>}
  </section>;
 }
-/** Read first when a new round opens, then lower on the page. */
-export const roundResultsFirst=(view:GameView)=>view.phase==="PREPARATION";

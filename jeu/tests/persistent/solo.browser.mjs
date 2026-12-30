@@ -10,6 +10,8 @@ const page=await browser.newPage({viewport:{width:390,height:844}}),problems=[];
 const button=name=>page.getByRole("button",{name,exact:true}),title=page.locator(".phase-header h1"),began=Date.now();
 const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
 const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===10)throw e;}};
+// Everyday choices: one press.
+const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:500});await button(name).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
 try{
   await page.goto(url);await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
   await button("Compléter avec des joueurs automatiques").click();
@@ -20,15 +22,19 @@ try{
   await press("Vérifier mes missions","Confirmer mes missions");
   for(const round of [1,2]){
     await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText("Préparation").waitFor();
-    if(round===2){await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
-    await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
+    if(round===1){
+      await button("Aide du jeu").click();await page.locator(".help").getByText("En ce moment").waitFor();await shot("aide");await button("Fermer l’aide").click();
+      await button("Couper le son").click();await button("Remettre le son").click();
+    }
+    if(round===2){await page.locator(".moment").waitFor();await shot("fin-de-manche");await page.locator(".moment").click();await page.locator(".moment").waitFor({state:"detached"});await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
+    await once("Terminer ma préparation");
     await title.getByText("Marché").waitFor();const market=Date.now();await page.locator(".topbar .clock").waitFor();
     while(await title.textContent()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
     console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
     await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await page.locator(".token:not(.token-me)").first().click();
-    await press("Vérifier mon action","Confirmer et verrouiller");await title.getByText("Accusations").waitFor();
-    if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
-    await press("Passer mon accusation","Confirmer et verrouiller");
+    await once("Valider mon action");await title.getByText("Accusations").waitFor();
+    if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
+    await once("Passer mon accusation");
   }
   await page.locator(".phase-header .phase").filter({hasText:/Manche 3$/i}).waitFor({state:"attached"});
   assert.deepEqual(problems,[]);console.log(`Partie seul avec huit robots : OK (${Math.round((Date.now()-began)/1000)} s)`);

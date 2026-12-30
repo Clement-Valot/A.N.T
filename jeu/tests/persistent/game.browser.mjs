@@ -53,7 +53,11 @@ try{
   const target=name=>page.locator(".token").filter({hasText:name}).click();
   // Two players confirming at the very same moment: the server takes one, the other asks again.
   const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
+  let moments=0;
+  // Everyday choices: one press. The end of a round is shown in large, then closed by a tap.
+  const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:500});await button(name).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   await title.getByText("Choix des missions").waitFor();
+  await page.addLocatorHandler(page.locator(".moment"),async()=>{moments++;await page.locator(".moment").click({timeout:500}).catch(()=>{});});
   const card=page.locator("button.mission-card").first();
   assert.match(await card.innerText(),/[a-zé]{3,}.*\n(.*\n)?.*(Personnelle|Collective) · (Facile|Moyenne|Difficile) · \d PM/s);await shot("missions");
   const chosen=page.locator("button.mission-card").filter({hasText:"Personnelle"});await chosen.first().click();
@@ -81,20 +85,20 @@ try{
           if(shots)await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
           await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor();
         }
-        await press("Vérifier la fin de préparation","Confirmer la fin de préparation");
+        await once("Terminer ma préparation");
       }else if(step==="Marché"){
         if(!await button("Passer mon tour").isEnabled().catch(()=>false)){await page.waitForTimeout(30);continue;}
         await button("Passer mon tour").click();
       }else if(step==="Opérations militaires"){
         await choose(first?"Attaque":"Exercice");
         if(first){await target("Chloé");await shot("action");}
-        await press("Vérifier mon action","Confirmer et verrouiller");
+        await once("Valider mon action");
       }else if(step==="Accusations"){
         if(first){
           await target("David");await choose("Terre");await shot("accusation");
-          await press("Vérifier mon accusation","Confirmer et verrouiller");
-        }else await press("Passer mon accusation","Confirmer et verrouiller");
-        if(await page.locator(".strategist-panel").count())await press("Passer mon intervention","Confirmer et verrouiller");
+          await once("Valider mon accusation");
+        }else await once("Passer mon accusation");
+        if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
       }else if(step==="Instant de Vérité"){
         await shot("verite");
         assert.match(await results.innerText(),/manche 9/);
@@ -106,6 +110,7 @@ try{
     }
     await page.waitForTimeout(30);
   }
+  assert.ok(moments>=8,`Fins de manche vues : ${moments}`);
   const ranking=await page.locator(".final-results").innerText();
   assert.match(ranking,/Missions : .+\((non accomplie|accomplie, \d PM)\)/);assert.doesNotMatch(ranking,/SOLDIER|LAND|M_[A-Z]+_\d/);await shot("fin");
   const text=await page.locator("main").innerText();assert.equal(await results.locator("details section").count(),8);assert.doesNotMatch(text,/PERSONAL|COLLECTIVE\b ·/);

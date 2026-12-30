@@ -115,7 +115,7 @@ describe("M4.5 military presentation", () => {
     expect(html).toContain("touchez votre cible sur la carte");expect(html).not.toContain("player-");
     expect(html).not.toContain("NAVAL");
     expect(html).not.toContain("DOUBLE_AGENT");
-    expect(html).toContain("Vérifier mon action");
+    expect(html).toContain("Valider mon action");
     expect(html).not.toContain("Confirmer et verrouiller");
     expect(render({ ...view(), phase: "MARKET" })).toBe("");
   });

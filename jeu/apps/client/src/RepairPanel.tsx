@@ -1,31 +1,22 @@
-import {decisionKey} from "./decision-key";
-import React,{useEffect,useState} from "react";
+import React,{useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
+import {Choices} from "./Choices";
 import {repairCommand} from "./repair";
 
+/** Everyday choice: tap the construction, then one press. */
 export function RepairPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(command:ClientCommand)=>void}){
-  const [stackId,setStackId]=useState(""),[confirming,setConfirming]=useState(false);
-  const key=decisionKey(view);
-  useEffect(()=>{setConfirming(false);},[key,connected,pending]);
-  useEffect(()=>{setStackId("");setConfirming(false);},[view.gameId,view.round]);
-  useEffect(()=>{if(stackId&&!view.ownStacks?.some(s=>s.id===stackId&&s.sabotaged)){setStackId("");setConfirming(false);}},[view,stackId]);
+  const [chosen,setStackId]=useState("");
   if(view.phase!=="PREPARATION")return null;
-  const stacks=view.ownStacks?.filter(s=>s.sabotaged),command=repairCommand(view,stackId);
+  const stacks=view.ownStacks?.filter(s=>s.sabotaged),stackId=stacks?.length===1?stacks[0]!.id:chosen;
+  const command=repairCommand(view,stackId),coins=view.own?.resources?.coins;
   const disabled=!connected||pending||!view.own||view.own.preparation.ready;
-  const selected=stacks?.find(s=>s.id===stackId);
-  return <section className="repair-panel military-panel" aria-labelledby="repair-heading" aria-busy={pending}>
-    <h2 id="repair-heading">Réparer une pile sabotée</h2>
-    <p>Coût : 1 pièce par pile. Le serveur valide et débite la réparation ; les cartes et leurs PM sont conservés.</p>
-    <p>Pièces disponibles : {view.own?.resources?.coins??"Indisponibles"}</p>
-    {message&&<p role="status">{message}</p>}
-    {pending&&<p role="status">Envoi en cours…</p>}
-    {view.own?.preparation.ready&&<p>Préparation terminée : réparations verrouillées.</p>}
-    {!view.own||stacks===undefined?<p>Données des piles indisponibles.</p>:!stacks.length?<p>Aucune pile sabotée à réparer.</p>:<>
-      <fieldset disabled={disabled||confirming}><legend>Votre pile</legend>
-        <label htmlFor="repair-stack">Pile à réparer</label>
-        <select id="repair-stack" value={stackId} onChange={e=>setStackId(e.target.value)}><option value="">Choisir une pile</option>{stacks.map(s=><option key={s.id} value={s.id}>{s.activeCard.name} · {s.totalPM} PM · {s.id}</option>)}</select>
-      </fieldset>
-      {confirming?<div className="military-confirmation" role="group" aria-label="Confirmation de réparation"><p>Réparer {selected?.activeCard.name} pour 1 pièce ?</p><p>Le sabotage sera retiré uniquement après acceptation du serveur.</p><div className="actions"><button type="button" disabled={disabled||!command} onClick={()=>{if(command&&!disabled){setConfirming(false);onSubmit(command);}}}>Confirmer la réparation</button><button type="button" className="secondary" disabled={pending} onClick={()=>setConfirming(false)}>Revenir au choix</button></div></div>:<button type="button" disabled={disabled||!command} onClick={()=>setConfirming(true)}>Vérifier la réparation</button>}
-    </>}
+  return <section className="repair-panel power-card" aria-labelledby="repair-heading" aria-busy={pending}>
+    <h2 id="repair-heading">Construction sabotée</h2>
+    <p>−2 Force tant qu’elle n’est pas réparée. Réparer coûte 1 pièce.</p>
+    {message&&<p role="status">{message}</p>}{pending&&<p role="status">Envoi en cours…</p>}
+    {!view.own||stacks===undefined?<p>Informations indisponibles pour le moment.</p>:!stacks.length?<p>Rien à réparer.</p>:view.own.preparation.ready?<p>Préparation terminée.</p>:<>
+      <Choices name="repair-stack" value={stackId} disabled={disabled} options={stacks.map(s=>[s.id,`${s.activeCard.name} · ${s.totalPM} PM`] as const)} onChange={setStackId}/>
+      {coins===0&&<p>Il vous manque 1 pièce.</p>}
+      <div className="actions"><button type="button" disabled={disabled||!command||coins===0} onClick={()=>{if(command&&!disabled)onSubmit(command);}}>Réparer pour 1 pièce</button></div></>}
   </section>;
 }

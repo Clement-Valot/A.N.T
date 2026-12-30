@@ -1,6 +1,6 @@
-import {decisionKey} from "./decision-key";
+import React,{useState} from "react";
+import {PowerCard,timesLeft} from "./PowerCard";
 import {preparationPanel} from "./specialized-panels";
-import React,{useEffect,useRef,useState} from "react";
 import type {ClientCommand,GameView} from "../../../packages/protocol/src/index";
 
 export function spyCounterIntelCommand(view:GameView,target:string):ClientCommand|null {
@@ -19,21 +19,13 @@ export function spyCounterIntelError(code:string){
  }
 }
 export function SpyCounterIntelPanel({view,connected,pending,message,onSubmit}:{view:GameView;connected:boolean;pending:boolean;message:string;onSubmit:(c:ClientCommand)=>void}){
- const [target,setTarget]=useState(""),[confirm,setConfirm]=useState(false),sent=useRef(false);
- useEffect(()=>{setTarget("");setConfirm(false);sent.current=false;},[view.gameId,view.round,view.own?.roleId]);
- const key=decisionKey(view);
- useEffect(()=>{setConfirm(false);},[key,connected,pending]);
- useEffect(()=>{sent.current=false;},[view.gameVersion,connected,pending]);
+ const [target,setTarget]=useState("");
  if(!preparationPanel(view,"SPY"))return null;
- const p=view.own.spyCounterIntel,command=spyCounterIntelCommand(view,target),disabled=!connected||pending||!p?.canProgram;
+ const p=view.own.spyCounterIntel;
  const name=(id:string)=>view.players.find(x=>x.id===id)?.displayName??"Joueur indisponible";
- return <section className="counter-intel-panel military-panel" aria-label="Contre-renseignement" aria-busy={pending}>
-  <h2 id="spy-counter-intel-heading" tabIndex={-1}>Contre-renseignement</h2><p>Une utilisation par partie, sans coût en pièces ou énergie. Protégez un joueur, vous-même compris, contre le premier renseignement non bloqué par un Brouilleur pendant cette manche. La charge n’est pas remboursée si aucun renseignement ne survient.</p>
-  <p>Charges restantes : {p?.chargesRemaining??"Indisponibles"}.</p>
-  {message&&<p role="status">{message}</p>}{pending&&<p role="status">Envoi en cours…</p>}
-  {p?.usedThisRound&&p.targetPlayerId?<p>Protection programmée : <strong>{name(p.targetPlayerId)}</strong>. Décision enregistrée pour cette manche ; aucun résultat d’interception n’est communiqué.</p>:!p||p.chargesRemaining===null||p.usedThisRound===null?<p>Données de protection indisponibles. Aucune charge ni cible n’est déduite du carnet.</p>:view.own.preparation.ready?<p>Préparation terminée : aucune nouvelle programmation autorisée.</p>:!p.canProgram?<p>Protection indisponible pour cette manche.</p>:<>
-   <fieldset disabled={disabled||confirm}><legend>Programmer la protection</legend><label htmlFor="counter-intel-target">Joueur à protéger</label><select id="counter-intel-target" value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choisir un joueur</option>{view.players.map(x=><option key={x.id} value={x.id}>{x.displayName}</option>)}</select></fieldset>
-   {confirm?<div className="military-confirmation" role="group" aria-label="Confirmation de protection"><p>Protéger {name(target)} ? Une charge sera consommée immédiatement, sans remboursement.</p><div className="actions"><button type="button" disabled={disabled||!command} onClick={()=>{if(command&&!disabled&&!sent.current){sent.current=true;setConfirm(false);onSubmit(command);}}}>Confirmer la protection</button><button type="button" className="secondary" disabled={pending} onClick={()=>setConfirm(false)}>Revenir au choix</button></div></div>:<button type="button" disabled={disabled||!command} onClick={()=>setConfirm(true)}>Vérifier la protection</button>}
-  </>}
- </section>;
+ const status=p?.usedThisRound&&p.targetPlayerId?<p><strong>{name(p.targetPlayerId)}</strong> est protégé pour cette manche.</p>
+  :!p||p.chargesRemaining===null||p.usedThisRound===null?<p>Informations indisponibles pour le moment.</p>:view.own.preparation.ready?<p>Préparation terminée.</p>:!p.canProgram?<p>Indisponible pour cette manche.</p>:null;
+ return <PowerCard id="spy-counter-intel-heading" title="Contre-renseignement" text="Protégez un joueur, ou vous-même : le premier espionnage contre lui échoue pendant cette manche." left={timesLeft(p?.chargesRemaining)}
+  connected={connected} pending={pending} message={message} status={status} pick={{target,onPick:setTarget,self:true}} command={spyCounterIntelCommand(view,target)}
+  recap={`Protéger ${name(target)}. Utilisé même si personne ne l’espionne.`} confirm="Confirmer la protection" onSubmit={onSubmit}/>;
 }

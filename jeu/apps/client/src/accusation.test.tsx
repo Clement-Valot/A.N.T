@@ -92,8 +92,8 @@ describe("B2.1 UI and restoration",()=>{
   const render=(view:GameView,id="p2",pending=false)=>renderToStaticMarkup(<AccusationPanel view={view} playerId={id} connected={true} pending={pending} error="" canSend={command=>canSendWindowCommand(view,id,command)} onSubmit={()=>{}}/>);
   it("renders both panels only in the authorized phase and hides the Stratège panel from other roles",()=>{
     const html=render(projectGameView(fixture(),"p2"));
-    for(const label of ["Passer mon accusation","Intervention du Stratège","Player 3 → Player 4","Passer mon intervention"])expect(html).toContain(label);
-    expect(html).not.toContain("Player 6 → Player 1");
+    for(const label of ["Passer mon accusation","Intervention du Stratège","Player 3 attaque Player 4","Passer mon intervention"])expect(html).toContain(label);
+    expect(html).not.toContain("Player 6 attaque Player 1");
     expect(html).not.toContain("Confirmer et verrouiller");
     expect(html).not.toContain('value="p2"');
     expect(render(projectGameView(fixture(),"p1"),"p1")).not.toContain("Intervention du Stratège");

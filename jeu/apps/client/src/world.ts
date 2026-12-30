@@ -53,17 +53,18 @@ export function useBoard(view:GameView|null,playerId:string){
   return [board,move] as const;
 }
 /** A step that needs a target borrows the map: one tap on a player chooses them. */
-export type Picking={target:string;onPick:(id:string)=>void};
-export const WorldContext=createContext<{board:Board;setPicking:(picking:Picking|null)=>void}>({board:{},setPicking:()=>{}});
-export function useMapPicking(active:boolean,target:string,onPick:(id:string)=>void){
-  const {board,setPicking}=useContext(WorldContext),pick=useRef(onPick);
+export type Picking={target:string;onPick:(id:string)=>void;/** A protection may be for myself. */self?:boolean;excluded?:readonly string[]};
+/** power: the one role power being prepared, since several are on screen but only one may borrow the map. */
+export const WorldContext=createContext<{board:Board;setPicking:(picking:Picking|null)=>void;power:string;setPower:(id:string)=>void}>({board:{},setPicking:()=>{},power:"",setPower:()=>{}});
+export function useMapPicking(active:boolean,target:string,onPick:(id:string)=>void,self=false,excluded:readonly string[]=[]){
+  const {board,setPicking}=useContext(WorldContext),pick=useRef(onPick),without=excluded.join(" ");
   pick.current=onPick;
   // Only the panel that borrowed the map gives it back: several panels are mounted at once.
   useEffect(()=>{
     if(!active)return;
-    setPicking({target,onPick:id=>pick.current(id)});
+    setPicking({target,onPick:id=>pick.current(id),self,excluded:without?without.split(" "):[]});
     return()=>setPicking(null);
-  },[active,target,setPicking]);
+  },[active,target,self,without,setPicking]);
   return board;
 }
 

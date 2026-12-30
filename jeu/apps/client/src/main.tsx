@@ -46,7 +46,10 @@ import {PhaseHeader} from "./PhaseHeader";
 import {roleLabel} from "./labels";
 import type {ClientState} from "./index";
 import {LobbyScreen} from "./LobbyScreen";
-import {RoundResultsPanel,roundResultsFirst} from "./RoundResultsPanel";
+import {RoundResultsPanel} from "./RoundResultsPanel";
+import {RoundMoment,useRoundMoment} from "./RoundMoment";
+import {HelpDialog,Tools} from "./HelpDialog";
+import {playCue,useSound} from "./sound";
 import {SeatMemory,lobbyApi} from "./lobby";
 
 const endpointConfig=clientEndpoint({
@@ -60,6 +63,12 @@ const lobbyEnabled=(import.meta as ImportMeta & {env:Record<string,unknown>}).en
 const SPECIAL_POWERS=new Set(["DIPLOMAT_PROTECT","SPY_COUNTER_INTEL","SPY_CLANDESTINE_INTEL","DOUBLE_AGENT_COVER","DOUBLE_AGENT_DISINFORMATION","GENERAL_ORDER","SABOTEUR_MILITARY","SABOTEUR_MARKET_CARD","SABOTEUR_MARKET_PLAYER","STRATEGIST_PLAN_MARKET","STRATEGIST_INTERVENE","INTEL_OFFICER_REPLACE_MISSION","SOLDIER_BOOSTED_ATTACK"]);
 const seatMemory=new SeatMemory(window.sessionStorage,window.localStorage);
 const lobby=lobbyApi((path,init)=>fetch(path,init));
+
+function PowerDrawer({view,children}:{view:GameView;children:React.ReactNode}){
+  const role=roleLabel(view.own!.roleId);
+  return view.phase==="PREPARATION"?<section className="powers" aria-label={`Mes pouvoirs : ${role}`}>{children}</section>
+    :<details className="power-drawer" key={`pouvoir:${view.gameId}:${view.round}`}><summary>Mon pouvoir : {role}</summary>{children}</details>;
+}
 
 function App() {
   const announceRef=useRef<(event:{kind:"POWER"})=>void>(()=>{});
@@ -420,7 +429,7 @@ setConnectedPlayerId("");
             setMilitaryPending(false);
             if(received.status!=="stale")setMilitaryError(message.result.ok?"Programmation acceptée.":militaryErrorMessage(message.result.message));
           }
-          if(recovered&&recoveryAction&&isMarketPower({type:recoveryAction} as ClientCommand)&&received.status!=="stale")setPowerMessage(message.result.ok?"Programmation acceptée.":powerError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
+          if(recovered&&recoveryAction&&isMarketPower({type:recoveryAction} as ClientCommand)&&received.status!=="stale")setPowerMessage(message.result.ok?"C’est enregistré.":powerError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
           const marketResult=recovered?marketGuard.current.settle(message.result.commandId,message.result.ok):null;
           if (marketResult) {
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
@@ -485,11 +494,17 @@ setConnectedPlayerId("");
   const [arrival,announce]=useArrival(view);
   announceRef.current=announce;
   const [picking,setPicking]=useState<Picking|null>(null);
-  const world=useMemo(()=>({board,setPicking}),[board]);
+  const [power,setPower]=useState(""),[help,setHelp]=useState(false);
+  const world=useMemo(()=>({board,setPicking,power,setPower}),[board,power]);
+  const [sound,setSound]=useSound(!!view);
+  const [moment,closeMoment]=useRoundMoment(view,playCue);
+  useEffect(()=>{if(arrival)playCue(arrival.kind);},[arrival]);
+  useEffect(()=>{setPower("");},[view?.gameId,view?.round,view?.phase]);
   const settled=status==="CONNECTED"&&!marketGuard.current.isPending()&&!commandRecovery.current.hasPending();
   return (
     <main className={`shell${view?" shell-game":" shell-home"}`}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
+      {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
       <Arrival event={arrival}/>
       <header className="topbar">
         {view?<ProfileButton view={view} onOpen={()=>setProfile(connectedPlayerId)}/>:<Brand/>}
@@ -596,13 +611,13 @@ setConnectedPlayerId("");
       ) : (
         <WorldContext.Provider value={world}>
         <section className="grid" data-phase={view.phase}>
+          <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
           <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picking={picking}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
             <CommandRecoveryPanel pending={commandRecovery.current.hasPending()} uncertain={commandRecovery.current.isUncertain()} action={commandRecovery.current.action()}
               canRecover={status==="CONNECTED"&&commandRecovery.current.canRecover(view,connectedPlayerId)} onRecover={recoverMarketCommand}/>
-            {roundResultsFirst(view)&&<RoundResultsPanel view={view}/>}
             <FinalResultsPanel view={view} playerId={connectedPlayerId}/>
             <TruthPanel view={view} playerId={connectedPlayerId} canSubmit={status === "CONNECTED" && !commandRecovery.current.hasPending() && truthGuard.current.canSubmit(view, connectedPlayerId)} pending={truthPending||commandRecovery.current.hasPending()} error={truthMessage} onSubmit={submitCommand}/>
             <AccusationPanel
@@ -623,8 +638,8 @@ setConnectedPlayerId("");
             />
             {view.generalOrder&&!(view.own?.roleId==="GENERAL"&&view.phase==="PREPARATION")&&<GeneralOrderPanel key={JSON.stringify(["general",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={generalMessage} onSubmit={submitCommand}/>}
             {view.ownStacks?.some(s=>s.sabotaged)&&<RepairPanel key={JSON.stringify(["repair",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={repairMessage} onSubmit={submitCommand}/>}
-            {/* Closed by default: a power is a choice, not something to read every round. */}
-            {view.own&&<details className="power-drawer" key={`pouvoir:${view.gameId}:${view.round}`}><summary>Mon pouvoir : {roleLabel(view.own.roleId)}</summary>
+            {/* Powers are used while preparing; at the market only what was planned is recalled. */}
+            {view.own&&<PowerDrawer view={view}>
               {view.phase==="PREPARATION"&&<MilitarySabotagePanel key={JSON.stringify(["sabotage",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={sabotageMessage} onSubmit={submitCommand}/>}
               {view.phase==="PREPARATION"&&<MissionReplacementPanel key={JSON.stringify(["replacement",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={replacementMessage} onSubmit={submitCommand}/>}
               {view.phase==="PREPARATION"&&<SpyClandestinePanel key={JSON.stringify(["clandestine",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={clandestineMessage} onSubmit={submitCommand}/>}
@@ -632,9 +647,9 @@ setConnectedPlayerId("");
               {view.phase==="PREPARATION"&&<CoverPanel key={JSON.stringify(["cover",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={coverMessage} onSubmit={submitCommand}/>}
               {view.phase==="PREPARATION"&&<DisinformationPanel key={JSON.stringify(["disinformation",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={disinformationMessage} onSubmit={submitCommand}/>}
               {(view.phase==="PREPARATION"||view.phase==="MARKET"&&!!view.own?.marketPowers?.programming.length)&&<MarketPowersPanel key={JSON.stringify(["powers",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={powerMessage} onSubmit={submitCommand}/>}
-              {view.phase==="PREPARATION"&&<SpyCounterIntelPanel key={`protection:${connectedPlayerId}`} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={counterMessage} onSubmit={submitCommand}/>}
+              {view.phase==="PREPARATION"&&<SpyCounterIntelPanel key={JSON.stringify(["protection",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={counterMessage} onSubmit={submitCommand}/>}
               {view.own.roleId==="GENERAL"&&view.phase==="PREPARATION"&&<GeneralOrderPanel key={JSON.stringify(["general",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={generalMessage} onSubmit={submitCommand}/>}
-            </details>}
+            </PowerDrawer>}
             <MarketPanel
               key={`market:${view.gameId}:${connectedPlayerId}`}
               view={view}
@@ -652,10 +667,11 @@ setConnectedPlayerId("");
             />
             {view.phase==="MISSION_DRAFT"&&<IdentityStrip view={view}/>}
             <StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>
-            {!roundResultsFirst(view)&&<RoundResultsPanel view={view}/>}
+            <RoundResultsPanel view={view}/>
             {error && <p style={{ color: "#f1a24a" }}>{error}</p>}
             <p className="sr-only game-version">Version de partie : {view.gameVersion}</p>
           </section>
+          {help&&<HelpDialog view={view} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
           {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(lobbyEnabled?{onLeave:leaveGame}:{})}/>}
         </section>
         </WorldContext.Provider>

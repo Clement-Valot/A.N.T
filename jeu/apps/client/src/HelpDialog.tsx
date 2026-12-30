@@ -1,0 +1,55 @@
+import React,{useEffect,useRef} from "react";
+import type {GamePhase,GameView,RoleId} from "../../../packages/protocol/src/index";
+import {DEFAULT_SETTINGS,SOLDIER_ROLE,SPECIAL_ROLES} from "../../../packages/game-data/src/index";
+import {DecisionClock} from "./StageDecisionPanel";
+import {rolePower,roleLabel} from "./labels";
+import {militaryChoices,militaryEffects,type MilitaryChoice} from "./military";
+import {silent,type SoundPrefs} from "./sound";
+
+type Step={title:string;phases:readonly GamePhase[];text:readonly string[]};
+const S=DEFAULT_SETTINGS;
+/** Reminders of rules that already exist in game-core: nothing is decided here. */
+export const HELP_STEPS:readonly Step[]=[
+  {title:"Missions",phases:["LOBBY","GAME_SETUP","SECRET_BRIEFING","MISSION_DRAFT"],text:["Gardez deux missions secrètes pour toute la partie, dont une seule collective au maximum.","Chaque mission accomplie rapporte des PM."]},
+  {title:"Préparation",phases:["ROUND_START","PREPARATION"],text:[`Vous recevez ${S.roundCoinIncome} pièce et ${S.roundEnergyIncome} énergie. Maximum : ${S.maxCoins} pièces et ${S.maxEnergy} énergies.`,"Utilisez un pouvoir si vous le souhaitez, puis terminez votre préparation."]},
+  {title:"Marché",phases:["MARKET"],text:["Chacun son tour, achetez une carte ou passez.","Une arme demande d’abord des composants. Les cartes utilisées passent dessous et gardent leurs PM.","Les armes lourdes arrivent à la manche 3, l’arsenal interdit à la manche 5."]},
+  {title:"Opérations",phases:["MILITARY_PROGRAMMING"],text:["Choisissez une action secrète, puis touchez votre cible sur la carte s’il en faut une.","Tout le monde joue en même temps."]},
+  {title:"Accusation",phases:["MILITARY_REVEAL","ACCUSATION_WINDOW"],text:["Touchez un joueur et devinez son armée ou son rôle : 1 pièce gagnée si c’est juste, 1 perdue sinon.","Devinez les deux : 2 pièces gagnées ou perdues.","Vous pouvez passer. La cible sait seulement qu’elle a été accusée."]},
+  {title:"Résultats",phases:["INTEL_RESOLUTION","COMBAT_VALIDATION","COMBAT_SNAPSHOT","COMBAT_RESOLUTION","TRANSFER_RESOLUTION","DEFERRED_EFFECTS","ACCUSATION_RESOLUTION","ROUND_CLOSING","INTEL_DELIVERY","ROUND_END"],text:["Vous voyez vos combats, votre accusation et ce que vos espions ont appris."]},
+  {title:"Instant de Vérité",phases:["TRUTH_PHASE","FINAL_SCORING","DEBRIEF","GAME_ENDED"],text:["Après la manche 9, devinez l’armée et le rôle de chaque adversaire.","Chaque bonne réponse compte +1, chaque erreur −1. Votre total donne de 0 à 5 PM."]}
+];
+export const helpStep=(phase:GamePhase)=>HELP_STEPS.find(s=>s.phases.includes(phase))??HELP_STEPS[0]!;
+const cost=(n:number)=>n?`${n} énergie${n>1?"s":""}`:"Gratuit";
+const ROLES:readonly RoleId[]=[SOLDIER_ROLE,...SPECIAL_ROLES];
+
+function Switch({label,detail,on,onChange}:{label:string;detail:string;on:boolean;onChange:(on:boolean)=>void}){
+  return <label className="switch"><span><strong>{label}</strong>{detail}</span><input type="checkbox" role="switch" checked={on} onChange={e=>onChange(e.target.checked)}/></label>;
+}
+/** Always at hand. The current step comes first; the rest stays folded. */
+export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView;prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onClose:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null),now=helpStep(view.phase),role=view.own?.roleId;
+  useEffect(()=>{const element=dialog.current;if(element&&!element.open)element.showModal();},[]);
+  return <dialog ref={dialog} className="profile help" aria-labelledby="help-title" onClose={onClose} onClick={e=>{if(e.target===dialog.current)dialog.current?.close();}}>
+    <div className="profile-body">
+      <header><div><h2 id="help-title">Aide</h2></div><DecisionClock view={view}/><button type="button" className="profile-close" aria-label="Fermer l’aide" onClick={()=>dialog.current?.close()}>×</button></header>
+      <section className="help-now" aria-labelledby="help-now"><p className="help-tag">En ce moment</p><h3 id="help-now">{now.title}</h3>{now.text.map(t=><p key={t}>{t}</p>)}</section>
+      {role&&<section className="help-now help-role"><p className="help-tag">Votre rôle</p><h3>{roleLabel(role)}</h3><p>{rolePower(role)}</p></section>}
+      <details><summary>Comment gagner</summary><p>Vous jouez pour vous-même : le plus grand total de PM gagne après {S.rounds} manches.</p><p>Les PM viennent de vos cartes, de vos missions, de votre rôle et de l’Instant de Vérité.</p><p>Il y a trois armées secrètes de trois joueurs. Un allié garde ses PM pour lui.</p></details>
+      <details><summary>Une manche, étape par étape</summary><dl>{HELP_STEPS.slice(1,-1).map(s=><React.Fragment key={s.title}><dt>{s.title}</dt><dd>{s.text.join(" ")}</dd></React.Fragment>)}</dl></details>
+      <details><summary>Les sept opérations</summary><dl>{(Object.keys(militaryChoices) as MilitaryChoice[]).map(a=><React.Fragment key={a}><dt>{militaryChoices[a].label}<span>{cost(militaryChoices[a].cost)}</span></dt><dd>{militaryEffects[a]}</dd></React.Fragment>)}</dl></details>
+      <details><summary>Qui gagne un combat</summary><p>La Force la plus haute gagne. Elle part de votre puissance, c’est-à-dire des PM de vos cartes.</p><p>S’y ajoutent +1 pour chaque carte construite de votre armée, +2 en défense, et les effets des rôles.</p><p>À égalité, la Mer bat l’Air, l’Air bat la Terre et la Terre bat la Mer. Entre deux joueurs de la même armée, personne ne gagne.</p></details>
+      <details><summary>La carte</summary><p>Touchez un joueur pour voir ce que vous savez de lui.</p><p>Glissez-le vers l’armée que vous lui supposez, ou entre deux si vous hésitez. Vous seul voyez ce classement.</p></details>
+      <details><summary>Les neuf rôles</summary><dl>{ROLES.map(r=><React.Fragment key={r}><dt>{roleLabel(r)}</dt><dd>{rolePower(r)}</dd></React.Fragment>)}</dl></details>
+      <section className="help-sound" aria-label="Son"><Switch label="Ambiance et effets" detail="Vent, insectes, annonces" on={prefs.sounds} onChange={sounds=>onPrefs({...prefs,sounds})}/>
+        <Switch label="Musique" detail="Discrète, en boucle" on={prefs.music} onChange={music=>onPrefs({...prefs,music})}/></section>
+    </div>
+  </dialog>;
+}
+/** Help and sound, always in the same corner. */
+export function Tools({prefs,onPrefs,onHelp}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void}){
+  const off=silent(prefs);
+  return <div className="tools">
+    <button type="button" aria-label={off?"Remettre le son":"Couper le son"} onClick={()=>onPrefs({sounds:off,music:off})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>{off?<path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>:<path d="M15.500 8.500a5 5 0 0 1 0 7M18.300 5.700a9 9 0 0 1 0 12.600" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>}</svg></button>
+    <button type="button" aria-label="Aide du jeu" onClick={onHelp}>?</button>
+  </div>;
+}

@@ -21,7 +21,7 @@ const opening:Partial<Record<CardTier,number>>={HEAVY_WEAPON:3,FORBIDDEN_ARSENAL
 const pieces=(n:number)=>`${n} pièce${n>1?"s":""}`;
 
 /** One tap on the whole card prepares it. The price check is only a hint; the server decides. */
-function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketCardView;selected:boolean;disabled:boolean;coins:number|null|undefined;onChoose:()=>void}){
+export function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketCardView;selected:boolean;disabled:boolean;coins:number|null|undefined;onChoose:()=>void}){
   const missing=typeof coins==="number"&&card.cost>coins?card.cost-coins:0;
   return <article className={`market-card tier-${card.tier} family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${missing?" market-card-short":""}`} data-families={card.families.join(" ")}>
     <button type="button" className="market-select" aria-pressed={selected} disabled={disabled} onClick={onChoose}>

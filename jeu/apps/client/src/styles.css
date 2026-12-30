@@ -304,7 +304,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .token-dragging{z-index:200!important;cursor:grabbing;pointer-events:none}.token-dragging>.badge{scale:1.15}
 .token-tip{position:absolute;left:50%;top:-38px;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#fff;color:#0a1012;font-size:.9375rem;white-space:nowrap}
 .token-active .token-name{outline:2px solid var(--target)}.token-away>.badge{opacity:.5}
-.world-picking .token:not(.token-me){cursor:pointer}.world-picking .token:not(.token-me) .token-name{background:#fff;color:#0a1012}.world-picking .token:not(.token-me) .token-unknown{color:#46545a}
+.world-picking .token-pick{cursor:pointer}.world-picking .token-pick .token-name{background:#fff;color:#0a1012}.world-picking .token-pick .token-unknown{color:#46545a}
 .token.token-target .token-name{background:var(--target)!important;color:#0a1012}.token-target>.badge{--air:var(--target);--naval:var(--target);--land:var(--target);--unknown:var(--target)}
 .token:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .world-hint{position:absolute;z-index:150;right:8px;top:-17px;min-height:0;padding:7px 14px;border-radius:9px;background:var(--target)!important;color:#0a1012;font:700 .9375rem/1.3 var(--body);white-space:nowrap}p.world-hint{pointer-events:none}
@@ -337,6 +337,44 @@ button:not(.secondary,:disabled){box-shadow:none}
 .action-tile-ops{flex:0 0 104px;min-height:112px;border-radius:9px;background:var(--raised);box-shadow:inset 0 0 0 1.500px var(--line)}.action-tile-on.action-tile-ops{box-shadow:0 0 0 3px var(--signal);background:color-mix(in srgb,var(--signal) 18%,var(--raised))}
 .action-tile-on>.icon{color:var(--signal)}
 .choice-effect{margin-top:4px}
+
+/* ---------- Role powers: one sentence, then the map */
+.powers{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 14px}.powers:not(:has(section)){display:none}
+.main .power-card{min-width:0;margin:0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}.main>.power-card{margin-top:14px}
+.main .power-card-open{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
+.power-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.power-card h2{font-size:1.1875rem;line-height:1.1}.power-left{color:var(--signal);font-size:.875rem;font-weight:600}
+.power-card>p{margin-top:8px;color:var(--ink-soft)}.power-card>.power-recap{margin-top:14px;color:var(--ink);font-weight:600}
+.power-card>.target-tiles,.power-status,.power-card>.actions{margin-top:12px}.power-status{padding:10px 12px;background:var(--raised);border-left:3px solid var(--signal)}
+.power-card>.actions{flex-wrap:nowrap}.power-card-open>.actions{position:sticky;bottom:0;z-index:2;margin:10px -14px -14px;padding:10px 14px max(14px,env(safe-area-inset-bottom));background:var(--panel);border-radius:0 0 var(--radius) var(--radius)}.power-card>.actions button{padding-inline:14px}.power-card>.actions button:not(.secondary){flex:1}
+/* One power at a time: the other cards and the end of the step wait until it is confirmed or cancelled. */
+.grid:has(.power-card-open) :is(.power-card:not(.power-card-open),.power-history,.stage-decision,.phase-summary,.main>.round-results){display:none}
+.power-card-open .market-slots{flex-wrap:nowrap!important;margin:6px -14px 0;padding-inline:14px}
+.power-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}.power-history summary{min-height:44px;color:var(--ink-soft)}
+.main .power-drawer>.power-card{border:0;background:none}.power-drawer>.power-history{padding:0 16px 12px}
+
+/* ---------- Help and sound */
+.grid{position:relative}
+.tools{position:absolute;z-index:12;right:0;top:0;display:flex;gap:8px}.tools button{width:44px;min-height:44px;padding:0;border-radius:50%;background:#0a1012d9;color:#fff;font:700 1.375rem/1 var(--display);box-shadow:inset 0 0 0 1.500px var(--line-strong)}.tools svg{width:23px;height:23px;display:block;margin:auto}
+.phase-title{padding-right:104px;min-height:44px}
+.help h3{font-size:1.375rem;line-height:1.1}.help p+p,.help h3+p{margin-top:6px}
+.help-now{padding:14px 16px;background:var(--raised);border-left:4px solid var(--signal);border-radius:var(--radius)}.help-role{border-color:var(--ink-soft)}.help-tag{color:var(--ink-soft);font-size:.875rem;font-weight:600}
+.help details{border-bottom:1px solid var(--line);padding-bottom:4px}.help details[open]{padding-bottom:16px}.help summary{min-height:48px;font-weight:700;font-size:1.0625rem;color:var(--ink)}
+.help .profile-body{gap:10px}.help-now+.help-now{margin-bottom:4px}
+.help dl{margin:0}.help dt{display:flex;justify-content:space-between;gap:12px;margin-top:12px;color:var(--ink);font-size:1rem;font-weight:700}.help dt span{color:var(--signal);font-weight:600;font-size:.9375rem;white-space:nowrap}.help dd{font-weight:400;color:var(--ink-soft)}
+.help-sound{margin-top:8px}.switch{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;margin:0;cursor:pointer}.switch span{color:var(--ink-soft);font-weight:400;font-size:.9375rem}.switch strong{display:block;color:var(--ink);font-size:1.0625rem}
+.switch input{appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:32px;background:var(--line-strong);position:relative;cursor:pointer;transition:background .15s}.switch input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .15s}.switch input:checked{background:#2f8f88}.switch input:checked::after{translate:22px 0}
+
+/* ---------- The end of a round, in large. Below the bar, so that the clock stays visible */
+.topbar{z-index:58}
+.moment{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:84px 22px 40px;border-radius:0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--tone) 34%,#0a1216),#070e12f5 68%)!important;color:var(--ink);font-weight:400;text-align:center;--tone:#6f8086;animation:moment-in .25s both}
+.moment-WIN{--tone:#2fae7a}.moment-LOSS{--tone:#c2402f}
+.moment img{height:min(30dvh,260px);border-radius:14px;box-shadow:0 0 0 3px var(--tone),0 0 70px color-mix(in srgb,var(--tone) 65%,transparent);animation:moment-pop .45s cubic-bezier(.2,1.5,.5,1) both}.moment-LOSS img{filter:saturate(.35) brightness(.8)}
+.moment strong{margin-top:10px;font:800 clamp(2.5rem,12vw,4.5rem)/1 var(--display);text-transform:uppercase;letter-spacing:.03em;text-wrap:balance}
+.moment-round{color:var(--ink-soft);font-size:1.125rem;font-weight:600}.moment-lines{display:grid;gap:5px;font-size:1.0625rem;line-height:1.35;max-width:34ch}
+.moment-coins{font:800 1.75rem/1.2 var(--display)}.moment-close{margin-top:12px;color:var(--ink-soft);font-size:.9375rem}
+.moment-bar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--tone);transform-origin:0 0;animation:moment-bar var(--moment) linear both}
+@keyframes moment-in{from{opacity:0}}@keyframes moment-pop{from{scale:.7;opacity:0}}@keyframes moment-bar{to{scale:0 1}}
+@media(prefers-reduced-motion:reduce){.moment,.moment img{animation:none}}
 
 /* ---------- Arrivals: 1.5 s, never in the way of a tap */
 .arrival{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;--d:1.5s}.arrival>*{position:absolute}
@@ -392,4 +430,8 @@ button:not(.secondary,:disabled){box-shadow:none}
   .accusation-panel>section>fieldset.plain{margin-top:0}.accusation-panel .choice-title{margin:8px 0 6px!important}.accusation-panel legend{margin-bottom:6px}.stake{margin-top:6px}
   .action-bar{margin:4px -14px 0;padding:8px 14px max(12px,env(safe-area-inset-bottom))}.market-select{height:142px}.market-art .card-art,.market-row[data-tier=COMPONENT] .card-art{height:44px;bottom:6px}.action-bar .actions{margin-top:8px}
   .profile{width:100vw;height:100dvh;border:0;border-radius:0}
+  .tools{right:-6px;top:6px}.phase-title{min-height:0}.grid:is([data-phase=MISSION_DRAFT],[data-phase=TRUTH_PHASE],[data-phase=FINAL_SCORING],[data-phase=DEBRIEF],[data-phase=GAME_ENDED]) .phase-title{min-height:48px}
+  .grid[data-phase=PREPARATION] .stage-decision{display:contents}
+  .grid[data-phase=PREPARATION]:has(.power-card-open)>.world{height:clamp(270px,100dvh - 420px,490px)}
+  .power-card>p{font-size:.9375rem;line-height:1.35}
 }

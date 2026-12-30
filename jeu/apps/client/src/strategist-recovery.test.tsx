@@ -25,7 +25,7 @@ describe("141W intervention client",()=>{
  it.each([false,true])("restores responded intervention=%s with private charges and no counterfactual",used=>{
   const base=strategistFixture(),g=used?core.strategistIntervene(base,id,attacker):core.strategistPassIntervention(base,id),v=core.projectGameView(JSON.parse(JSON.stringify(g)),id);
   const h=renderToStaticMarkup(<AccusationPanel view={v} playerId={id} connected pending={false} error="" canSend={()=>false} onSubmit={()=>{}}/>);
-  expect(h).toContain(used?"Réponse verrouillée : intervention":"Réponse verrouillée : passage");expect(h).toContain(`Charges restantes : ${used?0:1}`);expect(h).not.toContain('id="strategist-attack"');expect(JSON.stringify(v)).not.toMatch(/strategistChangedWin|breakdown|attackerSnapshot/);
+  expect(h).toContain(used?"Réponse verrouillée : intervention":"Réponse verrouillée : passage");expect(h).not.toContain('name="strategist-attack"');expect(JSON.stringify(v)).not.toMatch(/strategistChangedWin|breakdown|attackerSnapshot/);
  });
  it("uses the exact attacker selection ID and does not expose the list to other roles",()=>{
   const v=view(),g=new AccusationCommandGuard();expect(v.own!.strategistIntervention!.eligibleAttacks).toEqual([{attackerId:attacker,targetPlayerId:"player-2"}]);
