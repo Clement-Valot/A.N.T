@@ -146,7 +146,9 @@ export interface MarketCardView {
 }
 export interface MarketRowView { tier:CardTier; locked:boolean; slots:(MarketCardView|null)[]; }
 export interface OwnStackView { id:string; activeCard:MarketCardView; consumedCardCount:number; totalPM:number; sabotaged:boolean; }
-export interface MarketView { rows:MarketRowView[]; activePlayerId:PlayerId|null; }
+/** Public: everybody sees who has already played at the market, and who comes next. */
+export interface MarketTurnView { playerId:PlayerId; state:"BUILT"|"PASSED"|"ACTIVE"|"WAITING" }
+export interface MarketView { rows:MarketRowView[]; activePlayerId:PlayerId|null; /** In order. Absent outside the market and on older servers. */ turns?:MarketTurnView[]; }
 
 
 // M3.1 authoritative command envelope. Payload remains discriminated and transport-safe.

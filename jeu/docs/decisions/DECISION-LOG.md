@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R6 : marché et carte
+
+Approuvé par l’utilisateur (numéros 7, 12 à 15, 17). Pour attendre moins au marché, on choisit avant son tour : l’achat ou le passage part tout seul quand le tour arrive, si la carte est toujours là. C’est une aide de l’écran ; l’ordre et les règles ne changent pas, et la durée d’un tour reste 35 s, car il avait demandé plus de temps. `market.turns` (public) donne l’ordre de la manche. La carte montre qui achète et qui vient de construire. Un joueur dont on espionne l’armée est placé tout seul, marqué « à vérifier », une seule fois par renseignement. Le Mécanicien a un bouton unique, montré seulement quand son pouvoir débloque la carte.
+
 ## 2026-12-30 — M5.5-R5 : robots et joueur parti
 
 Approuvé par l’utilisateur (numéros 9 et 11 de la liste). Les robots (`auto-brain.ts`) ne lisent que leur propre `GameView`. Ils choisissent des missions atteignables, estiment ce qu’une carte ouvre ensuite, utilisent leur rôle, évitent un allié connu et tiennent compte des alliances promises. Une personne déconnectée depuis 60 s est remplacée par la même logique, sans ses pouvoirs à usage limité, tant qu’au moins une autre personne est présente. Si plus personne n’est là, seules les échéances font avancer la partie, comme avant.

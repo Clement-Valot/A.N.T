@@ -669,7 +669,7 @@ function projectBaseGameView(game:GameState,viewerId:PlayerId):GameView {
     if(!s.cardInstanceId)return null;
     const recipe=projectVisibleRecipe(cardDef(game,s.cardInstanceId).recipe);
     return {...toCard(s.cardInstanceId),cost:marketPurchaseCost(game,viewerId,s.cardInstanceId),...(recipe!==undefined?{recipe}:{})};
-  })})),activePlayerId:currentMarketPlayer(game)}:undefined;
+  })})),activePlayerId:currentMarketPlayer(game),...(game.phase==="MARKET"?{turns:game.priorityOrder.map((id,i)=>({playerId:id,state:i===game.market.activePlayerIndex?"ACTIVE" as const:i>game.market.activePlayerIndex?"WAITING" as const:game.market.passedPlayerIds.includes(id)?"PASSED" as const:"BUILT" as const}))}:{})}:undefined;
   const ownStacks=viewer.stacks.map(s=>({id:s.id,activeCard:toCard(s.activeCardInstanceId),consumedCardCount:s.cardInstanceIds.length-1,totalPM:s.totalPM,sabotaged:!!s.sabotage}));
   const knownCounter=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0?value:null;
   const generalVisibility=usesPublicGeneralOrder(game.rulesetVersion);

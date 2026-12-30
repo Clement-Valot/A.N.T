@@ -6,9 +6,11 @@ import {MechanicChoice} from "./MechanicMarket";
 import {familyLabel,tierLabel} from "./labels";
 import {missingText,payments,purchaseBlock} from "./recipe-match";
 
-export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,onConfirm,canConfirm=false,pending=false,onMechanicChange}:{
+export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,onConfirm,canConfirm=false,pending=false,onMechanicChange,early,onEarly}:{
   view:GameView;draft:MarketDraft;disabled:boolean;onToggleStack:(id:string)=>void;onCancel:()=>void;
   onConfirm?:()=>void;canConfirm?:boolean;pending?:boolean;
+  /** Before my turn: buy as soon as it comes. */
+  early?:boolean;onEarly?:()=>void;
   onMechanicChange?:(index:number|undefined)=>void;
 }){
   const card=selectedMarketCard(view,draft);
@@ -32,7 +34,7 @@ export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,on
     </fieldset>}
     <MechanicChoice view={view} card={card} index={draft.mechanicBypassRequirementIndex} disabled={disabled} {...(onMechanicChange?{onChange:onMechanicChange}:{})}/>
     <div className="actions">
-      <button type="button" disabled={disabled||!canConfirm||!onConfirm} onClick={onConfirm}>{pending?"Envoi en cours…":"Acheter cette carte"}</button>
-      <button type="button" className="secondary" disabled={pending} onClick={onCancel}>Annuler</button></div>
+      {onEarly?<button type="button" aria-pressed={!!early} disabled={disabled} onClick={onEarly}>{early?"Achat prévu. Annuler ?":"Acheter dès mon tour"}</button>:<button type="button" disabled={disabled||!canConfirm||!onConfirm} onClick={onConfirm}>{pending?"Envoi en cours…":"Acheter cette carte"}</button>}
+      <button type="button" className="secondary" disabled={pending} onClick={onCancel}>{onEarly?"Autre carte":"Annuler"}</button></div>
   </section>;
 }

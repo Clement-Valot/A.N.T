@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 import type { CardTier, GameView, MarketCardView } from "../../../packages/protocol/src/index";
 import { isOwnMarketTurn } from "./market";
 import { recipeSummary } from "./MarketRecipe";
@@ -8,6 +8,7 @@ import {payments,pickMarketStack,prepareMarketCard,purchaseBlock,withOnlyPayment
 import type {MarketDraft} from "./market-draft";
 import {purchaseMarketCommand} from "./market-command";
 import {MechanicStatus} from "./MechanicMarket";
+import {MarketTurns,waitText} from "./MarketTurns";
 import {CardArt,Icon} from "./art";
 import {familyLabel} from "./labels";
 
@@ -27,7 +28,7 @@ export function MarketCard({card,selected,disabled,coins,lacking=false,onChoose}
       <span className="market-art"><CardArt name={card.name} tier={card.tier} families={card.families}/>
         <span className="chip chip-cost">{Number.isFinite(card.cost)?<><Icon name="coin"/><b>{card.cost}</b><span className="sr-only">{card.cost>1?" pièces":" pièce"}</span></>:"Coût indisponible"}</span>
         <span className="chip chip-pm">{Number.isFinite(card.pm)?<b>{card.pm} PM</b>:"PM indisponibles"}</span></span>
-      <span className="market-name">{card.name}</span>
+      <span className={`market-name${card.name.trim().length>17?" market-name-long":""}`} lang="fr">{card.name}</span>
       <span className="market-families sr-only">{card.families.map(f=><span key={f} className={`family-tag family-${f}`}>{familyLabel(f)}</span>)}</span>
       <span className="market-need sr-only">{recipeSummary(card.recipe)}</span>
       {short&&<span className="market-missing sr-only">Trop chère</span>}
@@ -46,15 +47,26 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
   onPurchase?:(draft:MarketDraft)=>void;canPurchase?:boolean;
 }) {
   const [draft,setDraft]=useState(()=>emptyMarketDraft(view,playerId));
-  const currentDraft=reconcileMarketDraft(draft,view,playerId);
+  // Once my turn is over there is nothing left to prepare: my own purchase is not a card I lost.
+  const over=view.market?.turns?.some(t=>t.playerId===playerId&&(t.state==="BUILT"||t.state==="PASSED")),checked=reconcileMarketDraft(draft,view,playerId);
+  const currentDraft=over&&checked.notice&&!checked.card?{...checked,notice:""}:checked;
   // Reconcile before rendering any selection; never show a stale draft for a frame.
   if(currentDraft!==draft)setDraft(currentDraft);
+  const [early,setEarly]=useState<{kind:"BUY"|"PASS";round:number}|null>(null);
+  const ownTurn = isOwnMarketTurn(view, playerId),chosen=selectedMarketCard(view,currentDraft);
+  // A choice made in advance lasts one round, and only while the same card is still there.
+  const ordered=early&&early.round===view.round&&view.phase==="MARKET"&&(early.kind==="PASS"?!chosen:!!chosen&&!purchaseBlock(view,currentDraft))?early.kind:null;
+  useEffect(()=>{
+    if(!early)return;
+    if(!ordered){setEarly(null);return;}
+    if(!ownTurn||pending||syncState!=="ready")return;
+    if(ordered==="PASS"&&canPass){setEarly(null);onPass();}
+    if(ordered==="BUY"&&canPurchase&&onPurchase&&purchaseMarketCommand(view,playerId,currentDraft)){setEarly(null);onPurchase(currentDraft);}
+  });
   if (view.phase !== "MARKET") return null;
+  const later=!ownTurn&&(view.market?.turns?.some(t=>t.playerId===playerId&&t.state==="WAITING")??false);
   const selectionDisabled=syncState!=="ready"||pending||!view.own;
-  const ownTurn = isOwnMarketTurn(view, playerId);
   const active = view.players.find(player => player.id === view.market?.activePlayerId);
-  const chosen=selectedMarketCard(view,currentDraft);
-
   const rows=view.market?.rows??[];
 
   return (
@@ -66,6 +78,7 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
       {!view.market?.rows.length && <p className="muted">Aucune rangée disponible.</p>}
       {!view.market && <p className="market-notice" role="status">Données du Marché indisponibles.</p>}
       {view.market?.rows.length && !view.market.rows.some(row => !row.locked && row.slots.some(Boolean)) ? <p className="muted">Aucune carte visible.</p> : null}
+      <MarketTurns view={view} playerId={playerId}/>
       {/* Everything on sale at once: no shelf to open, nothing to scroll. */}
       {rows.length>0&&<div className="market-tiers">{rows.map(row => (
         <section className={`market-row${row.locked?" market-row-locked":""}`} data-tier={row.tier} key={row.tier}
@@ -81,18 +94,19 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
         </section>
       ))}</div>}
       <div className={`action-bar${ownTurn?" action-bar-own":""}`}>
-        <p className={`market-turn${chosen?" sr-only":""}`} role="status">{ownTurn?<strong>C’est votre tour.</strong>:<>En attente de votre tour. <strong>{active?.displayName??"Personne"}</strong> est au marché.</>}
-          {!chosen&&(ownTurn?" Choisissez une carte, ou passez.":" Vous pouvez déjà préparer un achat.")}</p>
+        <p className={`market-turn${chosen?" sr-only":""}`} role="status">{ownTurn?<strong>C’est votre tour.</strong>:<><strong>{active?.displayName??"Personne"}</strong> est au marché. {waitText(view,playerId)}</>}
+          {!chosen&&(ownTurn?" Choisissez une carte, ou passez.":later?" Choisissez dès maintenant : votre achat partira tout seul.":"")}</p>
         <MarketPreparation view={view} draft={currentDraft} disabled={selectionDisabled}
           onMechanicChange={index=>setDraft(withOnlyPayment({...currentDraft,stacks:[],mechanicBypassRequirementIndex:index,notice:""},view,playerId))}
           onToggleStack={id=>setDraft(pickMarketStack(currentDraft,view,playerId,id))}
           onCancel={()=>setDraft(emptyMarketDraft(view,playerId))}
           {...(onPurchase?{onConfirm:()=>onPurchase(currentDraft)}:{})}
+          {...(later&&!purchaseBlock(view,currentDraft)&&onPurchase?{early:ordered==="BUY",onEarly:()=>setEarly(ordered==="BUY"?null:{kind:"BUY",round:view.round})}:{})}
           canConfirm={canPurchase&&!purchaseBlock(view,currentDraft)&&!!purchaseMarketCommand(view,playerId,currentDraft)} pending={pending}/>
         {(!chosen||pending)&&<div className="actions">
-          <button type="button" className="secondary" disabled={syncState !== "ready" || !canPass || !ownTurn || pending} onClick={onPass}>
+          {later&&!pending?<button type="button" className="secondary" aria-pressed={ordered==="PASS"} disabled={selectionDisabled} onClick={()=>setEarly(ordered==="PASS"?null:{kind:"PASS",round:view.round})}>{ordered==="PASS"?"Vous passerez. Annuler ?":"Passer dès mon tour"}</button>:<button type="button" className="secondary" disabled={syncState !== "ready" || !canPass || !ownTurn || pending} onClick={onPass}>
             {pending ? "Envoi en cours…" : "Passer mon tour"}
-          </button>
+          </button>}
         </div>}
       </div>
     </section>

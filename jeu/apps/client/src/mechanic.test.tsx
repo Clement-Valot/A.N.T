@@ -38,7 +38,7 @@ describe("Step 131 — private mechanic projection and React choices",()=>{
     expect(v.own!.mechanic!.bypassCharges).toBe(count===0?0:null);
     expect(purchaseMarketCommand(v,"self",d)).toBeNull();
     const html=renderToStaticMarkup(<MechanicStatus view={v}/>);
-    expect(html).toContain(count===0?"Prérequis à ignorer : <strong>0</strong>":"Inconnu");
+    expect(html).toContain(count===0?"déjà utilisé votre bricolage":"Bricolage inconnu");
   });
   it("supports old projections with the power absent while preserving normal purchases",()=>{
     const v=projectGameView(fixture(),"self");delete v.own!.mechanic;
@@ -61,7 +61,11 @@ describe("Step 131 — private mechanic projection and React choices",()=>{
     expect(mechanicPositions(card)).toEqual([0,1]);
     const v=projectGameView(fixture(),"self");
     const html=renderToStaticMarkup(<MechanicChoice view={v} card={card} index={0} disabled={false} onChange={()=>{}}/>);
-    expect(html).toContain("Position 1");expect(html).toContain("1 charge consommée");expect(html).toContain("toutes ses autres exigences restent obligatoires");
+    expect(html).not.toContain("Position");expect(html).toContain("Vous vous passez du composant");expect(html).toContain("votre pouvoir sera dépensé");
+    // One press, on the requirement I cannot meet; nothing when the power would not help.
+    const offer=(view:typeof v)=>renderToStaticMarkup(<MechanicChoice view={view} card={card} index={undefined} disabled={false} onChange={()=>{}}/>);
+    expect(offer(v)).toContain("Me passer du composant");expect(offer({...v,ownStacks:[]})).toBe("");
+    expect(offer({...v,ownStacks:[v.ownStacks![0]!,{...v.ownStacks![0]!,id:"second"}]})).toBe("");
   });
   it.each(["role","turn","phase","index"])("blocks an ineligible command (%s)",reason=>{
     const v=projectGameView(fixture(),"self"),d=draft(v);

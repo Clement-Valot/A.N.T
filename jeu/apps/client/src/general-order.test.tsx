@@ -20,7 +20,7 @@ describe("141L General React",()=>{
  });
  it("shows public order to observer but never General controls, identity or points",()=>{
   const g=generalFixture();g.players["player-1"]!.private.role.generalCommandPoints=5;const v=core.projectGameView(core.generalIssueOrder(g,"player-1","INTEL"),"player-9"),html=render(v);
-  expect(html).toContain("Renseignement");expect(html).toContain("libre de le suivre ou non");expect(html).not.toContain("Fiction 1");expect(html).not.toContain("Commandement");expect(html).not.toContain("Utiliser");expect(generalOrderCommand(v,"ATTACK")).toBeNull();
+  expect(html).toContain("Renseignement");expect(html).toContain("Vous êtes libre");expect(html).not.toContain("Fiction 1");expect(html).not.toContain("Commandement");expect(html).not.toContain("Utiliser");expect(generalOrderCommand(v,"ATTACK")).toBeNull();
  });
  it("pending, disconnected and ready disable programming; server lock restores after refresh",()=>{
   let g=generalFixture();const v=core.projectGameView(g,"player-1");expect(render(v,true)).toContain('aria-busy="true"');expect(render(v,true)).toContain("disabled");expect(render(v,false,false)).toContain("disabled");

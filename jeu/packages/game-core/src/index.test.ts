@@ -28,7 +28,7 @@ describe("A.N.T. M2.2 preparation",()=>{
     expect(g.market.rows).toEqual([]);
     expect(g.cards.definitions).toEqual({});
     const view=projectGameView(g,viewerId);
-    expect(view.market).toEqual({rows:[],activePlayerId:g.priorityOrder[g.market.activePlayerIndex]});
+    expect(view.market).toEqual({rows:[],activePlayerId:g.priorityOrder[g.market.activePlayerIndex],turns:g.priorityOrder.map((playerId,i)=>({playerId,state:i?"WAITING":"ACTIVE"}))});
     expect(view.market!.activePlayerId).toBe(g.priorityOrder[0]);
     expect(typeof view.market!.activePlayerId).toBe("string");
     expect(Object.keys(view).sort()).toEqual([...Object.keys(before),"market"].sort());

@@ -1,14 +1,31 @@
-import React,{useLayoutEffect,useRef,useState} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {ArmyId,GameView} from "../../../packages/protocol/src/index";
 import {HOME,ARMY_ORDER,armiesAt,FULL,frameFor,fromScreen,pictureBox,settle,sortArmies,toScreen,type Place} from "./map-geometry";
 import {IMAGES} from "./images";
 import {PlayerBadge} from "./PlayerBadge";
 import {knownAbout,pawnsExcept,type Board} from "./world";
+import {Icon} from "./art";
 
 export const zoneLabel:Record<ArmyId,string>={AIR:"Air",NAVAL:"Mer",LAND:"Terre"};
 const where=(armies:readonly ArmyId[])=>armies.length?armies.map(a=>zoneLabel[a]).join(" ou "):"Armée inconnue";
 type Drag={id:string;x:number;y:number;armies:readonly ArmyId[]};
 
+const BUILT_MS=5000;
+/** Players whose number of constructions has just grown: public, and otherwise easy to miss. */
+export function justBuilt(before:GameView|null,after:GameView):string[]{
+  if(!before||before.gameId!==after.gameId)return [];
+  return after.players.filter(p=>p.constructedCardCount>(before.players.find(x=>x.id===p.id)?.constructedCardCount??Infinity)).map(p=>p.id);
+}
+function useJustBuilt(view:GameView){
+  const [ids,setIds]=useState<readonly string[]>([]),previous=useRef<GameView|null>(null),timers=useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(()=>{
+    const fresh=justBuilt(previous.current,view);previous.current=view;if(!fresh.length)return;
+    setIds(old=>[...new Set([...old,...fresh])]);
+    const timer=setTimeout(()=>{timers.current.delete(timer);setIds(old=>old.filter(id=>!fresh.includes(id)));},BUILT_MS);timers.current.add(timer);
+  },[view]);
+  useEffect(()=>()=>{for(const t of timers.current)clearTimeout(t);},[]);
+  return ids;
+}
 /** The staff map. A pawn stands where I think it belongs; between two armies when I hesitate. */
 export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map,wide=false}:{view:GameView;playerId:string;board:Board;onMove:(id:string,where:Place|null)=>void;onOpen:(id:string)=>void;picture?:string;wide?:boolean}){
   const [drag,setDrag]=useState<Drag|null>(null),map=useRef<HTMLDivElement>(null),[frame,setFrame]=useState(FULL);
@@ -18,6 +35,7 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map,w
     measure();const watch=new ResizeObserver(measure);watch.observe(element);return()=>watch.disconnect();
   },[wide]);
   const start=useRef<{x:number;y:number;gapX:number;gapY:number;moved:boolean}|null>(null),justDragged=useRef(false);
+  const built=useJustBuilt(view);
   const active=view.phase==="MARKET"?view.market?.activePlayerId:null,own=view.own?.armyId;
   /** Null outside the picture: back to the tray of unknown players. */
   const spot=(e:React.PointerEvent)=>{
@@ -45,7 +63,8 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map,w
       <PlayerBadge armies={armies}/>
       <span className="token-name">{name}<b aria-hidden="true" className={force===undefined?"token-unknown":""}>{force??"?"}</b></span>
       <span className="sr-only">, {where(sortArmies(armies))}, puissance {force??"inconnue"}{id===active?", au marché":""}{player.isConnected?"":", absent"}</span>
-      {moving&&<span className="token-tip" aria-hidden="true">{where(armies)}</span>}
+      {!moving&&!me&&board[id]?.check&&<span className="token-check">à vérifier</span>}
+      {moving?<span className="token-tip" aria-hidden="true">{where(armies)}</span>:built.includes(id)?<span className="token-news"><Icon name="arsenal"/><span className="sr-only">vient de construire</span></span>:id===active?<span className="token-news token-buying"><Icon name="coin"/></span>:null}
     </button>;
   };
   const others=view.players.filter(p=>p.id!==playerId).map(p=>p.id),unknown=others.filter(id=>!board[id]);

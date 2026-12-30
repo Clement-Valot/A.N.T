@@ -26,13 +26,14 @@ try{
   const cards=page.locator("button.mission-card").filter({hasText:"Personnelle"});await cards.first().click();await page.locator('button.mission-card[aria-pressed="false"]').first().click();
   await press("Vérifier mes missions","Confirmer mes missions");
   for(const round of [1,2]){
-    await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText("Préparation").waitFor();
+    await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText(/Préparation|Marché/).waitFor();
     if(round===1){
       await button("Aide du jeu").click();await page.locator(".help").getByText("En ce moment").waitFor();await shot("aide");await button("Fermer l’aide").click();
       await page.locator(".role-recall").click();await button("Fermer").click();await button("Couper le son").click();await button("Remettre le son").click();
     }
     if(round===2){await page.locator(".moment").waitFor();await shot("fin-de-manche");await page.locator(".moment").click();await page.locator(".moment").waitFor({state:"detached"});await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
-    await once("Terminer ma préparation");
+    // Without any power to use, the step goes by itself.
+    if(await title.textContent()==="Préparation"&&await button("Terminer ma préparation").isEnabled({timeout:500}).catch(()=>false))await once("Terminer ma préparation");
     await title.getByText("Marché").waitFor();const market=Date.now();await page.locator(".topbar .clock").waitFor();
     if(shots&&round===1)await shot("marche");
     while(await title.textContent()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}

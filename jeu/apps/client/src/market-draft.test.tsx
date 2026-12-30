@@ -104,7 +104,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("does not offer a Mechanic bypass without authoritative charges",()=>{
     const v=fixture();v.own!.roleId="MECHANIC";const html=summary(v,choose(v));
-      expect(html).toContain("charge épuisée ou inconnue");expect(html).toContain("Contournement Mécanicien");
+      expect(html).not.toContain("market-mechanic");expect(html).not.toContain("Me passer");
   });
   it("does not send any command or debit any resource while preparing/cancelling",()=>{
     const v=fixture(),before=JSON.stringify(v),onPass=vi.fn();let d=choose(v);d=toggleMarketStack(d,v,"self","real-stack-a");

@@ -28,7 +28,7 @@ function Opponent({view,id,board,onMove}:{view:GameView;id:string;board:Board;on
     <Crates count={player.constructedCardCount} tiers={known.tiers}/>
     {facts.length>0&&<p className="profile-facts"><strong>{facts.join(", ")}</strong>, d’après vos renseignements. Ils peuvent être faux.</p>}
     {(known.won>0||known.lost>0)&&<p className="profile-facts">Contre ce joueur : {plural(known.won,"victoire")}, {plural(known.lost,"défaite")}.</p>}
-    <div className="profile-army"><p id="profile-army">À votre avis, son armée ? Touchez-en deux si vous hésitez.</p>
+    <div className="profile-army">{board[id]?.check&&<p className="profile-check">Placé tout seul après votre espionnage. À vérifier : le renseignement peut être faux.</p>}<p id="profile-army">À votre avis, son armée ? Touchez-en deux si vous hésitez.</p>
       <div role="group" aria-labelledby="profile-army">{ARMY_ORDER.map(army=><button key={army} type="button" className={`move-${army}`} aria-pressed={mine.includes(army)} onClick={()=>toggle(army)}>{zoneLabel[army]}</button>)}</div>
     </div>
   </>;

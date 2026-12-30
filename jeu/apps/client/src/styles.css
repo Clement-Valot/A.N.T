@@ -584,3 +584,23 @@ button:not(.secondary,:disabled){box-shadow:none}
 .talk-log{flex:1 1 0;min-height:90px;overflow:auto;list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:8px}.talk-log li{align-self:flex-start;max-width:86%;padding:8px 12px;border-radius:4px 14px 14px;background:var(--raised)}.talk-log p{margin:0}.talk-log .talk-who{font-size:.8125rem;color:var(--ink-soft)}.talk-log .talk-mine{align-self:flex-end;border-radius:14px 4px 14px 14px;background:#1c5a50}.talk-log button{min-height:36px;margin-top:6px;padding:4px 12px;font-size:.875rem}.talk-log .talk-none{align-self:center;background:none;color:var(--ink-soft)}
 .talk-to{display:flex;gap:6px;overflow-x:auto;flex:none;padding:3px}.talk-to button{flex:1 0 58px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;min-height:74px;background:var(--raised);color:var(--ink);font-size:.8125rem;font-weight:500;line-height:1.1;box-shadow:inset 0 0 0 1.5px var(--line)}.talk-to button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--signal)}.talk-to .badge{width:32px;height:39px}.talk-to b{display:grid;place-items:center;width:36px;height:39px;font:700 1.5rem/1 var(--display)}
 .talk .talk-target{margin:0;color:var(--ink-soft);font-size:.9375rem}.talk-say{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}.talk-say button{min-height:46px;padding:6px 10px;font-size:.9375rem;line-height:1.2;background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line-strong)}.talk-say p{grid-column:1/-1;margin:0;font-weight:600}.talk-say .secondary{grid-column:1/-1}
+
+/* Order of the round at the market, and what everybody can see on the map. */
+.market-order{display:flex;gap:4px;margin:0 0 6px;padding:0;list-style:none}.market-order li{flex:1 1 0;min-width:0;padding:2px 6px;border-radius:6px;background:var(--raised);color:var(--ink-soft);font-size:.8125rem;line-height:1.35;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.market-order .turn-built,.market-order .turn-passed{opacity:.55}.market-order .turn-passed{text-decoration:line-through}.market-order .turn-active{background:var(--signal);color:#0a1012;font-weight:700}.market-order .turn-me{box-shadow:inset 0 0 0 1.500px #fff;color:#fff}.market-order .turn-me.turn-active{color:#0a1012}
+.token-news{position:absolute;right:4px;top:-4px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#0a1012;box-shadow:0 2px 6px #000a;animation:token-news .5s ease-out}.token-news .icon{width:18px;height:18px}.token-buying{background:var(--signal)}
+.token-check{position:absolute;left:50%;top:84px;translate:-50% 0;padding:0 6px;border-radius:7px;background:#f2c14e;color:#0a1012;font:600 .6875rem/1.4 var(--body);white-space:nowrap}.profile-check{margin:0 0 6px;color:#f2c14e}
+.market-mechanic p{margin:4px 0 0;color:var(--ink-soft);font-size:.875rem}
+@keyframes token-news{from{transform:scale(.2)}60%{transform:scale(1.25)}}
+@media(max-width:700px){.market-order{display:none}}
+@media(prefers-reduced-motion:reduce){.token-news{animation:none}}
+
+/* The General's order, once given, is a reminder: one line. */
+.main>.general-order-note{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;margin-top:0;padding:5px 12px}.general-order-note :is(h2,p){margin:0;font-size:.9375rem;line-height:1.35}.general-order-note h2{color:var(--ink-soft)}
+.market-panel>.market-notice{margin:0 0 6px;padding:4px 12px}.market-panel>.market-notice p{margin:0;font-size:.875rem;line-height:1.35}
+/* Long card names keep every word: smaller letters, one more line. */
+.market-tiers .market-select>.market-name-long{display:block;-webkit-line-clamp:none;height:38px;padding:1px 4px 0 6px;font-size:.6875rem;line-height:12px;letter-spacing:-.01em;hyphens:auto;overflow-wrap:anywhere}
+.market-tiers .market-select:has(.market-name-long) .market-art .card-art{height:20px!important}
+@media(min-width:761px) and (max-height:780px){.market-tiers .market-select>.market-name-long{height:37px}[data-layout=dock][data-phase=MARKET] .tray .token{height:62px}[data-layout=dock][data-phase=MARKET] .tray{padding-top:30px;gap:2px 0}}
+@media(max-width:760px){.market-tiers .market-select>.market-name-long{height:1px;padding:0}.tray .token-name{letter-spacing:-.02em;padding-inline:1px;font-size:.6875rem}}
+@media(min-width:761px) and (max-height:780px){.market-tiers .market-select>.market-name:not(.market-name-long){line-height:13px}}
