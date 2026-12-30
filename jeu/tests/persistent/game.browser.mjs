@@ -57,7 +57,7 @@ try{
   let moments=0;
   // Everyday choices: one press. The end of a round is shown in large, then closed by a tap.
   const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:500});await button(name).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
-  await title.getByText("Choix des missions").waitFor();
+  await title.getByText("Choix des missions").waitFor();await button("Choisir mes missions").click();
   await page.addLocatorHandler(page.locator(".moment"),async()=>{moments++;await page.locator(".moment").click({timeout:500}).catch(()=>{});});
   const card=page.locator("button.mission-card").first();
   assert.match(await card.innerText(),/[a-zé]{3,}.*\n(.*\n)?.*(Personnelle|Collective) · (Facile|Moyenne|Difficile) · \d PM/s);await shot("missions");

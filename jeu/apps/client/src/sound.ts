@@ -54,6 +54,8 @@ export function cue(ctx:BaseAudioContext,out:AudioNode,kind:Cue,at:number){
     case "BUILD":[0,.24,.48].forEach((d,i)=>metal(ctx,out,at+d,.2,1+i*.06));return;
     case "MILITARY":for(let i=0;i<14;i++)snare(ctx,out,at+i*.065,.08+i*.012);snare(ctx,out,at+.95,.34);drum(ctx,out,at+.95,.6);return;
     case "ACCUSATION":tone(ctx,out,73.4,at,1.5,{wave:"sawtooth",attack:.02,gain:.3,cutoff:420});tone(ctx,out,77.8,at+.02,1.5,{wave:"sawtooth",attack:.02,gain:.24,cutoff:420});tone(ctx,out,880,at,.9,{wave:"sine",attack:.3,gain:.05});return;
+    case "PREPARATION":case "STRATEGIST":[0,.2].forEach((d,i)=>drum(ctx,out,at+d,.4+i*.1));horn(ctx,out,220,at+.2,.7,.14);return;
+    case "TRUTH":drum(ctx,out,at,.6);drum(ctx,out,at+.6,.6);tone(ctx,out,73.4,at,1.8,{wave:"sawtooth",attack:.3,gain:.24,cutoff:420});return;
     case "POWER":tone(ctx,out,147,at,.9,{wave:"sawtooth",attack:.4,gain:.18,cutoff:1400,to:587});metal(ctx,out,at+.75,.1,2);return;
     case "WIN":[293.7,349.2,440,587.3].forEach((f,i)=>horn(ctx,out,f,at+i*.17,i===3?1.3:.32,.26));drum(ctx,out,at+.51,.55);return;
     case "LOSS":[293.7,261.6,220,146.8].forEach((f,i)=>horn(ctx,out,f,at+i*.26,i===3?1.4:.4,.22));drum(ctx,out,at+.78,.45);return;

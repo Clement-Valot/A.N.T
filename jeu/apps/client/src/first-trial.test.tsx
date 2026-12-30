@@ -30,7 +30,7 @@ describe("the wide map",()=>{
 describe("no accusation in a round",()=>{
  it("names no such step",()=>{
   const track=renderToStaticMarkup(<RoundTrack view={view({phase:"ACCUSATION_WINDOW"})}/>);expect(track).not.toContain("Accusation");expect(track).toContain("Opérations");
-  expect(JSON.stringify(HELP_STEPS.map(s=>[s.title,s.text]))).not.toMatch(/accus/i);expect(arrivalBetween(view({phase:"MILITARY_PROGRAMMING"}),view({phase:"ACCUSATION_WINDOW"}))).toBeNull();
+  expect(JSON.stringify(HELP_STEPS.map(s=>[s.title,s.text]))).not.toMatch(/accus/i);expect(arrivalBetween(view({phase:"MILITARY_PROGRAMMING"}),view({phase:"ACCUSATION_WINDOW"}))).toEqual({kind:"STRATEGIST"});
  });
  it("only tells the others that the Strategist is choosing",()=>{
   const v=view({phase:"ACCUSATION_WINDOW"});v.own!.roleId="SPY";

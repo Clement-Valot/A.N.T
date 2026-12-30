@@ -4,6 +4,8 @@ import {ArmyEmblem,CardArt,Icon} from "./art";
 import {IMAGES} from "./images";
 import {PlayerBadge} from "./PlayerBadge";
 import {armyLabel,familyLabel,missionKind,rolePower,roleLabel,tierLabel} from "./labels";
+import {RoleGuidePanel} from "./RoleDialog";
+import {stepOf} from "./steps";
 
 const STEPS:[string,GamePhase[]][]=[
   ["Préparation",["ROUND_START","PREPARATION"]],["Marché",["MARKET"]],["Opérations",["MILITARY_PROGRAMMING"]],
@@ -39,15 +41,20 @@ export function RoundTrack({view}:{view:GameView}){
   const current=steps.findIndex(([,phases])=>phases.includes(view.phase));
   if(view.round<1||current<0)return null;
   return <div className="round-track">
-    <p className="round-count"><strong className="step-name">{steps[current]![0]}</strong><span>Manche {view.round} sur 9</span></p>
+    <p className="round-count"><strong className="step-name"><Icon name={stepOf(view).icon}/>{steps[current]![0]}</strong><span>Manche {view.round} sur 9</span></p>
     <ol>{steps.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span className="sr-only">{label}</span></li>)}</ol>
   </div>;
 }
 /** Who I am, in one line, when the game starts. */
-export function IdentityStrip({view}:{view:GameView}){
+export function IdentityStrip({view,onRole}:{view:GameView;onRole:()=>void}){
   const own=view.own;if(!own)return null;
   return <section className={`identity-strip family-${own.armyId}`} aria-label="Mon identité secrète"><PlayerBadge armies={[own.armyId]}/>
-    <div><h2>{roleLabel(own.roleId)}, armée {own.armyId==="NAVAL"?"navale":own.armyId==="AIR"?"de l’Air":"de Terre"}</h2><p>{rolePower(own.roleId)}</p></div></section>;
+    <div><h2>{roleLabel(own.roleId)}, armée {own.armyId==="NAVAL"?"navale":own.armyId==="AIR"?"de l’Air":"de Terre"}</h2><p>{rolePower(own.roleId)}</p></div><button type="button" className="secondary" onClick={onRole}>Mon rôle en détail</button></section>;
+}
+/** Between the map and the actions: the name and colour of the step, always in the same place. */
+export function StepTab({view,playerId}:{view:GameView;playerId:string}){
+  const step=stepOf(view),mine=view.phase==="MARKET"&&view.market?.activePlayerId===playerId;
+  return <p className={`step-tab${mine?" step-tab-mine":""}`} key={step.id}><Icon name={step.icon}/><strong>{step.label}</strong>{mine?<span>À vous d’acheter</span>:step.hint&&<span>{step.hint}</span>}</p>;
 }
 export function DossierPanel({view}:{view:GameView}){
   const own=view.own;
@@ -57,8 +64,8 @@ export function DossierPanel({view}:{view:GameView}){
       {own&&<ArmyEmblem army={own.armyId}/>}
       <h2>{own?roleLabel(own.roleId):"Inconnu"}</h2>
       <p className="identity-army">{own?`${own.armyId==="NAVAL"?"Armée Navale":`Armée ${armyLabel(own.armyId)}`}`:"Armée inconnue"}</p>
-      {own&&<p className="identity-power">{rolePower(own.roleId)}</p>}
-    </div>
+      </div>
+    {own&&<RoleGuidePanel role={own.roleId}/>}
     {view.phase!=="MISSION_DRAFT"&&!!own?.missionDraft.selected.length&&<section className="my-missions" aria-labelledby="my-missions-heading">
       <h2 id="my-missions-heading">Mes missions</h2>
       {own.missionDraft.selected.map(m=><div className={`mission-item paper${m.completed?" mission-done":""}`} key={m.id}>

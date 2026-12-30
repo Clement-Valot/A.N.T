@@ -5,6 +5,7 @@ import {DecisionClock} from "./StageDecisionPanel";
 import {rolePower,roleLabel} from "./labels";
 import {militaryChoices,militaryEffects,type MilitaryChoice} from "./military";
 import {silent,type SoundPrefs} from "./sound";
+import {RoleGuidePanel} from "./RoleDialog";
 
 type Step={title:string;phases:readonly GamePhase[];text:readonly string[]};
 const S=DEFAULT_SETTINGS;
@@ -37,7 +38,7 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
     <div className="profile-body">
       <header><div><h2 id="help-title">{view?"Aide":"Règles du jeu"}</h2></div>{view&&<DecisionClock view={view}/>}<button type="button" className="profile-close" aria-label="Fermer l’aide" onClick={()=>dialog.current?.close()}>×</button></header>
       {now&&<section className="help-now" aria-labelledby="help-now"><p className="help-tag">En ce moment</p><h3 id="help-now">{now.title}</h3>{now.text.map(t=><p key={t}>{t}</p>)}</section>}
-      {role&&<section className="help-now help-role"><p className="help-tag">Votre rôle</p><h3>{roleLabel(role)}</h3><p>{rolePower(role)}</p></section>}
+      {role&&<section className="help-now help-role"><p className="help-tag">Votre rôle</p><h3>{roleLabel(role)}</h3><RoleGuidePanel role={role}/></section>}
       <details><summary>Comment gagner</summary><p>Vous jouez pour vous-même : le plus grand total de PM gagne après {S.rounds} manches.</p><p>Les PM viennent de vos cartes, de vos missions, de votre rôle et de l’Instant de Vérité.</p><p>Il y a trois armées secrètes de trois joueurs. Un allié garde ses PM pour lui.</p></details>
       <details><summary>Une manche, étape par étape</summary><dl>{HELP_STEPS.slice(1,-1).map(s=><React.Fragment key={s.title}><dt>{s.title}</dt><dd>{s.text.join(" ")}</dd></React.Fragment>)}</dl></details>
       <details><summary>Les sept opérations</summary><dl>{(Object.keys(militaryChoices) as MilitaryChoice[]).map(a=><React.Fragment key={a}><dt>{militaryChoices[a].label}<span>{cost(militaryChoices[a].cost)}</span></dt><dd>{militaryEffects[a]}</dd></React.Fragment>)}</dl></details>

@@ -330,7 +330,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .choice-effect{margin-top:4px}
 
 /* ---------- Role powers: one sentence, then the map */
-.powers{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 14px}.powers:not(:has(section)){display:none}
+.powers{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 14px}
 .main .power-card{min-width:0;margin:0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}.main>.power-card{margin-top:14px}
 .main .power-card-open{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
 .power-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.power-card h2{font-size:1.1875rem;line-height:1.1}.power-left{color:var(--signal);font-size:.875rem;font-weight:600}
@@ -539,3 +539,38 @@ button:not(.secondary,:disabled){box-shadow:none}
 .tuto-text{min-height:172px}.tuto-text h2{font-size:1.625rem;margin-bottom:8px}.tuto-text p+p{margin-top:8px}
 .tuto-dots{display:flex;justify-content:center;gap:8px}.tuto-dots i{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}.tuto-dots .on{background:var(--signal)}
 .tuto .actions{margin:0}.tuto .actions button{flex:1}
+
+/* ---------- One colour for each step: the bar above, the tab, the actions and the announcement */
+.shell{--step:var(--signal)}
+[data-step=missions]{--step:#86b4ff}[data-step=powers],[data-step=strategist]{--step:#c39bff}[data-step=market]{--step:#ffd04f}[data-step=operations]{--step:#ff7a63}[data-step=results],[data-step=end]{--step:#c5d2ce}[data-step=truth]{--step:#5fd0c0}
+.shell-game .topbar{border-bottom:4px solid var(--step);transition:border-color .4s}
+.round-count .step-name{display:inline-flex;align-items:center;gap:7px;color:var(--step);transition:color .4s}.round-track .step-now{background:var(--step)}
+[data-layout=dock]>.main{--bg:color-mix(in srgb,var(--step) 13%,#071014);border-top:4px solid var(--step);transition:background-color .4s,border-color .4s}[data-layout=side]>.main{border-top:4px solid var(--step)}
+.step-tab{display:none}
+[data-layout=dock]>.step-tab{display:flex;align-items:center;gap:9px;align-self:center;height:36px;margin:-36px 0 0;padding:0 18px;z-index:12;position:relative;border-radius:12px 12px 0 0;background:var(--step);color:#0b1418;white-space:nowrap;pointer-events:none;animation:step-tab .5s cubic-bezier(.2,.9,.3,1) both}
+.step-tab strong{font:700 1.125rem/1 var(--display);text-transform:uppercase;letter-spacing:.04em}.step-tab span{font-weight:600;font-size:.9375rem}.step-tab-mine{animation:step-tab .5s both,step-mine 1.1s .5s 3 alternate!important}
+@keyframes step-tab{0%{translate:0 36px;opacity:0}100%{translate:0 0;opacity:1}}
+@keyframes step-mine{0%{box-shadow:0 0 0 0 var(--step)}100%{box-shadow:0 0 0 9px color-mix(in srgb,var(--step) 35%,transparent)}}
+.arrival-step{--d:2.4s}.arrival-step>.arrival-veil{background:linear-gradient(#0a1012b8,color-mix(in srgb,var(--step) 45%,#0a1012e6) 50%,#0a1012b8)}
+.arrival-step>strong{color:var(--step);font-size:clamp(2.5rem,6vw,4rem)}.arrival small{display:block;margin-top:14px;padding:0 20px;color:var(--ink);font:600 clamp(1.125rem,2vw,1.5rem)/1.25 var(--display);text-transform:none;letter-spacing:.01em}
+/* ---------- My role, in full */
+.role-dialog{width:min(860px,100vw);max-height:100dvh}.role-body{display:flex;flex-direction:column;gap:14px;padding:18px 22px 0}
+.role-body>header{display:flex;align-items:center;gap:18px}.role-body>header>img{width:84px;height:96px;object-fit:cover;object-position:top;border-radius:12px;box-shadow:0 0 0 2px var(--family)}.role-body>header>.clock{margin-left:auto;align-self:flex-start}
+.role-secret{color:var(--ink-soft);font-weight:600}.role-body h2{font-size:2.125rem;color:var(--family)}.role-army{display:flex;align-items:center;gap:8px;font-weight:600}.role-army .badge{width:24px;height:29px}
+.role-brief{font-size:1.1875rem;font-weight:600}
+.role-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;text-align:left}
+.role-power{padding:14px 16px;border-radius:var(--radius);background:var(--raised);border-left:4px solid #c39bff}.role-power p+p{margin-top:6px}.role-tags{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 9px}.role-tags span{padding:3px 10px;border-radius:20px;background:var(--sunken);font-size:.875rem;font-weight:600}
+.role-bonus{border-color:#ffd04f;grid-column:1/-1}.role-bonus p{margin-top:4px}
+.role-body>.actions{position:sticky;bottom:0;margin:0;padding:12px 0 18px;background:var(--panel)}.role-body>.actions button{flex:1}
+.role-recall{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}.role-recall span{font:500 .875rem/1.2 var(--body);color:var(--ink-soft)}
+.identity-strip>button{margin-left:auto;flex:none}
+@media(max-width:700px){[data-layout=dock]>.step-tab{height:32px;margin-top:-32px;padding:0 14px}.step-tab span{font-size:.875rem;overflow:hidden;text-overflow:ellipsis}.step-tab strong{font-size:1rem}[data-step=powers] .step-tab strong,[data-step=strategist] .step-tab strong{display:none}[data-layout=dock]>.step-tab{max-width:calc(100vw - 16px)}
+  .role-body{padding:14px 14px 0;gap:11px}.role-body>header{gap:12px}.role-body>header>img{width:62px;height:72px}.role-body h2{font-size:1.625rem}.identity-strip{flex-wrap:wrap}.identity-strip>button{width:100%;margin:0}}
+.role-dialog{height:fit-content}.step-tab .icon,.step-name .icon{--art-cut:var(--step)}.step-tab .icon{--art-cut:var(--step)}.step-name .icon{--art-cut:#0b1a1f}
+/* The tab already says what to do. */
+[data-layout=dock]:not([data-phase=ACCUSATION_WINDOW]) .phase-summary-decision{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:700px){.step-tab strong{display:none}.step-name .icon{display:none}[data-layout=dock] .tray{padding-bottom:36px}
+  .identity-strip{flex-wrap:nowrap}.identity-strip p{display:none}.identity-strip>button{width:auto;padding:8px 12px;font-size:.9375rem}.identity-strip h2{font-size:1.0625rem}}
+.dossier .role-guide,.help-role .role-guide{margin-top:12px}
+@media(max-width:700px){.role-recall{min-height:40px;padding:8px 14px}.role-recall span{display:none}.grid[data-phase=PREPARATION]:not(:has(.power-card-open))>.main{max-height:58%}}
+@media(max-width:700px){[data-layout=dock][data-phase=PREPARATION]>.main>.stage-decision{display:contents}[data-layout=dock][data-phase=PREPARATION] .stage-decision>.action-bar{position:sticky;bottom:-10px;z-index:3;padding:8px 0 10px;background:var(--bg);flex:1 1 100%}}

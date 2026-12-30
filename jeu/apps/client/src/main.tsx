@@ -12,7 +12,7 @@ import {WorldMap} from "./WorldMap";
 import {ProfileDialog} from "./ProfileDialog";
 import {Arrival,useArrival} from "./Arrival";
 import {WorldContext,useBoard} from "./world";
-import {Brand,IdentityStrip,ProfileButton,RoundTrack} from "./GameChrome";
+import {Brand,IdentityStrip,ProfileButton,RoundTrack,StepTab} from "./GameChrome";
 import { initialClientState, sendCommand, isConnectionReplaced } from "./index";
 import type { ClientCommand } from "../../../packages/protocol/src/index";
 import {MarketPowersPanel} from "./MarketPowersPanel";
@@ -51,6 +51,8 @@ import {RoundMoment,useRoundMoment} from "./RoundMoment";
 import {SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
 import {Tutorial,useTutorial} from "./Tutorial";
+import {RoleDialog,useRoleDialog} from "./RoleDialog";
+import {stepOf} from "./steps";
 import {mapScene,useMapLook} from "./looks";
 import {playCue,useSound} from "./sound";
 import {SeatMemory,lobbyApi} from "./lobby";
@@ -69,9 +71,9 @@ const SIDE_PHASES=new Set<GameView["phase"]>(["TRUTH_PHASE","FINAL_SCORING","DEB
 const seatMemory=new SeatMemory(window.sessionStorage,window.localStorage);
 const lobby=lobbyApi((path,init)=>fetch(path,init));
 
-function PowerDrawer({view,children}:{view:GameView;children:React.ReactNode}){
+function PowerDrawer({view,onRole,children}:{view:GameView;onRole:()=>void;children:React.ReactNode}){
   const role=roleLabel(view.own!.roleId);
-  return view.phase==="PREPARATION"?<section className="powers" aria-label={`Mes pouvoirs : ${role}`}>{children}</section>
+  return view.phase==="PREPARATION"?<section className="powers" aria-label={`Mes pouvoirs : ${role}`}><button type="button" className="secondary role-recall" onClick={onRole}>Mon rôle : {role}<span>Tout savoir sur mes pouvoirs</span></button>{children}</section>
     :<details className="power-drawer" key={`pouvoir:${view.gameId}:${view.round}`}><summary>Mon pouvoir : {role}</summary>{children}</details>;
 }
 
@@ -496,26 +498,27 @@ setConnectedPlayerId("");
   }
 
   const [board,movePlayer]=useBoard(view,connectedPlayerId);
-  const [arrival,announce]=useArrival(view);
-  announceRef.current=announce;
   const [power,setPower]=useState(""),[help,setHelp]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
   const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
   const [sound,setSound]=useSound(!!view);
   const [tutorial,openTutorial,closeTutorial]=useTutorial(lobbyEnabled);
   const [mapLook,setMapLook]=useMapLook();
   const [moment,closeMoment]=useRoundMoment(view,playCue);
+  const [arrival,announce]=useArrival(view,moment!==null);
+  announceRef.current=announce;
+  const [roleOpen,openRole,closeRole]=useRoleDialog(view,connectedPlayerId);
   useEffect(()=>{if(arrival)playCue(arrival.kind);},[arrival]);
   useEffect(()=>{setPower("");},[view?.gameId,view?.round,view?.phase]);
   const settled=status==="CONNECTED"&&!marketGuard.current.isPending()&&!commandRecovery.current.hasPending();
   return (
-    <main className={`shell${view?" shell-game":" shell-home"}`}>
+    <main className={`shell${view?" shell-game":" shell-home"}`} data-step={view?stepOf(view).id:undefined}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
       {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
       {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
       {!view&&tutorial&&<Tutorial onClose={closeTutorial}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
       {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
-      <Arrival event={arrival}/>
+      <Arrival event={arrival} step={view?stepOf(view):undefined}/>
       <header className="topbar">
         {view?<ProfileButton view={view} onOpen={()=>setProfile(connectedPlayerId)}/>:<Brand/>}
         {view&&<RoundTrack view={view}/>}
@@ -622,6 +625,7 @@ setConnectedPlayerId("");
         <section className="grid" data-phase={view.phase} data-layout={SIDE_PHASES.has(view.phase)?"side":"dock"}>
           <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
           <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapScene(mapLook).picture} wide={mapScene(mapLook).wide}/>
+          <StepTab view={view} playerId={connectedPlayerId}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
@@ -648,7 +652,7 @@ setConnectedPlayerId("");
             {view.generalOrder&&!(view.own?.roleId==="GENERAL"&&view.phase==="PREPARATION")&&<GeneralOrderPanel key={JSON.stringify(["general",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={generalMessage} onSubmit={submitCommand}/>}
             {view.ownStacks?.some(s=>s.sabotaged)&&<RepairPanel key={JSON.stringify(["repair",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={repairMessage} onSubmit={submitCommand}/>}
             {/* Powers are used while preparing; at the market only what was planned is recalled. */}
-            {view.own&&<PowerDrawer view={view}>
+            {view.own&&<PowerDrawer view={view} onRole={openRole}>
               {view.phase==="PREPARATION"&&<MilitarySabotagePanel key={JSON.stringify(["sabotage",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={sabotageMessage} onSubmit={submitCommand}/>}
               {view.phase==="PREPARATION"&&<MissionReplacementPanel key={JSON.stringify(["replacement",view.gameId,view.round,connectedPlayerId])} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={replacementMessage} onSubmit={submitCommand}/>}
               {view.phase==="PREPARATION"&&<SpyClandestinePanel key={JSON.stringify(["clandestine",view.gameId,view.round,connectedPlayerId])} view={view} playerId={connectedPlayerId} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={clandestineMessage} onSubmit={submitCommand}/>}
@@ -674,12 +678,13 @@ setConnectedPlayerId("");
               }}
               onPass={() => submitCommand({ type: "PASS_MARKET", payload: {} })}
             />
-            {view.phase==="MISSION_DRAFT"&&<IdentityStrip view={view}/>}
+            {view.phase==="MISSION_DRAFT"&&<IdentityStrip view={view} onRole={openRole}/>}
             <StageDecisionPanel key={connectedPlayerId} view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()} message={stageMessage} onSubmit={submitCommand}/>
             <RoundResultsPanel view={view}/>
             {error && <p style={{ color: "#f1a24a" }}>{error}</p>}
             <p className="sr-only game-version">Version de partie : {view.gameVersion}</p>
           </section>
+          {roleOpen&&<RoleDialog view={view} onClose={closeRole}/>}
           {help&&<HelpDialog view={view} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
           {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(lobbyEnabled?{onLeave:leaveGame}:{})}/>}
         </section>

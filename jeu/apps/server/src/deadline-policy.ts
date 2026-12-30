@@ -7,8 +7,9 @@ export const MVP_DEADLINE_DURATIONS: DeadlineDurations = Object.freeze({
   ACCUSATION_WINDOW: 25_000, TRUTH_PHASE: 90_000,
 });
 /** Games really played (persistent server): longer since the first trial of 2026-12-30.
+ * The missions step also leaves time to read the role, explained in full before the choice.
  * The values above stay for the older launchers and their recorded scenarios. */
 export const PLAYED_DEADLINE_DURATIONS: DeadlineDurations = Object.freeze({
-  MISSION_DRAFT: 120_000, PREPARATION: 45_000, MARKET: 35_000, MILITARY_PROGRAMMING: 45_000,
+  MISSION_DRAFT: 150_000, PREPARATION: 45_000, MARKET: 35_000, MILITARY_PROGRAMMING: 45_000,
   ACCUSATION_WINDOW: 30_000, TRUTH_PHASE: 150_000,
 });

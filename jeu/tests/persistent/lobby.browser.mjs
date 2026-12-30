@@ -38,7 +38,7 @@ try{
   await shot(host,"attente-hote");await fits(guests[0]);await shot(guests[0],"attente-mobile");
   await button(guests[0],"Je suis prêt").click();await host.getByText("Tout le monde est prêt. Vous pouvez lancer.").waitFor();
   await button(host,"Lancer la partie").click();
-  for(const page of [host,...guests])await page.getByText("Connecté — session synchronisée").waitFor();
+  for(const page of [host,...guests]){await page.getByText("Connecté — session synchronisée").waitFor();await button(page,"Choisir mes missions").click();}
   assert.equal(await host.getByText("Chloé",{exact:false}).count()>0,true);await shot(host,"partie");
   // Reload during the game reconnects without typing anything.
   await guests[3].reload();await guests[3].getByText("Connecté — session synchronisée").waitFor();
