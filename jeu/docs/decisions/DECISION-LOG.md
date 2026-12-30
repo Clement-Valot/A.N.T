@@ -1,5 +1,15 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R8 : table de six
+
+Approuvé par l’utilisateur (numéro 8 : « Tu peux valider toutes tes recommandations »). L’hôte choisit 6 ou 9 joueurs dans la salle d’attente (`/lobby/:code/size`, `Lobby.size`, absent = 9). Six joueurs : trois armées de deux, quatre rôles spéciaux et deux Soldats, un seul allié. Seuils communs : 13 combats, 4 armes lourdes, 8 renseignements (`collectiveGoals`). Vérité : 1 PM pour deux bonnes réponses (dix réponses au lieu de seize). Neuf manches, marché et prix inchangés. Le moteur refuse toute autre taille, et refuse six sans `rebalanced`.
+
+Simulation, 250 parties : PM moyen 26,5 (23,4 à neuf), chaque place du marché gagne entre 14 et 18 % (part égale : 17 %), rôles entre 10 % (Agent double) et 22 % (Soldat), meneur après la manche 9 gagnant dans 85 % des cas.
+
+## 2026-12-30 — M5.5-R7 : fin dévoilée peu à peu
+
+Approuvé par l’utilisateur (numéro 6). À la fin, `FinalReveal.tsx` montre les armées de la plus faible à la plus forte, puis les joueurs du dernier au vainqueur, une fois par partie et par appareil (`ant-fin-vue`). « Passer » mène au classement, « Revoir la fin » la rejoue. Aucune donnée nouvelle : tout vient du débriefing.
+
 ## 2026-12-30 — M5.5-R6 : marché et carte
 
 Approuvé par l’utilisateur (numéros 7, 12 à 15, 17). Pour attendre moins au marché, on choisit avant son tour : l’achat ou le passage part tout seul quand le tour arrive, si la carte est toujours là. C’est une aide de l’écran ; l’ordre et les règles ne changent pas, et la durée d’un tour reste 35 s, car il avait demandé plus de temps. `market.turns` (public) donne l’ordre de la manche. La carte montre qui achète et qui vient de construire. Un joueur dont on espionne l’armée est placé tout seul, marqué « à vérifier », une seule fois par renseignement. Le Mécanicien a un bouton unique, montré seulement quand son pouvoir débloque la carte.

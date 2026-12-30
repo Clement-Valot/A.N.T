@@ -9,7 +9,7 @@ const seat:Seat={code:"ABC234",token:"t".repeat(48),playerId:"player-2",name:"Bo
 const lobby=(count:number,change:Partial<LobbyView>={}):LobbyView=>({code:"ABC234",size:9,you:"player-1",hostId:"player-1",gameId:null,
   members:Array.from({length:count},(_,i)=>({playerId:`player-${i+1}`,name:`Nom ${i+1}`,ready:true,present:true})),...change});
 const nothing=()=>{};
-const room=(view:LobbyView)=>renderToStaticMarkup(<LobbyRoom lobby={view} link="lien" busy={false} error="" onReady={nothing} onRemove={nothing} onFill={nothing} onLeave={nothing} onStart={nothing}/>);
+const room=(view:LobbyView)=>renderToStaticMarkup(<LobbyRoom lobby={view} link="lien" busy={false} error="" onReady={nothing} onRemove={nothing} onFill={nothing} onSize={nothing} onLeave={nothing} onStart={nothing}/>);
 
 describe("lobby client",()=>{
   it("reads the code from an invitation link only",()=>{
@@ -44,6 +44,11 @@ describe("lobby client",()=>{
     for(const other of [host,guest,room(lobby(8,{you:"player-2"}))])expect(other).not.toContain("Compléter");
     const robot=lobby(2);robot.members[1]!.auto=true;expect(room(robot)).toContain("Automatique");
     expect(room(lobby(8))).toMatch(/disabled=""[^>]*>Lancer la partie/);
+  });
+  it("lets the host, and only the host, choose a table of six",()=>{
+    const six=room(lobby(6,{size:6})),nine=room(lobby(7));
+    expect(six).toContain("Joueurs (6 sur 6)");expect(six).not.toContain("Place libre");expect(six).toMatch(/aria-checked="true"[^>]*><strong>6 joueurs/);
+    expect(nine).toMatch(/aria-checked="false"[^>]*disabled=""[^>]*><strong>6 joueurs/);expect(room(lobby(6,{size:6,you:"player-2"}))).not.toContain("radiogroup");
   });
   it("adapts the home screen to an invitation",()=>{
     const home=(invited:string)=>renderToStaticMarkup(<LobbyHome invited={invited} last={null} busy={false} error="" onCreate={nothing} onJoin={nothing} onResume={nothing} onToken={nothing} onSettings={nothing} onShop={nothing}/>);

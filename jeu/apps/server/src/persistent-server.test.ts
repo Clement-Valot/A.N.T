@@ -251,10 +251,22 @@ describe("lobby",()=>{
   for(const p of Object.keys(back.players))await server.service.setConnected("game",p,false);
   await clock.advance(30_000,()=>server.idle());expect((await state(db)).phase).toBe("PREPARATION");
  });
- it("plays a whole game with one absent person and eight automatic players, across restarts",async()=>{
+ it("lets the host play with six, keeps people and sends extra robots away",async()=>{
+  const db=new FakeDatabase(),server=await start(db,new ControlledClock());
+  const host=(await post(server,"/lobby",{name:"Ana"})).body,code=host.lobby.code,bob=(await post(server,`/lobby/${code}/join`,{name:"Bob"})).body;
+  const size=(n:number,token=host.token)=>post(server,`/lobby/${code}/size`,{size:n} as never,token);
+  expect((await size(6,bob.token)).body.error).toBe("HOST_ONLY");expect((await size(7)).body.error).toBe("INVALID_REQUEST");
+  await post(server,`/lobby/${code}/fill`,{},host.token);const six=(await size(6)).body;
+  expect(six.size).toBe(6);expect(six.members).toHaveLength(6);expect(six.members.filter(m=>!m.auto).map(m=>m.name)).toEqual(["Ana","Bob"]);
+  for(const name of ["Chloé","David","Élise","Farid"])await post(server,`/lobby/${code}/join`,{name});
+  expect((await post(server,`/lobby/${code}/join`,{name:"Gaëlle"})).body.error).toBe("LOBBY_FULL");
+  expect((await size(9)).body.size).toBe(9);await post(server,`/lobby/${code}/join`,{name:"Gaëlle"});expect((await size(6)).body.error).toBe("LOBBY_FULL");
+ });
+ it.each([9,6])("plays a whole game with one absent person and automatic players, across restarts (%i seats)",async seats=>{
   const db=new FakeDatabase(),clock=new ControlledClock();let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const open=()=>start(db,clock,{entropy:{token:()=>`technical-session-token-${++tokens}`,seed:()=>133,random}});
   let server=await open();const host=(await post(server,"/lobby",{name:"Ana"})).body,code=host.lobby.code;
+  if(seats===6)await post(server,`/lobby/${code}/size`,{size:6} as never,host.token);
   await post(server,`/lobby/${code}/fill`,{},host.token);
   const id=(await post(server,`/lobby/${code}/start`,{},host.token)).body.gameId!;await server.idle();
   await clock.advance(1_000,()=>server.idle());
@@ -268,7 +280,7 @@ describe("lobby",()=>{
   const robots=g.autoPlayerIds!.map(p=>g.players[p]!);
   expect(robots.every(p=>p.isConnected)).toBe(true);expect(robots.some(p=>p.stacks.some(s=>s.cardInstanceIds.length>1))).toBe(true);
   expect(robots.flatMap(p=>p.private.roundReports!.flatMap(r=>r.combats)).length).toBeGreaterThan(0);
-  expect(g.accusations).toEqual([]);expect(Object.keys(g.truth.submissions)).toHaveLength(9);
+  expect(g.accusations).toEqual([]);expect(Object.keys(g.truth.submissions)).toHaveLength(seats);
   await clock.advance(1_000,()=>server.idle());expect(clock.tasks.size).toBe(0);
  },30_000);
  it("limits repeated attempts and hides storage failures",async()=>{

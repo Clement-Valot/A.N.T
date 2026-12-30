@@ -1,10 +1,11 @@
 // One person and eight automatic players, from the home page to the third round.
 // Needs the persistent server and client already running (see M5.1 guide):
 //   node tests/persistent/solo.browser.mjs [screenshot folder]
+// ANT_JOUEURS=6 plays at the smaller table.
 import assert from "node:assert/strict";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
-const url=process.env.ANT_JEU_URL??"http://127.0.0.1:5175",shots=process.argv[2];
+const url=process.env.ANT_JEU_URL??"http://127.0.0.1:5175",shots=process.argv[2],seats=Number(process.env.ANT_JOUEURS??9);
 const browser=await chromium.launch(process.env.ANT_CHROME?{executablePath:process.env.ANT_CHROME,args:["--no-sandbox"]}:{channel:"chrome"});
 const page=await browser.newPage({viewport:{width:390,height:844}}),problems=[];page.setDefaultTimeout(10_000);page.on("pageerror",e=>problems.push(e.message));
 const button=name=>page.getByRole("button",{name,exact:true}),title=page.locator(".phase-header h1"),began=Date.now();
@@ -15,10 +16,11 @@ const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:5
 try{
   await page.goto(url);
   // First visit: the explanation opens by itself, once.
-  for(let i=0;i<4;i++)await button("Suivant").click();await button("C’est compris").click();await page.reload();assert.equal(await page.locator(".tuto").count(),0);
+  for(let i=0;i<4;i++)await button("Suivant").click();await button("C’est compris").click();await page.locator(".tuto").waitFor({state:"detached"});await page.reload();assert.equal(await page.locator(".tuto").count(),0);
   await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
+  if(seats===6)await page.getByRole("radio",{name:/6 joueurs/}).click();
   await button("Compléter avec des joueurs automatiques").click();
-  await page.getByText("Tout le monde est prêt. Vous pouvez lancer.").waitFor();assert.equal(await page.getByText("Automatique",{exact:true}).count(),8);
+  await page.getByText("Tout le monde est prêt. Vous pouvez lancer.").waitFor();assert.equal(await page.getByText("Automatique",{exact:true}).count(),seats-1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot("salle-robots");
   await button("Lancer la partie").click();await title.getByText("Choix des missions").waitFor();
   // My role is told in full once, before the missions.
@@ -44,6 +46,6 @@ try{
     for(const next=new RegExp(`Manche ${round+1}$`,"i");!next.test(await page.locator(".phase-header .phase").textContent());await page.waitForTimeout(50))if(await page.locator(".strategist-panel fieldset").count())await once("Passer mon intervention");
   }
   await page.locator(".phase-header .phase").filter({hasText:/Manche 3$/i}).waitFor({state:"attached"});
-  assert.deepEqual(problems,[]);console.log(`Partie seul avec huit robots : OK (${Math.round((Date.now()-began)/1000)} s)`);
+  assert.deepEqual(problems,[]);console.log(`Partie seul avec ${seats-1} robots : OK (${Math.round((Date.now()-began)/1000)} s)`);
 }catch(error){console.error(problems,(await page.locator("main").innerText().catch(()=>"")).slice(0,1200));throw error;}
 finally{await browser.close();}

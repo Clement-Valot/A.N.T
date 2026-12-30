@@ -3,13 +3,15 @@ import type {GameId,PlayerId} from "../../../packages/protocol/src/index";
 import type {LobbyErrorCode,LobbyView} from "../../../packages/protocol/src/lobby";
 import {hashToken,type StoredSession} from "./persistent-store";
 
+/** Nine seats, or six when the host asks for a smaller table. */
 export const LOBBY_SIZE=9;
+export type LobbySize=6|9;
 const HOST_ABSENCE_MS=60_000,PRESENCE_MS=10_000,LIFETIME_MS=24*3_600_000,MAX_OPEN=500;
 const CODE_ALPHABET="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
 const NAME=/^[\p{L}\p{N}][\p{L}\p{N} '’_-]*$/u;
 
 export interface LobbyMember {playerId:PlayerId;name:string;tokenHash:string;ready:boolean;auto?:true}
-export interface Lobby {code:string;version:number;createdAt:number;hostId:PlayerId;members:LobbyMember[];gameId?:GameId}
+export interface Lobby {code:string;version:number;createdAt:number;hostId:PlayerId;members:LobbyMember[];gameId?:GameId;/** Absent: nine. */size?:LobbySize}
 export interface LobbyStore {
  getLobby(code:string):Promise<Lobby|undefined>;
  insertLobby(lobby:Lobby):Promise<boolean>;
@@ -30,7 +32,8 @@ const cleanName=(raw:string)=>{
  if([...name].length<2||[...name].length>20||!NAME.test(name))throw new LobbyError("INVALID_NAME");
  return name;
 };
-const freeSeats=(lobby:Lobby)=>Array.from({length:LOBBY_SIZE},(_,i)=>`player-${i+1}`).filter(id=>!lobby.members.some(m=>m.playerId===id));
+const sizeOf=(lobby:Lobby)=>lobby.size??LOBBY_SIZE;
+const freeSeats=(lobby:Lobby)=>Array.from({length:LOBBY_SIZE},(_,i)=>`player-${i+1}`).filter(id=>!lobby.members.some(m=>m.playerId===id)).slice(0,Math.max(0,sizeOf(lobby)-lobby.members.length));
 const seated=(members:LobbyMember[])=>members.sort((a,b)=>a.playerId<b.playerId?-1:1);
 
 export class LobbyService {
@@ -56,7 +59,7 @@ export class LobbyService {
   const name=cleanName(rawName);
   return this.serial(code,async()=>{
    let lobby=await this.open(code);
-   if(lobby.members.length>=LOBBY_SIZE){
+   if(lobby.members.length>=sizeOf(lobby)){
     // A person always comes before an automatic player.
     const robot=lobby.members.filter(m=>m.auto).at(-1);
     if(!robot)throw new LobbyError("LOBBY_FULL");
@@ -96,6 +99,15 @@ export class LobbyService {
    return {...lobby,members:seated([...lobby.members,...robots])};
   });
  }
+ /** Six or nine players. Robots leave first; people are never sent away. */
+ resize(code:string,token:string,size:LobbySize){
+  return this.change(code,token,(lobby,me)=>{
+   if(this.hostOf(lobby)!==me.playerId)throw new LobbyError("HOST_ONLY");
+   const people=lobby.members.filter(m=>!m.auto),robots=lobby.members.filter(m=>m.auto);
+   if(people.length>size)throw new LobbyError("LOBBY_FULL");
+   return {...lobby,size,members:seated([...people,...robots.slice(0,size-people.length)])};
+  });
+ }
  leave(code:string,token:string){
   return this.serial(code,async()=>{
    const {lobby,me}=await this.member(code,token);
@@ -110,7 +122,7 @@ export class LobbyService {
    const {lobby,me}=await this.member(code,token);this.touch(lobby,me.playerId);
    if(lobby.gameId)return this.view(lobby,me.playerId); // a repeated click is harmless
    if(this.hostOf(lobby)!==me.playerId)throw new LobbyError("HOST_ONLY");
-   if(lobby.members.length!==LOBBY_SIZE)throw new LobbyError("NOT_ENOUGH_PLAYERS");
+   if(lobby.members.length!==sizeOf(lobby))throw new LobbyError("NOT_ENOUGH_PLAYERS");
    if(lobby.members.some(m=>!m.ready&&m!==me))throw new LobbyError("NOT_READY");
    const gameId=`partie-${lobby.code}-${lobby.createdAt}`;
    const next:Lobby={...lobby,version:lobby.version+1,gameId};
@@ -174,7 +186,7 @@ export class LobbyService {
  }
  private view(lobby:Lobby,playerId:PlayerId):LobbyView{
   const hostId=this.hostOf(lobby);
-  return {code:lobby.code,size:LOBBY_SIZE,you:playerId,hostId,gameId:lobby.gameId??null,
+  return {code:lobby.code,size:sizeOf(lobby),you:playerId,hostId,gameId:lobby.gameId??null,
    members:lobby.members.map(m=>({playerId:m.playerId,name:m.name,ready:m.ready||m.playerId===hostId,present:m.auto===true||this.absence(lobby,m.playerId)<PRESENCE_MS,...(m.auto?{auto:true as const}:{})}))};
  }
 }

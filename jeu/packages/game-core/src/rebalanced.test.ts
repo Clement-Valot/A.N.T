@@ -21,7 +21,7 @@ const foes=(g:GameState):GameState=>({...g,players:{...g.players,"player-1":{...
 
 describe("rules of the list approved on 2026-12-30",()=>{
  it("pays the Truth from the first right answer, and never takes for a mistake",()=>{
-  expect([0,1,3,4,7,10,13,16].map(rebalancedTruthPm)).toEqual([0,1,1,2,3,4,5,5]);
+  expect([0,1,3,4,7,10,13,16].map(n=>rebalancedTruthPm(n))).toEqual([0,1,1,2,3,4,5,5]);
   let g=game();const answers=(right:number)=>ids(g).filter(id=>id!=="player-1").map((id,i)=>{const real=g.players[id]!.private.identity!;return {targetPlayerId:id,armyId:i<right?real.armyId:real.armyId==="AIR"?"LAND" as const:"AIR" as const,roleId:"GENERAL" as RoleId};});
   g=roles(g,["SOLDIER"]);const played=(guesses:ReturnType<typeof answers>)=>resolveFinalScoring({...g,phase:"FINAL_SCORING",round:9,truth:{...g.truth,submissions:{"player-1":{playerId:"player-1",guesses,locked:true,timedOut:!guesses.length}}}}).players["player-1"]!.private.score.truthPM;
   expect(played(answers(1))).toBe(1);expect(played(answers(8))).toBe(3);expect(played([])).toBe(0);
@@ -55,6 +55,15 @@ describe("rules of the list approved on 2026-12-30",()=>{
    for(const row of g.market.rows){const shown=row.slots.flatMap(s=>s.cardInstanceId?[g.cards.instances[s.cardInstanceId]!.definitionId]:[]),left=new Set(row.deck.map(id=>g.cards.instances[id]!.definitionId));
     if([...left].some(d=>!shown.includes(d)))expect(new Set(shown).size).toBe(shown.length);}
   }
+ });
+ it("plays with six: three armies of two, four special roles, and goals to match",()=>{
+  const table=(n:number,rebalanced=true)=>createLocalTestGame("six",{catalogue:"official",seed:3,rebalanced,players:Array.from({length:n},(_,i)=>({id:`player-${i+1}`,displayName:`J${i+1}`}))});
+  const g=table(6),identities=Object.values(g.players).map(p=>p.private.identity!);
+  for(const army of ["AIR","NAVAL","LAND"])expect(identities.filter(i=>i.armyId===army)).toHaveLength(2);
+  expect(identities.filter(i=>i.roleId==="SOLDIER")).toHaveLength(2);expect(new Set(identities.map(i=>i.roleId)).size).toBe(5);
+  for(const n of [5,7,8])expect(()=>table(n)).toThrow("INVALID_PLAYER_COUNT");expect(()=>table(6,false)).toThrow("INVALID_PLAYER_COUNT");
+  expect([0,1,2,3,9,10].map(n=>rebalancedTruthPm(n,6))).toEqual([0,1,1,2,5,5]);
+  expect(missionRule("M_COLLECTIVE_03",true,6)!.description).toContain("8 tentatives");expect(missionRule("M_COLLECTIVE_03",true)!.description).toContain("12 tentatives");
  });
  it("tells the new thresholds of the missions, and lets the Double Agent earn a bonus with half of the guesses wrong",()=>{
   expect(missionRule("M_TEMPO_01",true)!.description).toContain("3");expect(missionRule("M_BUILD_04",true)).toMatchObject({difficulty:"HARD",pmReward:4});expect(missionRule("M_BUILD_04",false)!.pmReward).not.toBe(4);

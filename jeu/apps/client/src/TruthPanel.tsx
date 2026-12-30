@@ -50,7 +50,7 @@ function TruthForm({view, playerId, canSubmit, pending, error, onSubmit}: Parame
         </fieldset>
         <div className="action-bar action-bar-own"><p className="stake">{view.rebalanced?"Seules vos bonnes réponses comptent, jusqu’à 5 PM. Une erreur ne coûte rien.":"Bonne réponse : +1. Erreur ou oubli : −1."}</p><div className="actions">
           <button type="button" className="secondary" disabled={disabled || step === 0} onClick={() => setStep(step - 1)}>Précédent</button>
-          {command ? <button type="button" disabled={disabled} onClick={() => { draft.review(view, playerId); refresh(); }}>{pending ? "Envoi en cours…" : "Vérifier mes huit réponses"}</button>
+          {command ? <button type="button" disabled={disabled} onClick={() => { draft.review(view, playerId); refresh(); }}>{pending ? "Envoi en cours…" : "Vérifier mes réponses"}</button>
             : <button type="button" disabled={disabled} onClick={() => setStep(following(step))}>Suivant</button>}
         </div></div>
       </>}
@@ -64,7 +64,7 @@ export function TruthConfirmation({view, command, disabled, pending, onConfirm, 
   return <div role="group" aria-label="Confirmation de l’Instant de Vérité">
     <h3>Récapitulatif de vos hypothèses</h3>
     <ul className="truth-list">{command.payload.guesses.map(g => { const name = view.players.find(p => p.id === g.targetPlayerId)?.displayName ?? g.targetPlayerId; return <li key={g.targetPlayerId}><span>{name} : {armyLabel(g.armyId)} / {roleLabel(g.roleId)}</span><button type="button" className="secondary" disabled={pending} aria-label={`Changer ${name}`} onClick={() => onEdit(g.targetPlayerId)}>Changer</button></li>; })}</ul>
-    <p>Ces huit réponses seront définitives.</p>
+    <p>Ces réponses seront définitives.</p>
     <div className="actions">
       <button type="button" disabled={disabled} onClick={onConfirm}>Confirmer et verrouiller mes réponses</button>
       <button type="button" className="secondary" disabled={pending} onClick={() => onEdit()}>Modifier mes choix</button>

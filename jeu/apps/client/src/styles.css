@@ -614,3 +614,8 @@ button:not(.secondary,:disabled){box-shadow:none}
 @keyframes reveal-in{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){.reveal *{animation-duration:.01s!important}}
 @media(max-height:560px){.reveal img{height:22dvh}.reveal-badge{width:66px;height:80px}.reveal-next{gap:6px;padding-top:30px}}
+/* Table size: two plain choices, for the host only. */
+.lobby-size{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 16px}
+.lobby-size button{display:grid;gap:2px;justify-items:start;text-align:left;min-height:60px;padding:10px 12px}
+.lobby-size button span{font:400 .875rem var(--body);color:var(--ink-soft)}
+.lobby-size button[aria-checked=true]{outline:3px solid var(--good);outline-offset:-3px}

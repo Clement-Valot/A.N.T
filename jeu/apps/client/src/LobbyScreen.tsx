@@ -9,7 +9,7 @@ const text=(error:unknown)=>error instanceof LobbyRequestError?error.message:"Un
 export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken,onSettings,onShop}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void;onSettings:()=>void;onShop:()=>void}){
   const [name,setName]=useState(""),[code,setCode]=useState(invited);
   const submit=(event:FormEvent)=>{event.preventDefault();if(code.trim())onJoin(code.trim(),name);else onCreate(name);};
-  return <><div className="home-hero"><h1><Brand/></h1><p>Neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
+  return <><div className="home-hero"><h1><Brand/></h1><p>Six ou neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
   <div className="home-buttons"><button type="button" className="secondary" onClick={onSettings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/><g fill="none" stroke="currentColor" strokeWidth="2.200"><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></g></svg>Réglages</button>
     <button type="button" className="secondary" onClick={onShop}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4zM8.500 10V7a3.500 3.500 0 0 1 7 0v3" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinejoin="round" strokeLinecap="round"/></svg>Boutique</button></div>
   <section className="panel main lobby" aria-labelledby="lobby-title">
@@ -29,9 +29,9 @@ export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onTo
   </section></>;
 }
 
-export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onFill:()=>void;onLeave:()=>void;onStart:()=>void}){
+export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onSize,onLeave,onStart}:{lobby:LobbyView;link:string;busy:boolean;error:string;onReady:(ready:boolean)=>void;onRemove:(playerId:string)=>void;onFill:()=>void;onSize:(size:6|9)=>void;onLeave:()=>void;onStart:()=>void}){
   const [copied,setCopied]=useState("");
-  const me=lobby.members.find(m=>m.playerId===lobby.you),host=lobby.hostId===lobby.you,blocker=startBlocker(lobby);
+  const me=lobby.members.find(m=>m.playerId===lobby.you),host=lobby.hostId===lobby.you,blocker=startBlocker(lobby),people=lobby.members.filter(m=>!m.auto).length;
   const copy=async()=>{try{await navigator.clipboard.writeText(link);setCopied("Lien copié.");}catch{setCopied(`Copie impossible. Voici le lien : ${link}`);}};
   const hostName=lobby.members.find(m=>m.playerId===lobby.hostId)?.name;
   return <section className="panel main lobby" aria-labelledby="lobby-title">
@@ -39,6 +39,8 @@ export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave
     <p>Envoyez ce code ou le lien aux autres joueurs.</p>
     <div className="actions"><button type="button" className="secondary" onClick={()=>void copy()}>Copier le lien d’invitation</button></div>
     <p role="status" className="lobby-help">{copied}</p>
+    {host&&<div className="lobby-size" role="radiogroup" aria-label="Taille de la partie">{([[6,"Trois armées de deux. Plus rapide."],[9,"Trois armées de trois."]] as const).map(([size,note])=>
+      <button key={size} type="button" role="radio" aria-checked={lobby.size===size} className="secondary" disabled={busy||people>size} onClick={()=>{if(lobby.size!==size)onSize(size);}}><strong>{size} joueurs</strong><span>{note}</span></button>)}</div>}
     <h2>Joueurs ({lobby.members.length} sur {lobby.size})</h2>
     <ul className="lobby-seats">
       {lobby.members.map(m=><li key={m.playerId}>
@@ -46,10 +48,10 @@ export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave
         <span className={m.ready?"lobby-ready":"lobby-help"}>{m.auto?"Automatique":m.playerId===lobby.hostId?"Hôte":m.ready?"Prêt":"Pas encore prêt"}{m.present?"":", absent"}</span>
         {host&&m.playerId!==lobby.you&&<button type="button" className="secondary" disabled={busy} aria-label={`Retirer ${m.name}`} onClick={()=>onRemove(m.playerId)}>Retirer</button>}
       </li>)}
-      {Array.from({length:lobby.size-lobby.members.length},(_,i)=><li key={`free-${i}`} className="lobby-free">Place libre</li>)}
+      {Array.from({length:Math.max(0,lobby.size-lobby.members.length)},(_,i)=><li key={`free-${i}`} className="lobby-free">Place libre</li>)}
     </ul>
     {host&&lobby.members.length<lobby.size&&<div className="lobby-fill"><button type="button" className="secondary" disabled={busy} onClick={onFill}>Compléter avec des joueurs automatiques</button>
-      <p className="lobby-help">Pour essayer sans neuf personnes. Un ami qui rejoint ensuite prend la place d’un robot.</p></div>}
+      <p className="lobby-help">Les places libres sont jouées par des robots. Un ami qui rejoint ensuite prend la place d’un robot.</p></div>}
     {error&&<p role="alert" className="decision-error">{error}</p>}
     <p role="status">{host?blocker??"Tout le monde est prêt. Vous pouvez lancer.":blocker??`Tout le monde est prêt. ${hostName} peut lancer la partie.`}</p>
     <div className="actions">
@@ -124,6 +126,7 @@ export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToke
     onReady={ready=>void run(async()=>accept(seat,await api.ready(seat,ready)))}
     onRemove={id=>void run(async()=>accept(seat,await api.remove(seat,id)))}
     onFill={()=>void run(async()=>accept(seat,await api.fill(seat)))}
+    onSize={size=>void run(async()=>accept(seat,await api.size(seat,size)))}
     onStart={()=>void run(async()=>accept(seat,await api.start(seat)))}
     onLeave={()=>void run(async()=>{await api.leave(seat);memory.clear(true);setSeat(null);setLobby(null);})}/>;
 }

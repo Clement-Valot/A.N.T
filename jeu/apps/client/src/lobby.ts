@@ -34,7 +34,7 @@ const MESSAGES:Record<LobbyErrorCode,string>={
   NOT_A_MEMBER:"Vous n’êtes plus dans cette partie.",
   HOST_ONLY:"Seul l’hôte peut faire cela.",
   PLAYER_NOT_FOUND:"Ce joueur est déjà parti.",
-  NOT_ENOUGH_PLAYERS:"Il faut neuf joueurs pour lancer.",
+  NOT_ENOUGH_PLAYERS:"Il manque des joueurs pour lancer.",
   NOT_READY:"Tous les joueurs ne sont pas prêts.",
   TOO_MANY_LOBBIES:"Trop de parties sont ouvertes. Réessayez plus tard.",
   TOO_MANY_REQUESTS:"Trop de tentatives. Attendez une minute.",
@@ -66,6 +66,7 @@ export function lobbyApi(fetch:Fetch){
     ready:(s:Seat,ready:boolean)=>post<LobbyView>(at(s.code,"ready"),{ready},s.token),
     remove:(s:Seat,playerId:string)=>post<LobbyView>(at(s.code,"remove"),{playerId},s.token),
     fill:(s:Seat)=>post<LobbyView>(at(s.code,"fill"),{},s.token),
+    size:(s:Seat,size:6|9)=>post<LobbyView>(at(s.code,"size"),{size},s.token),
     leave:(s:Seat)=>post<{ok:true}>(at(s.code,"leave"),{},s.token),
     start:(s:Seat)=>post<LobbyView>(at(s.code,"start"),{},s.token),
   };

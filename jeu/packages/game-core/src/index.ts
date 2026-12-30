@@ -1,5 +1,5 @@
 import type { ArmyId, ArmyResultView, GameId, GamePhase, GameView, MissionId, OwnRoundResultView, PlayerId, RoleId } from "../../protocol/src/index";
-import { REBALANCED, rebalancedTruthPm, militaryCost, missionRule, ARMIES, DEFAULT_SETTINGS, STRONGEST_ARMY_PM, MISSIONS_V1, RULESET_VERSION, PERSONAL_COVER_RULESET_VERSION, SERVER_IDENTITIES_RULESET_VERSION, PUBLIC_GENERAL_RULESET_VERSION, PRIVATE_SABOTAGE_RULESET_VERSION, usesPrivateSabotage, usesPublicGeneralOrder, usesGeneratedCover, usesGeneratedDisinformation, type RulesetVersion, SOLDIER_ROLE, SPECIAL_ROLES, MARKET_SLOTS_BY_ROUND, MILITARY_ACTIONS, truthPm, generalRolePm, type MissionDefinition, type CardDefinition, type CardTier, type Requirement } from "../../game-data/src/index";
+import { PLAYER_COUNTS, collectiveGoals, REBALANCED, rebalancedTruthPm, militaryCost, missionRule, ARMIES, DEFAULT_SETTINGS, STRONGEST_ARMY_PM, MISSIONS_V1, RULESET_VERSION, PERSONAL_COVER_RULESET_VERSION, SERVER_IDENTITIES_RULESET_VERSION, PUBLIC_GENERAL_RULESET_VERSION, PRIVATE_SABOTAGE_RULESET_VERSION, usesPrivateSabotage, usesPublicGeneralOrder, usesGeneratedCover, usesGeneratedDisinformation, type RulesetVersion, SOLDIER_ROLE, SPECIAL_ROLES, MARKET_SLOTS_BY_ROUND, MILITARY_ACTIONS, truthPm, generalRolePm, type MissionDefinition, type CardDefinition, type CardTier, type Requirement } from "../../game-data/src/index";
 
 import type {MarketRecipeView} from "../../protocol/src/index";
 import type {DeadlineStateV1} from "./deadline-state";
@@ -90,7 +90,7 @@ const shuffle=<T>(values:readonly T[],random:RandomSource):T[]=>{const a=[...val
 /** Missions that ask for accusations cannot be won without that step. */
 const ACCUSATION_MISSIONS:ReadonlySet<string>=new Set(["M_INTEL_03","M_INTEL_04"]);
 const missionsOf=(game:GameState):readonly MissionDefinition[]=>game.withoutAccusations?MISSIONS_V1.filter(m=>!ACCUSATION_MISSIONS.has(m.id)):MISSIONS_V1;
-const missionById=(id:MissionId,rebalanced=false):MissionDefinition=>{const m=missionRule(id,rebalanced);if(!m)throw new Error("UNKNOWN_MISSION");return m;};
+const missionById=(id:MissionId,rebalanced=false,players=9):MissionDefinition=>{const m=missionRule(id,rebalanced,players);if(!m)throw new Error("UNKNOWN_MISSION");return m;};
 const playerOrThrow=(game:GameState,id:PlayerId)=>{const p=game.players[id];if(!p)throw new Error("PLAYER_NOT_IN_GAME");return p;};
 const preparationPlayerOrThrow=(game:GameState,id:PlayerId)=>{
   const p=playerOrThrow(game,id);
@@ -111,8 +111,8 @@ export function setPlayerConnection(game:GameState,playerId:PlayerId,isConnected
   return replacePlayer(game,{...p,isConnected});
 }
 export function startGame(game:GameState,random:RandomSource=Math.random):GameState {
-  if(game.phase!=="LOBBY")throw new Error("INVALID_PHASE"); const ids=Object.keys(game.players); if(ids.length!==DEFAULT_SETTINGS.playerCount)throw new Error("INVALID_PLAYER_COUNT");
-  const armies=shuffle(ARMIES.flatMap(a=>[a,a,a]),random); const specials=shuffle(SPECIAL_ROLES,random).slice(0,6); const roles=shuffle([...specials,SOLDIER_ROLE,SOLDIER_ROLE,SOLDIER_ROLE],random); const players={...game.players};
+  if(game.phase!=="LOBBY")throw new Error("INVALID_PHASE"); const ids=Object.keys(game.players); if(!(game.rebalanced?PLAYER_COUNTS as readonly number[]:[DEFAULT_SETTINGS.playerCount]).includes(ids.length))throw new Error("INVALID_PLAYER_COUNT");
+  const armies=shuffle(ARMIES.flatMap(a=>Array<ArmyId>(ids.length/3).fill(a)),random); const specials=shuffle(SPECIAL_ROLES,random).slice(0,ids.length*2/3); const roles=shuffle([...specials,...Array<RoleId>(ids.length/3).fill(SOLDIER_ROLE)],random); const players={...game.players};
   ids.forEach((id,i)=>{const p=players[id]!;players[id]={...p,private:{...p.private,identity:{armyId:armies[i]!,roleId:roles[i]!},...(game.rebalanced?{intelRole:{...p.private.intelRole,doubleAgentCoverCharges:REBALANCED.doubleAgentCovers}}:{})}};});
   return bump(game,{phase:"SECRET_BRIEFING",players,priorityOrder:shuffle(ids,random)});
 }
@@ -308,7 +308,7 @@ export function advanceSystemPhase(game:GameState):GameState {
   throw new Error(game.phase==="SECRET_BRIEFING"?"MISSION_DRAFT_REQUIRES_DEAL":"PHASE_NOT_AUTOMATIC");
 }
 
-const missionViewOf=(game:GameState)=>(s:MissionState)=>{const d=missionById(s.missionId,!!game.rebalanced);return {id:d.id,name:d.name,difficulty:d.difficulty,scope:d.scope,pmReward:d.pmReward,completed:s.completed,description:d.description};};
+const missionViewOf=(game:GameState)=>(s:MissionState)=>{const d=missionById(s.missionId,!!game.rebalanced,Object.keys(game.players).length);return {id:d.id,name:d.name,difficulty:d.difficulty,scope:d.scope,pmReward:d.pmReward,completed:s.completed,description:d.description};};
 const cardDef=(game:GameState,instanceId:string):CardDefinition=>{const i=game.cards.instances[instanceId];if(!i)throw new Error("UNKNOWN_CARD_INSTANCE");const d=game.cards.definitions[i.definitionId];if(!d)throw new Error("UNKNOWN_CARD_DEFINITION");return d;};
 const activeDef=(game:GameState,stack:CardStack)=>cardDef(game,stack.activeCardInstanceId);
 const familyMatches=(card:CardDefinition,family:string)=>card.families.includes(family as never)||card.families.includes("UNIVERSAL");
@@ -490,7 +490,7 @@ function combatHistoryOrUnknown(game:GameState):CombatHistory {
 function missionSatisfied(game:GameState,p:PlayerState,id:MissionId):boolean {
   const m=p.private.missionProgress,defs=allConstructedDefs(game,p),
     globalHeavy=Object.values(game.players).reduce((n,x)=>n+allConstructedDefs(game,x).filter(d=>d.tier==="HEAVY_WEAPON").length,0),
-    globalIntel=game.intel.attempts.length;
+    globalIntel=game.intel.attempts.length,goals=collectiveGoals(Object.keys(game.players).length);
   switch(id){
     case "M_BUILD_01":return m.chainProductionCompleted;
     case "M_BUILD_02":return hasThreeSameFamilyWeapons(defs);
@@ -513,18 +513,18 @@ function missionSatisfied(game:GameState,p:PlayerState,id:MissionId):boolean {
     case "M_COLLECTIVE_01":{
       if(m.combatParticipations<(game.rebalanced?5:2))return false;
       const history=combatHistoryOrUnknown(game);
-      if(history.resolvedCombats>=(game.rebalanced?20:6))return true;
+      if(history.resolvedCombats>=(game.rebalanced?goals.combats:6))return true;
       if(!history.complete)throw new Error("COMBAT_HISTORY_UNKNOWN");
       return false;
     }
-    case "M_COLLECTIVE_02":return globalHeavy>=5&&m.heavyBuilt>=1;
-    case "M_COLLECTIVE_03":return game.rebalanced?globalIntel>=12&&m.intelAttempts>=3:globalIntel>=8&&m.intelAttempts>=2;
+    case "M_COLLECTIVE_02":return globalHeavy>=(game.rebalanced?goals.heavy:5)&&m.heavyBuilt>=1;
+    case "M_COLLECTIVE_03":return game.rebalanced?globalIntel>=goals.intel&&m.intelAttempts>=3:globalIntel>=8&&m.intelAttempts>=2;
     default:return false;
   }
 }
 function evaluateAndRewardMissions(game:GameState):GameState {
   let players={...game.players};
-  for(const p0 of Object.values(players)){let p=players[p0.id]!,award=0;const missions=p.private.missions.map(ms=>{if(ms.completed)return ms;if(!missionSatisfied(game,p,ms.missionId))return ms;const def=missionById(ms.missionId,!!game.rebalanced);award+=def.pmReward;return {...ms,completed:true,rewarded:true};});if(award){p={...p,private:{...p.private,missions,score:{...p.private.score,missionsPM:p.private.score.missionsPM+award,totalPM:p.private.score.totalPM+award}}};players[p.id]=p;}else if(missions.some((x,i)=>x!==p.private.missions[i])){players[p.id]={...p,private:{...p.private,missions}};}}
+  for(const p0 of Object.values(players)){let p=players[p0.id]!,award=0;const missions=p.private.missions.map(ms=>{if(ms.completed)return ms;if(!missionSatisfied(game,p,ms.missionId))return ms;const def=missionById(ms.missionId,!!game.rebalanced,Object.keys(game.players).length);award+=def.pmReward;return {...ms,completed:true,rewarded:true};});if(award){p={...p,private:{...p.private,missions,score:{...p.private.score,missionsPM:p.private.score.missionsPM+award,totalPM:p.private.score.totalPM+award}}};players[p.id]=p;}else if(missions.some((x,i)=>x!==p.private.missions[i])){players[p.id]={...p,private:{...p.private,missions}};}}
   return bump(game,{players});
 }
 /** Step 11: resolve deferred Exercise and General effects, then move to accusations. */
@@ -574,7 +574,7 @@ function evaluateTruthFor(game:GameState,sub:TruthSubmission):TruthEvaluation {
   for(const g of sub.guesses){const id=playerOrThrow(game,g.targetPlayerId).private.identity!;const a=g.armyId===id.armyId,r=g.roleId===id.roleId;if(a)correctArmies++;if(r)correctRoles++;if(a&&r)exactBoth++;}
   const expected=Math.max(0,Object.keys(game.players).length-1); const wrongArmies=expected-correctArmies,wrongRoles=expected-correctRoles;
   const rawScore=correctArmies+correctRoles-wrongArmies-wrongRoles;
-  return {playerId:sub.playerId,rawScore,truthPM:game.rebalanced?(sub.guesses.length?rebalancedTruthPm(correctArmies+correctRoles):0):truthPm(rawScore),correctArmies,correctRoles,exactBoth};
+  return {playerId:sub.playerId,rawScore,truthPM:game.rebalanced?(sub.guesses.length?rebalancedTruthPm(correctArmies+correctRoles,Object.keys(game.players).length):0):truthPm(rawScore),correctArmies,correctRoles,exactBoth};
 }
 /** M2.10 role scoring only applies rules whose end-state predicate is already authoritative in the core. */
 function finalRolePM(game:GameState,p:PlayerState):number {

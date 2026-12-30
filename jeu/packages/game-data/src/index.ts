@@ -14,6 +14,8 @@ export const usesGeneratedDisinformation=(version:RulesetVersion)=>version===SER
 export const usesGeneratedCover=(version:RulesetVersion)=>version===PERSONAL_COVER_RULESET_VERSION||usesGeneratedDisinformation(version);
 /** Final bonus for each member of the strongest secret army (user decision, 2026-12-30). */
 export const STRONGEST_ARMY_PM = 3;
+/** Three armies of three, or of two for the smaller table (rebalanced games only). */
+export const PLAYER_COUNTS = [6,9] as const;
 export const DEFAULT_SETTINGS = {
   playerCount: 9, armyCount: 3, rounds: 9,
   initialCoins: 3, initialEnergy: 2, maxCoins: 8, maxEnergy: 5,
@@ -40,8 +42,9 @@ export const REBALANCED={
   arsenalExtraCost:2,
   doubleAgentCovers:3,
 } as const;
-/** Truth: right answers only, from the first one. 16 answers at most, 5 PM at most. */
-export function rebalancedTruthPm(correct:number):number { if(!Number.isInteger(correct)||correct<0)throw new RangeError("correct must be a non-negative integer"); return Math.min(5,Math.ceil(correct/3)); }
+/** Truth: right answers only, from the first one. 16 answers at most, or 10 with six players; 5 PM at most. */
+export const truthStep=(players:number):number=>players<=6?2:3;
+export function rebalancedTruthPm(correct:number,players=9):number { if(!Number.isInteger(correct)||correct<0)throw new RangeError("correct must be a non-negative integer"); return Math.min(5,Math.ceil(correct/truthStep(players))); }
 export const militaryCost=(type:keyof typeof MILITARY_ACTIONS,rebalanced:boolean):number=>rebalanced&&type in REBALANCED.intelCost?REBALANCED.intelCost[type as keyof typeof REBALANCED.intelCost]:MILITARY_ACTIONS[type].energyCost;
 export function truthPm(rawScore:number):number { if(!Number.isInteger(rawScore)||rawScore < -16||rawScore>16) throw new RangeError("rawScore must be an integer from -16 to 16"); if(rawScore<=0)return 0; return Math.max(1,Math.floor(rawScore*5/16)); }
 export function generalRolePm(commandPoints:number):number { if(!Number.isInteger(commandPoints)||commandPoints<0) throw new RangeError("commandPoints must be a non-negative integer"); return Math.min(Math.floor(commandPoints/2),3); }
@@ -83,7 +86,14 @@ const REBALANCED_MISSIONS:Readonly<Record<string,Partial<MissionDefinition>>>={
  M_COLLECTIVE_03:{description:"Global : au moins 12 tentatives de renseignement. Personnel : au moins 3, bloquées incluses."},
  M_COLLECTIVE_01:{description:"Global : au moins 20 combats. Personnel : au moins 5 participations."},
 };
-export const missionRule=(id:string,rebalanced:boolean):MissionDefinition|undefined=>{const m=MISSIONS_V1.find(x=>x.id===id);return m&&rebalanced&&REBALANCED_MISSIONS[id]?{...m,...REBALANCED_MISSIONS[id]}:m;};
+/** What the whole table must do together, by table size. */
+export const collectiveGoals=(players:number)=>players<=6?{combats:13,heavy:4,intel:8}:{combats:20,heavy:5,intel:12};
+const SIX_MISSIONS:Readonly<Record<string,Partial<MissionDefinition>>>={
+ M_COLLECTIVE_01:{description:"Global : au moins 13 combats. Personnel : au moins 5 participations."},
+ M_COLLECTIVE_02:{description:"Global : au moins 4 Armes lourdes. Personnel : au moins 1 construite."},
+ M_COLLECTIVE_03:{description:"Global : au moins 8 tentatives de renseignement. Personnel : au moins 3, bloquées incluses."},
+};
+export const missionRule=(id:string,rebalanced:boolean,players=9):MissionDefinition|undefined=>{const m=MISSIONS_V1.find(x=>x.id===id);return m&&rebalanced?{...m,...REBALANCED_MISSIONS[id],...(players<=6?SIX_MISSIONS[id]:{})}:m;};
 
 export type CardTier = "COMPONENT" | "WEAPON" | "HEAVY_WEAPON" | "FORBIDDEN_ARSENAL";
 export type CardFamily = ArmyId | "UNIVERSAL";

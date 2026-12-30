@@ -6,7 +6,7 @@ export const truthRoles = ["SOLDIER", "DIPLOMAT", "SPY", "DOUBLE_AGENT", "MECHAN
 export type TruthChoices = Record<string, { armyId: string; roleId: string }>;
 export function canSubmitTruth(view: GameView | null, playerId: string): boolean {
   return !!view?.own && view.phase === "TRUTH_PHASE" && view.truth?.submitted === false &&
-    view.players.length === 9 && view.players.some(p => p.id === playerId) && new Set(view.players.map(p => p.id)).size === 9;
+    (view.players.length === 9 || view.players.length === 6) && view.players.some(p => p.id === playerId) && new Set(view.players.map(p => p.id)).size === view.players.length;
 }
 export function truthCommand(view: GameView, playerId: string, choices: TruthChoices): Extract<ClientCommand, { type: "SUBMIT_TRUTH" }> | null {
   if (!canSubmitTruth(view, playerId)) return null;
@@ -79,7 +79,7 @@ export function truthError(message: string): string {
   switch (message) {
     case "TRUTH_ALREADY_SUBMITTED": return "Votre réponse est déjà verrouillée. Vérifiez la vue actualisée.";
     case "VERSION_CONFLICT": case "CONCURRENT_COMMAND_CONFLICT": return "La partie a évolué. Vérifiez vos choix et confirmez à nouveau depuis la vue actualisée.";
-    case "TRUTH_ALL_OPPONENTS_REQUIRED": case "TRUTH_TARGET_SET_INVALID": case "INVALID_TARGET": return "Renseignez chacun des huit adversaires une seule fois.";
+    case "TRUTH_ALL_OPPONENTS_REQUIRED": case "TRUTH_TARGET_SET_INVALID": case "INVALID_TARGET": return "Renseignez chaque adversaire une seule fois.";
     case "INVALID_ARMY": case "INVALID_ROLE": return "Choisissez une armée et un rôle autorisés pour chaque adversaire.";
     case "INVALID_PHASE": return "L’Instant de Vérité n’accepte plus de réponses.";
     default: return "Envoi refusé ou interrompu. Vérifiez la connexion et la vue du serveur avant de réessayer.";
