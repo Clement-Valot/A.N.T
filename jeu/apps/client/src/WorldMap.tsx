@@ -10,7 +10,7 @@ const where=(armies:readonly ArmyId[])=>armies.length?armies.map(a=>zoneLabel[a]
 type Drag={id:string;x:number;y:number;armies:readonly ArmyId[]};
 
 /** The staff map. A pawn stands where I think it belongs; between two armies when I hesitate. */
-export function WorldMap({view,playerId,board,onMove,onOpen}:{view:GameView;playerId:string;board:Board;onMove:(id:string,where:Place|null)=>void;onOpen:(id:string)=>void}){
+export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map}:{view:GameView;playerId:string;board:Board;onMove:(id:string,where:Place|null)=>void;onOpen:(id:string)=>void;picture?:string}){
   const [drag,setDrag]=useState<Drag|null>(null),map=useRef<HTMLDivElement>(null);
   const start=useRef<{x:number;y:number;gapX:number;gapY:number;moved:boolean}|null>(null),justDragged=useRef(false);
   const active=view.phase==="MARKET"?view.market?.activePlayerId:null,own=view.own?.armyId;
@@ -45,7 +45,7 @@ export function WorldMap({view,playerId,board,onMove,onOpen}:{view:GameView;play
   };
   const others=view.players.filter(p=>p.id!==playerId).map(p=>p.id),unknown=others.filter(id=>!board[id]);
   return <section className="world" aria-label="Carte des armées">
-    <div className="world-scene" ref={map} data-zone="MAP"><img className="world-picture" src={IMAGES.map} alt="" draggable={false}/>
+    <div className="world-scene" ref={map} data-zone="MAP"><img className="world-picture" src={picture} alt="" draggable={false}/>
       {ARMY_ORDER.map(a=><span key={a} className={`zone-name zone-${a}`} aria-hidden="true">{zoneLabel[a]}</span>)}
       {own&&pawn(playerId)}{others.filter(id=>board[id]).map(pawn)}
     </div>

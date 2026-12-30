@@ -12,6 +12,7 @@ import {MilitaryPanel} from "./MilitaryPanel";
 import {StageDecisionPanel} from "./StageDecisionPanel";
 import {TargetSheet,type Pick} from "./TargetPicker";
 import {TruthPanel} from "./TruthPanel";
+import {readMap} from "./looks";
 import {ShopDialog} from "./SettingsDialog";
 import {spotFor} from "./map-geometry";
 import {WorldContext} from "./world";
@@ -43,8 +44,11 @@ describe("decisions of the UX review",()=>{
   const html=renderToStaticMarkup(<WorldContext.Provider value={{board:{[first.id]:spotFor(["NAVAL"],[])},view:v,playerId:"player-2",power:"",setPower:()=>{}}}><TruthPanel view={v} playerId="player-2" canSubmit pending={false} error="" onSubmit={()=>{}}/></WorldContext.Provider>);
   expect(html).toContain("Armée reprise de votre carte");expect(html.match(/checked=""/g)).toHaveLength(1);expect(html.match(/<article/g)).toHaveLength(1);
  });
- it("sells nothing yet, and says that looks never make anybody stronger",()=>{
-  const html=renderToStaticMarkup(<ShopDialog onClose={()=>{}}/>);expect(html).toContain("aucun article ne rend plus fort");expect(html).toContain("Aucun article en vente");expect(html).not.toContain("€");
+ it("offers maps, skins and later modes, without any price, and keeps only a map that exists",()=>{
+  const html=renderToStaticMarkup(<ShopDialog map="GARDEN" onMap={()=>{}} onClose={()=>{}}/>);
+  for(const text of ["Cartes","Skins","Modes de jeu","aucun article ne rend plus fort"])expect(html).toContain(text);
+  expect(html).not.toContain("€");expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+  expect(readMap({getItem:()=>"GARDEN"})).toBe("GARDEN");for(const bad of [null,"LUNE"])expect(readMap({getItem:()=>bad})).toBe("TREE");
  });
 });
 describe("the end of a round",()=>{

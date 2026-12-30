@@ -50,6 +50,7 @@ import {RoundResultsPanel} from "./RoundResultsPanel";
 import {RoundMoment,useRoundMoment} from "./RoundMoment";
 import {SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
+import {mapPicture,useMapLook} from "./looks";
 import {playCue,useSound} from "./sound";
 import {SeatMemory,lobbyApi} from "./lobby";
 
@@ -497,6 +498,7 @@ setConnectedPlayerId("");
   const [power,setPower]=useState(""),[help,setHelp]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
   const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
   const [sound,setSound]=useSound(!!view);
+  const [mapLook,setMapLook]=useMapLook();
   const [moment,closeMoment]=useRoundMoment(view,playCue);
   useEffect(()=>{if(arrival)playCue(arrival.kind);},[arrival]);
   useEffect(()=>{setPower("");},[view?.gameId,view?.round,view?.phase]);
@@ -505,7 +507,7 @@ setConnectedPlayerId("");
     <main className={`shell${view?" shell-game":" shell-home"}`}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
       {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
-      {!view&&sheet==="shop"&&<ShopDialog onClose={()=>setSheet("")}/>}
+      {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
       {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
       <Arrival event={arrival}/>
@@ -614,7 +616,7 @@ setConnectedPlayerId("");
         <WorldContext.Provider value={world}>
         <section className="grid" data-phase={view.phase}>
           <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
-          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile}/>
+          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapPicture(mapLook)}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>

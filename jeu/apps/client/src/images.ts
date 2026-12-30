@@ -1,6 +1,8 @@
 /** Pictures of the game. Vite needs each address written in full. */
 export const IMAGES={
   map:new URL("./images/carte.webp",import.meta.url).href,
+  mapGarden:new URL("./images/carte-jardin.webp",import.meta.url).href,
+  mapStaff:new URL("./images/carte-etat-major.webp",import.meta.url).href,
   soldier:new URL("./images/soldat.webp",import.meta.url).href,
   logo:new URL("./images/logo.webp",import.meta.url).href,
   jet:new URL("./images/avion.webp",import.meta.url).href,

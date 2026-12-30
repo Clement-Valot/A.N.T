@@ -1,6 +1,6 @@
 import React,{useEffect,useRef} from "react";
 import {IMAGES} from "./images";
-import {PlayerBadge} from "./PlayerBadge";
+import {MAPS,type MapId} from "./looks";
 import {SoundSwitches} from "./HelpDialog";
 import type {SoundPrefs} from "./sound";
 
@@ -16,12 +16,13 @@ export function SettingsDialog({prefs,onPrefs,onHelp,onClose}:{prefs:SoundPrefs;
     <p className="muted">Ces réglages restent sur cet appareil.</p>
     <button type="button" className="secondary" onClick={onHelp}>Lire les règles du jeu</button></Sheet>;
 }
-/** Looks only. Nothing is for sale yet: no article, price or payment is invented here. */
-export function ShopDialog({onClose}:{onClose:()=>void}){
-  const owned:[string,React.ReactNode][]=[["Insigne",<PlayerBadge/>],["Portrait",<img src={IMAGES.soldier} alt=""/>],["Caisses",<img src={IMAGES.crateUnknown} alt=""/>]];
+/** Looks only. No price or payment exists yet: the maps can be tried freely, the rest is announced. */
+export function ShopDialog({map,onMap,onClose}:{map:MapId;onMap:(map:MapId)=>void;onClose:()=>void}){
   return <Sheet id="shop" title="Boutique" onClose={onClose}>
-    <p>Changez l’apparence de votre fourmi. C’est uniquement décoratif : aucun article ne rend plus fort.</p>
-    <h3>Votre tenue</h3>
-    <ul className="shop-list">{owned.map(([name,picture])=><li key={name}><span className="shop-picture">{picture}</span><strong>{name}</strong><span>D’origine</span></li>)}</ul>
-    <p className="help-now">Aucun article en vente pour l’instant.</p></Sheet>;
+    <p>Uniquement de l’apparence : aucun article ne rend plus fort.</p>
+    <section aria-labelledby="shop-maps"><h3 id="shop-maps">Cartes</h3><p className="muted">Le lieu de vos parties. Vous seul voyez ce choix.</p>
+      <ul className="shop-maps">{MAPS.map(m=><li key={m.id}><button type="button" aria-pressed={m.id===map} onClick={()=>onMap(m.id)}><img src={m.picture} alt=""/><strong>{m.name}</strong><span>{m.id===map?"Utilisée":"Essayer"}</span></button></li>)}</ul></section>
+    <section aria-labelledby="shop-skins"><h3 id="shop-skins">Skins</h3><p className="muted">Votre fourmi, telle que les autres la voient en ouvrant votre profil.</p>
+      <ul className="shop-list"><li><span className="shop-picture"><img src={IMAGES.soldier} alt=""/></span><strong>Soldat</strong><span>D’origine</span></li><li className="shop-soon"><span className="shop-picture">?</span><strong>À venir</strong></li><li className="shop-soon"><span className="shop-picture">?</span><strong>À venir</strong></li></ul></section>
+    <section aria-labelledby="shop-modes"><h3 id="shop-modes">Modes de jeu</h3><p className="help-now">D’autres modes arriveront plus tard.</p></section></Sheet>;
 }
