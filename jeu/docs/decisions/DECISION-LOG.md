@@ -1,5 +1,20 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R4 : règles rééquilibrées (`rebalanced`)
+
+Approuvé par l’utilisateur (« Tu peux valider toutes tes recommandations »). Seules les parties créées ensuite les ont ; les anciennes gardent leurs règles.
+
+- Instant de Vérité : seules les bonnes réponses comptent, PM = min(5, plafond(bonnes / 3)). Rien si aucune réponse n’est envoyée. Remplace la conversion −16..16 (141X-R1).
+- Espionner : Force 1, Rôle 1, Armée 2 énergies (au lieu de 1, 2, 3).
+- Attaque gagnée : +1 PM, 3 au plus par partie. Montré au joueur dans ses résultats de manche.
+- Arsenal interdit : +2 pièces.
+- Missions : M_TEMPO_01 3 exercices ; M_ECO_02 5 pièces et 4 énergies ; M_BUILD_04 devient difficile, 4 PM ; M_COLLECTIVE_01 20 combats et 5 participations ; M_COLLECTIVE_03 12 renseignements et 3 tentatives.
+- Agent Double : 3 couvertures ; +3 PM si la moitié des joueurs au plus trouvent son armée. Si personne ne répond, il a donc le bonus.
+- Marché : pas deux fois la même carte visible dans une rangée tant qu’une autre reste dans la pioche.
+- Préparation : un joueur sans aucun choix est prêt d’office ; si tous le sont, le marché ouvre aussitôt.
+
+Mesures (300 parties simulées, joueurs programmés) : `/mnt/project-files/audit/`. Tests : `packages/game-core/src/rebalanced.test.ts`.
+
 ## 2026-12-30 — M5.5-R3 : messages tout prêts
 
 Décision utilisateur : phrases toutes prêtes, à un joueur en secret ou à tous. Le jeu ne dit jamais si un message est vrai. Ajout de Claude : « D’accord » et « Non », pour pouvoir répondre. Les messages sont hors de l’état de partie (ils ne changent pas sa version, donc ne font jamais échouer un choix) et gardés en mémoire seulement : un redémarrage du serveur les efface. Les robots répondent, peuvent mentir et tiennent leur parole 8 fois sur 10.

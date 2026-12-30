@@ -18,7 +18,7 @@ function RoundResult({view,result}:{view:GameView;result:OwnRoundResultView}){
     <span>{c.side==="ATTACKER"?`Vous avez attaqué ${name(c.opponentId)}.`:`${name(c.opponentId)} vous a attaqué.`}</span>
    </li>)}</ul>}
    {result.cancelledAttackTargetId&&<p>Votre attaque contre {name(result.cancelledAttackTargetId)} a été annulée par le Stratège.</p>}
-   {result.combats.length>0?<p>{moved(result.combatCoins)}</p>:!result.cancelledAttackTargetId&&<p className="muted">Vous n’avez participé à aucun combat.</p>}
+   {result.combats.length>0?<p>{moved(result.combatCoins)}{result.combatPM?` Votre attaque gagnée rapporte ${result.combatPM} PM.`:""}</p>:!result.cancelledAttackTargetId&&<p className="muted">Vous n’avez participé à aucun combat.</p>}
   </>}
   {!view.withoutAccusations&&<h3>Votre accusation</h3>}
   {view.withoutAccusations?null:a?<><ul className="round-results-list"><li>

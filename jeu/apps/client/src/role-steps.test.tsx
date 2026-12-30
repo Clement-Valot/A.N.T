@@ -12,7 +12,7 @@ import {ROLE_GUIDES} from "./role-guide";
 import {stepOf} from "./steps";
 
 /** Asked by Gauthier on 2026-12-30: powers told in full at the start, and a visible change at each step. */
-const game=createLocalTestGame("isolated-roles",{catalogue:"official",seed:1,random:()=>.4,accusations:false});
+const game=createLocalTestGame("isolated-roles",{catalogue:"official",seed:1,random:()=>.4,accusations:false,rebalanced:true});
 const view=(extra:Partial<GameView>={}):GameView=>({...projectGameView(game,"player-1"),round:1,...extra});
 describe("my role, in full",()=>{
  const roles:readonly RoleId[]=[SOLDIER_ROLE,...SPECIAL_ROLES];

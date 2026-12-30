@@ -5,7 +5,7 @@ import {createGame,addPlayer,startGame,dealMissionDrafts,type GameState,type Ran
 import {prepareOfficialMarketStock,shuffleOfficialMarketDecks} from "../../../packages/game-core/src/official-market-stock";
 import {withDeadlineTracking,reconcileDeadlines,defaultDeadlineRuntime,type DeadlineRuntime} from "./deadlines";
 
-type CreationOptions={catalogue?:"historical"|"official";seed?:number;random?:RandomSource;deadlineTracking?:boolean;deadlineRuntime?:Partial<DeadlineRuntime>;players?:readonly {id:string;displayName:string;auto?:boolean}[];accusations?:boolean;armyBonus?:boolean};
+type CreationOptions={catalogue?:"historical"|"official";seed?:number;random?:RandomSource;deadlineTracking?:boolean;deadlineRuntime?:Partial<DeadlineRuntime>;players?:readonly {id:string;displayName:string;auto?:boolean}[];accusations?:boolean;armyBonus?:boolean;rebalanced?:boolean};
 
 export function createLocalTestGame(gameId:string,options:CreationOptions={}):GameState {
   if(options.catalogue!==undefined&&options.catalogue!=="historical"&&options.catalogue!=="official")throw new Error("INVALID_MARKET_CATALOGUE");
@@ -13,6 +13,7 @@ export function createLocalTestGame(gameId:string,options:CreationOptions={}):Ga
   let game=createGame(gameId);
   if(options.accusations===false)game={...game,withoutAccusations:true};
   if(options.armyBonus)game={...game,armyBonus:true};
+  if(options.rebalanced)game={...game,rebalanced:true};
   if(options.deadlineTracking)game=withDeadlineTracking(game);
   if(options.catalogue==="official"){
     if(options.seed===undefined)throw new Error("OFFICIAL_MARKET_SEED_REQUIRED");

@@ -18,9 +18,9 @@ export const ROLE_GUIDES:Readonly<Record<RoleId,RoleGuide>>={
     {name:"Contre-renseignement",when:"Préparation",times:"1 fois par partie",text:["Protégez un joueur, ou vous-même : le premier espionnage contre lui échoue pendant cette manche."]}
   ],bonus:"+3 PM si, à l’Instant de Vérité, un seul joueur au maximum devine que vous êtes l’Espion."},
   DOUBLE_AGENT:{brief:"Vous trompez ceux qui espionnent.",powers:[
-    {name:"Couverture",when:"Préparation",times:"2 fois par partie, 1 par manche",text:["Choisissez de cacher votre armée ou votre rôle. Le premier joueur qui l’espionne pendant cette manche reçoit une fausse réponse."]},
+    {name:"Couverture",when:"Préparation",times:"3 fois par partie, 1 par manche",text:["Choisissez de cacher votre armée ou votre rôle. Le premier joueur qui l’espionne pendant cette manche reçoit une fausse réponse."]},
     {name:"Désinformation",when:"Préparation",times:"1 fois par partie",text:["Même effet, mais sur un autre joueur : le premier qui espionne son armée, ou son rôle, reçoit une fausse réponse pendant cette manche."]}
-  ],bonus:"+2 PM si moins de la moitié des joueurs devinent votre armée à l’Instant de Vérité, et +1 PM de plus si personne ne la trouve."},
+  ],bonus:"+3 PM si la moitié des joueurs au maximum devinent votre armée à l’Instant de Vérité."},
   MECHANIC:{brief:"Vous construisez moins cher et plus vite.",powers:[
     {name:"Récupération",when:"Marché",times:"2 fois par partie",text:["Vos deux premiers composants payants coûtent 1 pièce de moins. La réduction est automatique."]},
     {name:"Bricolage",when:"Marché",times:"1 fois par partie",text:["Achetez une arme, ou une arme lourde, alors qu’il vous manque une des cartes demandées. Les autres restent obligatoires.","Cela ne marche pas quand une seule carte est demandée, ni pour l’arsenal interdit."]}

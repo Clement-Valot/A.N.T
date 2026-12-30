@@ -48,7 +48,7 @@ function TruthForm({view, playerId, canSubmit, pending, error, onSubmit}: Parame
           <p className="choice-title" id="truth-role-title">Son rôle</p>
           <Choices name={`truth-role-${rival.id}`} labelledBy="truth-role-title" value={choice?.roleId ?? ""} options={truthRoles.map(r => [r, roleLabel(r)])} onChange={v => answer("roleId", v)} />
         </fieldset>
-        <div className="action-bar action-bar-own"><p className="stake">Bonne réponse : +1. Erreur ou oubli : −1.</p><div className="actions">
+        <div className="action-bar action-bar-own"><p className="stake">{view.rebalanced?"Seules vos bonnes réponses comptent, jusqu’à 5 PM. Une erreur ne coûte rien.":"Bonne réponse : +1. Erreur ou oubli : −1."}</p><div className="actions">
           <button type="button" className="secondary" disabled={disabled || step === 0} onClick={() => setStep(step - 1)}>Précédent</button>
           {command ? <button type="button" disabled={disabled} onClick={() => { draft.review(view, playerId); refresh(); }}>{pending ? "Envoi en cours…" : "Vérifier mes huit réponses"}</button>
             : <button type="button" disabled={disabled} onClick={() => setStep(following(step))}>Suivant</button>}

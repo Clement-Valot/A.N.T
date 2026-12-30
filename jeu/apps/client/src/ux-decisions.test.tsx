@@ -29,7 +29,7 @@ describe("decisions of the UX review",()=>{
  });
  it("validates an operation with one press, and says that the boosted attack exists",()=>{
   const html=renderToStaticMarkup(<MilitaryPanel view={core.projectGameView(soldierFixture(),soldierId)} playerId={soldierId} canProgram pending={false} error="" onSubmit={()=>{}}/>);
-  expect(html).toContain("Valider mon action");expect(html).toContain('id="soldier-boost"');expect(html).not.toContain("Confirmer l’attaque renforcée");
+  expect(html).toContain("Valider mon action");expect(html).toContain("Votre attaque renforcée est disponible");expect(html).not.toContain("Confirmer l’attaque renforcée");
  });
  it("lists every opponent at once, myself only for a protection, and never lets an excluded one be chosen",()=>{
   const sheet=(pick:Pick)=>renderToStaticMarkup(<TargetSheet view={view()} playerId="player-2" board={{"player-3":spotFor(["NAVAL"],[])}} title="Attaque" pick={pick} onClose={()=>{}}/>);

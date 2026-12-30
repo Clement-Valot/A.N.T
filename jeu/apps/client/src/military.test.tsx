@@ -111,8 +111,8 @@ describe("M4.5 military presentation", () => {
     expect(html).toContain("INTEL_ARMY");
     expect(html).toContain("EXERCISE");
     for(const action of Object.keys(militaryChoices))expect(html).toContain(`value="${action}"`);
-    // Targets are chosen on the map (game-chrome.test.tsx); the panel says so and lists nobody.
-    expect(html).toContain("choisissez votre cible");expect(html).not.toContain("player-");
+    // Nothing is chosen in advance, and targets are listed apart.
+    expect(html).toContain("Choisissez une action.");expect(html).not.toContain("checked");expect(html).not.toContain("player-");
     expect(html).not.toContain("NAVAL");
     expect(html).not.toContain("DOUBLE_AGENT");
     expect(html).toContain("Valider mon action");

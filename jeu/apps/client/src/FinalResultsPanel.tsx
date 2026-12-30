@@ -35,6 +35,7 @@ export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: s
               <div><dt>PM cartes</dt><dd>{detail?.score?.cardsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM missions</dt><dd>{detail?.score?.missionsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM rôle</dt><dd>{detail?.score?.rolePM ?? "Non communiqué"}</dd></div>
+              {detail?.score?.combatPM !== undefined && <div><dt>PM combats</dt><dd>{detail.score.combatPM}</dd></div>}
               {detail?.score?.armyPM !== undefined && <div><dt>PM armée</dt><dd>{detail.score.armyPM}</dd></div>}
               <div><dt>PM Instant de Vérité</dt><dd>{detail?.score?.truthPM ?? "Non communiqué"}</dd></div>
             </dl>

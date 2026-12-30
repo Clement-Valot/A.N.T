@@ -1,5 +1,5 @@
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
-import { MILITARY_ACTIONS } from "../../../packages/game-data/src/index";
+import { MILITARY_ACTIONS, REBALANCED, militaryCost } from "../../../packages/game-data/src/index";
 
 export type MilitaryChoice = keyof typeof MILITARY_ACTIONS;
 export const targetedMilitary = (action:MilitaryChoice) => action === "ATTACK" || action.startsWith("INTEL_");
@@ -13,6 +13,9 @@ export const militaryChoices = {
   EXERCISE: { label: "Exercice", cost: MILITARY_ACTIONS.EXERCISE.energyCost }
 } as const;
 export const militaryLabel=(type:string)=>Object.hasOwn(militaryChoices,type)?militaryChoices[type as MilitaryChoice].label:type;
+/** Spying costs less in rebalanced games. Without a game, the rules of a new one are told. */
+export const choiceCost=(view:Pick<GameView,"rebalanced">|null,type:MilitaryChoice)=>militaryCost(type,!view||!!view.rebalanced);
+export const choiceEffect=(view:Pick<GameView,"rebalanced">|null,type:MilitaryChoice)=>type==="ATTACK"&&(!view||view.rebalanced)?`Un combat. Le vainqueur vole 1 pièce. Si vous gagnez : +${REBALANCED.attackWinPM} PM, ${REBALANCED.attackWinPMMax} fois au plus.`:militaryEffects[type];
 /** Short reminders of the rules of dossier §5. */
 export const militaryEffects:Record<MilitaryChoice,string>={
   ATTACK:"Un combat. Le vainqueur vole 1 pièce.",

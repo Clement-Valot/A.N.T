@@ -51,6 +51,7 @@ export function RoundMoment({view,round,onClose}:{view:GameView;round:number|nul
       {a&&<span>Accusation {a.success?"juste":"fausse"} : {name(a.targetPlayerId)}, {[a.armyId&&`armée ${armyLabel(a.armyId)}`,a.roleId&&roleLabel(a.roleId)].filter(Boolean).join(", ")}</span>}
       {intel.map((e,i)=><span key={`intel${i}`}>Espionnage de {name(e.targetPlayerId)} : {e.type==="FORCE"?"puissance":intelTypeLabel(e.type).toLowerCase()} {intelValueLabel(e.displayedValue)}{e.type==="FORCE"?"":", à vérifier"}</span>)}
     </span>
+    {!!result.combatPM&&<span className="moment-coins outcome-win">+{result.combatPM} PM</span>}
     {coins!==0&&<span className={`moment-coins ${coins>0?"outcome-win":"outcome-loss"}`}>{signed(coins)}</span>}
     <span className="moment-close">Touchez pour continuer</span><span className="moment-bar" aria-hidden="true"/>
   </button>;

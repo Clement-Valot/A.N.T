@@ -23,7 +23,7 @@ const POWER:Record<RoleId,string>={
   SOLDIER:"+1 Force en permanence. Une fois par partie, +2 Force sur une attaque.",
   DIPLOMAT:"Une fois par partie, protégez un joueur : −2 Force aux attaques contre lui.",
   SPY:"Deux renseignements gratuits, et une protection contre le premier renseignement visant un joueur.",
-  DOUBLE_AGENT:"Deux fausses identités pour vous, et une désinformation sur un autre joueur.",
+  DOUBLE_AGENT:"Trois fausses identités pour vous, et une désinformation sur un autre joueur.",
   MECHANIC:"Vos deux premiers composants payants coûtent 1 pièce de moins. Une fois, ignorez un prérequis.",
   STRATEGIST:"Trois achats planifiés à −1 pièce. Une fois, annulez une attaque révélée.",
   GENERAL:"Donnez un ordre public par manche. Vous gagnez des Commandements si un allié le suit.",

@@ -29,6 +29,20 @@ export const MILITARY_ACTIONS = {
   JAMMER:{energyCost:2,blocks:"ALL_TARGETING_INTEL",refundWhenUntargeted:false},
   INTEL_FORCE:{energyCost:1}, INTEL_ROLE:{energyCost:2}, INTEL_ARMY:{energyCost:3}, EXERCISE:{energyCost:0},
 } as const;
+/** Rules of the games created with `rebalanced` (list of improvements approved on 2026-12-30).
+ * Earlier games keep the values above. */
+export const REBALANCED={
+  /** Energy. Spying was too expensive: about two pieces of information per player and per game. */
+  intelCost:{INTEL_FORCE:1,INTEL_ROLE:1,INTEL_ARMY:2},
+  /** A won attack is worth a point, a few times only. */
+  attackWinPM:1,attackWinPMMax:3,
+  /** Added price of every forbidden arsenal, in coins. */
+  arsenalExtraCost:2,
+  doubleAgentCovers:3,
+} as const;
+/** Truth: right answers only, from the first one. 16 answers at most, 5 PM at most. */
+export function rebalancedTruthPm(correct:number):number { if(!Number.isInteger(correct)||correct<0)throw new RangeError("correct must be a non-negative integer"); return Math.min(5,Math.ceil(correct/3)); }
+export const militaryCost=(type:keyof typeof MILITARY_ACTIONS,rebalanced:boolean):number=>rebalanced&&type in REBALANCED.intelCost?REBALANCED.intelCost[type as keyof typeof REBALANCED.intelCost]:MILITARY_ACTIONS[type].energyCost;
 export function truthPm(rawScore:number):number { if(!Number.isInteger(rawScore)||rawScore < -16||rawScore>16) throw new RangeError("rawScore must be an integer from -16 to 16"); if(rawScore<=0)return 0; return Math.max(1,Math.floor(rawScore*5/16)); }
 export function generalRolePm(commandPoints:number):number { if(!Number.isInteger(commandPoints)||commandPoints<0) throw new RangeError("commandPoints must be a non-negative integer"); return Math.min(Math.floor(commandPoints/2),3); }
 
@@ -61,6 +75,15 @@ export const MISSIONS_V1: readonly MissionDefinition[] = [
  M("M_COLLECTIVE_02","Course aux armements","MEDIUM","COLLECTIVE","Global : au moins 5 Armes lourdes. Personnel : au moins 1 construite."),
  M("M_COLLECTIVE_03","Guerre de l’information","HARD","COLLECTIVE","Global : au moins 8 tentatives de renseignement. Personnel : au moins 2, bloquées incluses."),
 ] as const;
+/** Same missions, new thresholds: some always succeeded, others almost never. */
+const REBALANCED_MISSIONS:Readonly<Record<string,Partial<MissionDefinition>>>={
+ M_TEMPO_01:{description:"Résoudre 3 Exercices."},
+ M_ECO_02:{description:"Avoir simultanément au moins 5 pièces et 4 énergies."},
+ M_BUILD_04:{difficulty:"HARD",pmReward:4},
+ M_COLLECTIVE_03:{description:"Global : au moins 12 tentatives de renseignement. Personnel : au moins 3, bloquées incluses."},
+ M_COLLECTIVE_01:{description:"Global : au moins 20 combats. Personnel : au moins 5 participations."},
+};
+export const missionRule=(id:string,rebalanced:boolean):MissionDefinition|undefined=>{const m=MISSIONS_V1.find(x=>x.id===id);return m&&rebalanced&&REBALANCED_MISSIONS[id]?{...m,...REBALANCED_MISSIONS[id]}:m;};
 
 export type CardTier = "COMPONENT" | "WEAPON" | "HEAVY_WEAPON" | "FORBIDDEN_ARSENAL";
 export type CardFamily = ArmyId | "UNIVERSAL";
