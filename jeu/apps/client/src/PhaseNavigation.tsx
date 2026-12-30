@@ -13,7 +13,7 @@ export function phaseDestinations(view:GameView,connected:boolean,pending:boolea
  if(view.phase==="MARKET")items.push({id:"market-heading",label:"Marché",state:!connected?"Vue non actualisée":pending?"Demande en attente":"Voir les actions"});
  if(view.phase==="MILITARY_PROGRAMMING")add("military-heading","Programmation militaire",own?.military.locked);
  if(view.phase==="ACCUSATION_WINDOW"){
-  add("own-accusation-heading","Mon accusation",own?.accusation?.submitted);
+  if(!view.withoutAccusations)add("own-accusation-heading","Mon accusation",own?.accusation?.submitted);
   if(strategistInterventionPresent(view))add("strategist-heading","Intervention du Stratège",own?.strategistIntervention?.respondedThisRound);
  }
  if(view.phase==="TRUTH_PHASE")add("truth-heading","Instant de Vérité",view.truth?.submitted);

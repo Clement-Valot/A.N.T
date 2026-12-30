@@ -1,5 +1,6 @@
 /** One server with both durable games and running deadlines.
  * Storage and the single-server lock are injected; no database driver here. */
+import {PLAYED_DEADLINE_DURATIONS} from "./deadline-policy";
 import type {GameState} from "../../../packages/game-core/src/index";
 import type {GameId,PlayerId} from "../../../packages/protocol/src/index";
 import {AuthoritativeGameService,ConnectionHub,type GameRepository} from "./index";
@@ -53,7 +54,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
  const {store,lock,entropy}=options,clock=options.clock??systemClock;
  if(!await lock.acquire())throw new Error("SERVER_ALREADY_RUNNING");
  const repository=new ServerRepository(store),hub=new ConnectionHub();
- const runtime={now:()=>clock.now(),...(entropy.random?{random:entropy.random}:{})};
+ const runtime={now:()=>clock.now(),durations:PLAYED_DEADLINE_DURATIONS,...(entropy.random?{random:entropy.random}:{})};
  const service=new AuthoritativeGameService(repository,hub,runtime);
  const scheduler=new PersistentScheduler(repository,service,clock,options.report);
  const robots=new AutoPlayers(repository,service,clock,entropy.random??Math.random,()=>globalThis.crypto.randomUUID());
@@ -68,7 +69,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
  const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string;auto?:boolean}[])=>{
   const catalogue=options.catalogue??"official";
   return createLocalTestGame(gameId,{catalogue,...(catalogue==="official"?{seed:entropy.seed()}:{}),
-   ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),deadlineTracking:true,deadlineRuntime:runtime});
+   ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),accusations:false,deadlineTracking:true,deadlineRuntime:runtime});
  };
  // The mission deadline starts here, once the host has launched the game.
  registerLobby(app,new LobbyService(store,{now:runtime.now,token:()=>entropy.token(),

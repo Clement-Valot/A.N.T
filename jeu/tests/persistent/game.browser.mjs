@@ -1,5 +1,5 @@
 // A whole nine-round game: one player in a real browser, eight scripted ones.
-// Checks that results, accusations and mission texts are readable on screen.
+// Checks that results and mission texts are readable on screen.
 // Needs the persistent server and client already running (see M5.1 guide):
 //   node tests/persistent/game.browser.mjs [screenshot folder]
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import {chromium} from "@playwright/test";
 const url=process.env.ANT_JEU_URL??"http://127.0.0.1:5175",ws=process.env.ANT_JEU_WS??"ws://127.0.0.1:3103/ws",shots=process.argv[2];
 const post=async(path,body={},token)=>(await fetch(url+path,{method:"POST",headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)})).json();
 
-/** Plays the simplest legal move of each step; round 1 has fights and accusations. */
+/** Plays the simplest legal move of each step; round 1 has fights. */
 function decide(v,me){
   const own=v.own,one=v.players.find(p=>p.displayName==="Ana").id;
   if(v.phase==="MISSION_DRAFT"&&!own.missionDraft.locked){
@@ -45,6 +45,7 @@ try{
   const started=await post(`/lobby/${code}/start`,{},host.token);assert.ok(started.gameId);
   page=await (await browser.newContext({viewport:{width:1280,height:900}})).newPage();page.setDefaultTimeout(10_000);
   page.on("pageerror",e=>problems.push(e.message));
+  await page.addInitScript(()=>localStorage.setItem("ant-explication","vue"));
   await page.addInitScript(seat=>sessionStorage.setItem("ant-place",seat),JSON.stringify({code,token:host.token,playerId:started.you,name:"Ana",started:true}));
   await page.goto(url);
   const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
@@ -79,7 +80,7 @@ try{
         if(/MANCHE 2$/i.test(await round())){
           const text=await results.innerText();
           assert.match(text,/Vos résultats de la manche 1/);assert.match(text,/(Victoire|Défaite|Égalité)\s+Vous avez attaqué Chloé\./);
-          assert.match(text,/(Victoire|Défaite|Égalité)\s+Bruno vous a attaqué\./);assert.match(text,/(Juste|Fausse)\s+David : armée Terre\./);
+          assert.match(text,/(Victoire|Défaite|Égalité)\s+Bruno vous a attaqué\./);assert.doesNotMatch(text,/accus/i);
           await shot("resultats");
           await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
           if(shots)await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
@@ -93,12 +94,11 @@ try{
         await choose(first?"Attaque":"Exercice");
         if(first){await target("Chloé");await shot("action");}
         await once("Valider mon action");
-      }else if(step==="Accusations"){
-        if(first){
-          await button("Choisir un joueur").click();await target("David");await choose("Terre");await shot("accusation");
-          await once("Valider mon accusation");
-        }else await once("Passer mon accusation");
-        if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
+      }else if(step==="Intervention du Stratège"){
+        // The eight others already chose: only a Strategist has something to press, and nobody is ever asked to accuse.
+        assert.equal(await page.getByRole("button",{name:/accusation/i}).count(),0);
+        if(!await page.locator(".strategist-panel").count()){await page.waitForTimeout(30);continue;}
+        await once("Passer mon intervention");
       }else if(step==="Instant de Vérité"){
         await page.locator(".truth-steps button").first().click();await page.locator(".moment").waitFor({state:"detached"});
         await shot("verite");

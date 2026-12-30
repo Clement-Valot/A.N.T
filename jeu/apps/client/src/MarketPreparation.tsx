@@ -17,11 +17,11 @@ export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,on
     <h3 id="market-preparation-heading">{card.name} <span className="market-price">{Number.isFinite(card.cost)?`${card.cost} pièce${card.cost>1?"s":""}`:"Coût indisponible"} · {Number.isFinite(card.pm)?`${card.pm} PM`:"PM indisponibles"}</span></h3>
     <MarketRecipe key={card.instanceId} recipe={card.recipe}/>
     {card.recipe!==null&&<fieldset disabled={disabled}>
-      <legend>Constructions à utiliser</legend>
+      <legend className={view.ownStacks?.length===0?"sr-only":undefined}>Constructions à utiliser</legend>
       {!view.ownStacks?<p>Arsenal indisponible.</p>:view.ownStacks.length===0?<p>Votre arsenal est vide : cette carte demande d’abord une autre construction.</p>:
         <div className="stack-picker">{view.ownStacks.map(stack=><label className={`market-stack family-${stack.activeCard.families[0]??"UNIVERSAL"}`} key={stack.id}>
           <input type="checkbox" checked={draft.stacks.some(s=>s.id===stack.id)} onChange={()=>onToggleStack(stack.id)}/>
-          <span><strong>{stack.activeCard.name}</strong><br/>{tierLabel(stack.activeCard.tier)} · {stack.activeCard.families.map(familyLabel).join(" / ")} · {stack.totalPM} PM{stack.sabotaged?" · Sabotée":""}</span>
+          <span><strong>{stack.activeCard.name}</strong><br/><span className="stack-kind">{tierLabel(stack.activeCard.tier)} · {stack.activeCard.families.map(familyLabel).join(" / ")} · </span>{stack.totalPM} PM{stack.sabotaged?" · Sabotée":""}</span>
         </label>)}</div>}
     </fieldset>}
     <MechanicChoice view={view} card={card} index={draft.mechanicBypassRequirementIndex} disabled={disabled} {...(onMechanicChange?{onChange:onMechanicChange}:{})}/>

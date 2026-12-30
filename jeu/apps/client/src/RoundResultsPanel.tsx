@@ -20,8 +20,8 @@ function RoundResult({view,result}:{view:GameView;result:OwnRoundResultView}){
    {result.cancelledAttackTargetId&&<p>Votre attaque contre {name(result.cancelledAttackTargetId)} a été annulée par le Stratège.</p>}
    {result.combats.length>0?<p>{moved(result.combatCoins)}</p>:!result.cancelledAttackTargetId&&<p className="muted">Vous n’avez participé à aucun combat.</p>}
   </>}
-  <h3>Votre accusation</h3>
-  {a?<><ul className="round-results-list"><li>
+  {!view.withoutAccusations&&<h3>Votre accusation</h3>}
+  {view.withoutAccusations?null:a?<><ul className="round-results-list"><li>
     <strong className={a.success?"outcome-win":"outcome-loss"}>{a.success?"Juste":"Fausse"}</strong>
     <span>{name(a.targetPlayerId)} : {guess}.</span>
    </li></ul>

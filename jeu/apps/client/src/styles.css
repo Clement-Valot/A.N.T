@@ -250,12 +250,7 @@ button{font-weight:800;border-radius:999px;letter-spacing:0}
 .action-tile-on>.icon{color:var(--signal)}.action-tile-short{opacity:.55}.action-tile-ops .market-missing{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .choice-effect{margin-top:12px;color:var(--ink-soft)}
 
-/* ---------- Market shelves */
-.shelves{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.shelf{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;font-size:.9375rem;background:var(--raised);color:var(--ink)}
-.shelf[aria-pressed=true]{background:var(--ink);color:var(--bg)}.shelf-locked{background:none;color:var(--ink-soft);font-weight:600;border-radius:999px}
-.shelf .market-lock{display:flex;align-items:center;gap:3px;font-size:.8125rem}
-.market-row{margin-top:14px}.market-row[hidden]{display:none}
+/* ---------- Market */
 .market-art{border-radius:20px 20px 0 0;background:linear-gradient(170deg,color-mix(in srgb,var(--family) 78%,#fff),var(--family))}
 .market-art .card-art{color:var(--sunken);--art-cut:var(--family)}
 .market-card-short .market-art{filter:grayscale(.75) brightness(.8)}
@@ -330,7 +325,6 @@ button:not(.secondary,:disabled){box-shadow:none}
 .chip{top:5px;padding:3px 7px;font-size:.9375rem;border-radius:6px;background:#0a1012d9!important;color:var(--ink)}.chip-cost{left:5px}.chip-pm{right:5px}.chip .icon{color:var(--ink-soft)}
 .market-select>.market-name{display:flex;align-items:center;min-height:50px;padding:5px 8px 5px 9px;font-weight:600;font-size:.9375rem;line-height:1.1;background:linear-gradient(color-mix(in srgb,var(--tier) 26%,#0d1a1f),#0b1519);border-left:4px solid var(--family)}
 .market-card-selected .market-select{box-shadow:0 0 0 3px var(--signal);translate:0 -5px}.market-card-short .market-art{filter:none}.market-card-short{opacity:.55;filter:grayscale(1)}
-.shelf[aria-pressed=true]{background:var(--ink);color:var(--bg)}.shelf,.shelf-locked{border-radius:var(--radius)}
 .action-tile-ops{flex:0 0 104px;min-height:112px;border-radius:9px;background:var(--raised);box-shadow:inset 0 0 0 1.500px var(--line)}.action-tile-on.action-tile-ops{box-shadow:0 0 0 3px var(--signal);background:color-mix(in srgb,var(--signal) 18%,var(--raised))}
 .action-tile-on>.icon{color:var(--signal)}
 .choice-effect{margin-top:4px}
@@ -345,7 +339,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .power-card>.actions{flex-wrap:nowrap}.power-card-open>.actions{position:sticky;bottom:0;z-index:2;margin:10px -14px -14px;padding:10px 14px max(14px,env(safe-area-inset-bottom));background:var(--panel);border-radius:0 0 var(--radius) var(--radius)}.power-card>.actions button{padding-inline:14px}.power-card>.actions button:not(.secondary){flex:1}
 /* One power at a time: the other cards and the end of the step wait until it is confirmed or cancelled. */
 .grid:has(.power-card-open) :is(.power-card:not(.power-card-open),.power-history,.stage-decision,.phase-summary,.main>.round-results){display:none}
-.power-card-open .market-slots{flex-wrap:nowrap!important;margin:6px -14px 0;padding-inline:14px}
+.shell-game .power-card-open .market-slots{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 0;padding:4px 0}.power-card-open .market-card{width:auto}.power-card-open .market-select{height:128px}
 .power-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}.power-history summary{min-height:44px;color:var(--ink-soft)}
 .main .power-drawer>.power-card{border:0;background:none}.power-drawer>.power-history{padding:0 16px 12px}
 
@@ -366,7 +360,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 
 /* ---------- Settings and shop, from the home page */
 .home-buttons{display:flex;justify-content:center;gap:10px;margin:18px auto 0}.home-buttons button{display:flex;align-items:center;gap:8px;background:#0a1012b8}.home-buttons svg{width:22px;height:22px}
-.home-hero+.home-buttons+.lobby{margin-top:18px}.home-sheet{height:auto;max-height:100dvh}
+.home-hero+.home-buttons+.lobby{margin-top:18px}.home-sheet{height:fit-content;max-height:100dvh}
 .shop-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0;text-align:center}.shop-list li{display:grid;justify-items:center;padding:12px 4px;background:var(--raised);border-radius:var(--radius)}.shop-list li>span:last-child{color:var(--signal);font-size:.875rem}
 .home-sheet section h3{margin-bottom:2px}.home-sheet section h3+p+ul{margin-top:10px}.home-sheet section{margin-top:4px}
 .shop-maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}.shop-maps button{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:0 0 10px;overflow:hidden;background:var(--raised);color:var(--ink)}.shop-maps button[aria-pressed=true]{box-shadow:0 0 0 3px var(--signal)!important}
@@ -427,7 +421,6 @@ button:not(.secondary,:disabled){box-shadow:none}
 .logo{display:block;height:44px;width:auto}.home-hero .logo{width:min(320px,76vw);height:auto;margin:0 auto}
 
 @media(max-width:1100px){.gauge-label{display:none}.grid{grid-template-columns:minmax(0,1fr) 380px;gap:18px}}
-@media(min-width:761px){.shell-game .main .action-tiles,.shell-game .main .market-slots{flex-wrap:wrap}}
 @media(max-width:760px){
   .topbar{column-gap:10px;flex-wrap:nowrap;min-height:0;padding:6px 14px}
   .shell-game .round-track{order:0;width:auto;gap:4px;min-width:0}.round-count{flex-direction:column;gap:0}.round-count .step-name{font-size:1.0625rem}.round-count span{font-size:.875rem;white-space:nowrap}.round-track ol{display:none}
@@ -446,7 +439,7 @@ button:not(.secondary,:disabled){box-shadow:none}
   .grid:not([data-phase=MISSION_DRAFT],[data-phase=TRUTH_PHASE]) :is(.phase-header h1){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .phase-header{margin-bottom:0}.phase-summary{margin-top:0}
   .market-slots,.action-tiles{margin-inline:-14px;padding-inline:14px}
-  .shelves{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.shelf{flex-direction:column;justify-content:center;gap:0;padding:2px;min-height:44px;line-height:1.15;font-size:.875rem;text-align:center}.shelves{margin-top:0}.market-slots,.action-tiles{padding-block:8px}
+  .market-slots,.action-tiles{padding-block:8px}
   .main .market-notice{margin:0 0 8px;padding:8px 12px;font-size:.9375rem}.main .market-notice p{display:inline}.main .market-notice p+p{margin-left:.3em}
   .market-row,fieldset.plain{margin-top:4px}.choice-title{margin:12px 0 6px!important}
   .accusation-panel>section>fieldset.plain{margin-top:0}.accusation-panel .choice-title{margin:8px 0 6px!important}.accusation-panel legend{margin-bottom:6px}.stake{margin-top:6px}
@@ -462,3 +455,87 @@ button:not(.secondary,:disabled){box-shadow:none}
   .grid[data-phase=TRUTH_PHASE] :is(.phase-header h1){font-size:1.3125rem;white-space:nowrap}.truth-panel .action-bar .stake,.grid[data-phase=TRUTH_PHASE] .phase-summary-decision{display:none}
   .truth-rival .badge{width:58px;height:70px}.truth-rival h3{font-size:1.375rem}.truth-steps{margin-bottom:8px}.truth-panel .choice-title{margin:10px 0 6px!important}.truth-panel .target-tile{min-height:46px}
 }
+
+/* ---------- The map takes the whole screen; what has to be decided sits under it, without any scrolling */
+.shell-game:not(:has(>[data-layout=side])){display:flex;flex-direction:column;height:100dvh;max-width:none;padding-bottom:0;overflow:hidden}
+.world-crop{position:absolute;inset:0;overflow:hidden}.world-picture{inset:auto;left:50%;translate:-50% 0;max-width:none}
+.grid[data-layout=dock]{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0 -20px}
+[data-layout=dock]>.world{position:relative;top:0;flex:1;height:auto;min-height:0;flex-direction:row;border-width:0;border-radius:0}
+[data-layout=dock]>.main{flex:none;display:flex;flex-flow:row wrap;gap:8px 24px;align-items:flex-start;max-height:62%;overflow:auto;padding:10px 20px 12px;background:var(--bg);border-top:1px solid var(--line-strong)}
+[data-layout=dock]>.main>*{flex:1 1 100%;min-width:0;margin:0!important}
+[data-layout=dock] .phase-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-layout=dock] .phase-summary{margin:0}
+[data-layout=dock]>.main>:is(.phase-header,.market-notice){flex:0 1 auto;align-self:center}[data-layout=dock]>.main>.market-notice{padding:5px 12px}[data-layout=dock]>.main>.identity-strip{flex:1 1 400px;padding:6px 12px}[data-layout=dock]>.main>.identity-strip .badge{width:38px;height:46px}
+/* The last results were shown in large; under the map they only return while preparing. */
+[data-layout=dock]:not([data-phase=PREPARATION])>.main>.round-results{display:none}
+[data-layout=dock] .strategist-panel{margin:0;padding:0;border:0}[data-layout=dock] .strategist-panel fieldset{margin:0;padding:0;border:0}[data-layout=dock] .strategist-panel legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-layout=dock] .strategist-panel .choice-title{margin:8px 0 6px!important}[data-layout=dock] .accusation-panel:has(.decision-confirmation) .strategist-panel{display:none}
+[data-layout=dock] .stack-picker{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}[data-layout=dock] .market-stack{min-height:40px;padding:4px 8px;font-size:.8125rem;line-height:1.15}[data-layout=dock] .stack-kind{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.market-stack{position:relative}
+.tray .token-unknown{display:none}.tray .token-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-inline:5px}
+[data-layout=dock] .action-bar{position:static;margin:0;padding:0;border:0;max-height:none;overflow:visible}
+[data-layout=dock] .action-bar .actions{margin-top:10px}
+[data-layout=dock] :is(.market-slots,.action-tiles){display:grid;overflow:visible;margin:0;padding:0}
+.market-tiers{display:grid;grid-template-columns:7fr 3fr;gap:8px 18px;align-content:start}.market-tiers:has(.market-row-locked[data-tier=HEAVY_WEAPON]){grid-template-columns:7fr 1.300fr}
+.market-tiers .market-row{min-width:0;margin:0}.market-tiers [data-tier=COMPONENT]{grid-area:1/1}.market-tiers [data-tier=WEAPON]{grid-area:2/1}.market-tiers [data-tier=HEAVY_WEAPON]{grid-area:1/2}.market-tiers [data-tier=FORBIDDEN_ARSENAL]{grid-area:2/2}
+.market-tiers h3{gap:6px;margin:0 0 4px;font-size:.875rem;line-height:1.1;color:var(--ink-soft)}
+.market-tiers .market-slots{gap:8px;grid-template-columns:repeat(7,minmax(0,1fr))}.market-tiers :is([data-tier=HEAVY_WEAPON],[data-tier=FORBIDDEN_ARSENAL]) .market-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.market-tiers .market-card{flex:none;width:auto;min-height:0}.market-tiers .market-select{height:92px}
+.market-tiers .market-select>.market-name{flex:none;height:36px;min-height:0;padding:1px 5px 1px 7px;font-size:.8125rem;line-height:1.1;overflow:hidden}
+.market-tiers .market-art .card-art,.market-tiers [data-tier=COMPONENT] .market-art .card-art{height:30px;bottom:1px}
+.market-tiers .chip{top:2px;padding:1px 5px;font-size:.8125rem;line-height:1.1;gap:2px;background:none}.market-tiers .chip-cost{left:2px}.market-tiers .chip-pm{right:2px}
+.market-tiers .market-row-locked{display:flex;align-items:center;justify-content:center;padding:4px 8px;min-height:40px}.market-tiers .market-row-locked h3{margin:0;flex-wrap:wrap;justify-content:center;text-align:center}
+.market-tiers .market-empty{display:grid;min-height:0;height:92px;border-radius:9px}
+
+@media(min-width:761px){
+  .shell-game .topbar-side{margin-right:108px}.shell-game [data-layout]>.tools{z-index:59;right:14px;top:-56px}.shell-game [data-layout=side]>.tools{top:-72px;right:0}.shell-game .phase-title{padding-right:0}
+  /* The dock keeps its height while a card is being prepared, so that the map does not jump,
+     except when constructions have to be ticked: they must all be in sight. */
+  [data-layout=dock] .market-panel .action-bar{height:0;min-height:100%;overflow:auto}[data-layout=dock] .market-panel .action-bar:has(.stack-picker){height:auto}.market-panel .action-bar .actions{position:sticky;bottom:0;padding-top:4px;margin-top:6px!important;background:var(--bg)}
+  [data-layout=dock] .market-preparation{margin:0}[data-layout=dock] .market-preparation h3{font-size:1.125rem}[data-layout=dock] .market-preparation fieldset{margin:4px 0;padding:0;border:0;font-size:.9375rem}[data-layout=dock] .market-preparation legend{padding:0;font-size:.9375rem}[data-layout=dock] .market-preparation summary{min-height:34px;font-size:.9375rem}
+  [data-layout=dock][data-phase=MARKET] .phase-summary{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-layout=dock] .tray{flex:none;width:150px;display:grid;grid-template-columns:1fr 1fr;align-content:start;justify-items:center;gap:4px 0;padding:34px 4px 8px;border:0;border-left:1px solid var(--line);overflow:hidden}
+  [data-layout=dock] .tray .token{width:70px}[data-layout=dock] .tray-name{left:0;right:0;top:8px;text-align:center}[data-layout=dock] .tray-empty{width:0;padding:0;border:0}
+  [data-layout=dock] .market-panel{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,23vw,340px);gap:0 24px}.market-panel>*{grid-column:1/-1}.market-panel>.market-tiers{grid-column:1}.market-panel>.action-bar{grid-column:2}
+  [data-layout=dock] .military-panel:has(.action-tiles){display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,23vw,340px);gap:0 24px}[data-layout=dock] .military-panel>*{grid-column:1;margin:0}[data-layout=dock] .military-panel>.action-bar{grid-column:2;grid-row:1/9}
+  [data-layout=dock] .action-tiles{grid-template-columns:repeat(7,minmax(0,1fr))}[data-layout=dock] .action-tile-ops{min-height:96px}
+  [data-layout=dock] .stage-decision:has(.mission-list){display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,23vw,340px);gap:0 24px;align-items:center}.stage-decision>*{grid-column:1/-1}.stage-decision>.mission-list{grid-column:1;margin:16px 0 8px!important}.stage-decision>.action-bar{grid-column:2}
+  [data-layout=dock][data-phase=PREPARATION]>.main>.powers{flex:3 1 380px;order:2}[data-layout=dock][data-phase=PREPARATION]>.main>.stage-decision{flex:1 1 240px;order:3}[data-layout=dock][data-phase=PREPARATION]>.main>.round-results{flex:2 1 300px;order:1;max-height:210px;overflow:auto}
+}
+@media(min-width:761px) and (max-height:780px){
+  .shell-game .topbar{min-height:54px;padding-block:3px}.shell-game .my-profile{min-height:46px}.shell-game .my-profile .badge{width:36px;height:44px}.shell-game [data-layout=dock]>.tools{top:-49px}
+  .market-tiers{gap:5px 14px}.market-tiers h3{font-size:.8125rem;margin-bottom:2px}.market-tiers :is(.market-select,.market-empty){height:76px}.market-tiers .market-select>.market-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:28px;padding-block:0;font-size:.75rem;line-height:14px}.market-tiers .market-art .card-art,.market-tiers [data-tier=COMPONENT] .market-art .card-art{height:22px}
+  [data-layout=dock] .action-tile-ops{min-height:78px;padding:4px;gap:2px}[data-layout=dock] .action-tile-ops>.icon{width:24px;height:24px}
+  [data-layout=dock] .tray{width:200px;grid-template-columns:repeat(3,1fr)}[data-layout=dock] .tray .token{width:62px;height:74px}
+  [data-layout=dock] .mission-card.paper{min-height:0;padding:10px 12px;gap:4px;font-size:.9rem;line-height:1.25}[data-layout=dock] .mission-card.paper strong{font-size:1.1875rem}[data-layout=dock] .identity-strip{padding:6px 12px}[data-layout=dock] .identity-strip .badge{width:36px;height:44px}
+}
+@media(max-width:760px){
+  .grid[data-layout=dock]{margin:0 -14px}[data-layout=dock]>.world{margin:0;min-height:0;flex-direction:column;height:auto!important}
+  [data-layout=dock]>.main{padding:8px 14px max(10px,env(safe-area-inset-bottom));gap:8px;max-height:72%}
+  .market-tiers{grid-template-columns:3fr 1fr;gap:5px 8px}.market-tiers [data-tier=COMPONENT]{grid-area:1/1/2/3}.market-tiers [data-tier=WEAPON]{grid-area:2/1/3/3}.market-tiers [data-tier=HEAVY_WEAPON]{grid-area:3/1}.market-tiers [data-tier=FORBIDDEN_ARSENAL]{grid-area:3/2}
+  .market-tiers h3{font-size:.75rem;margin-bottom:2px}.market-tiers .market-slots{gap:5px}.market-tiers [data-tier=FORBIDDEN_ARSENAL] .market-slots{grid-template-columns:1fr}
+  .market-tiers :is(.market-select,.market-empty){height:58px}.market-tiers .market-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.market-tiers .market-art .card-art,.market-tiers [data-tier=COMPONENT] .market-art .card-art{height:24px;bottom:16px}.market-tiers .chip{font-size:.75rem;padding:1px 2px}.market-tiers .chip-pm{top:auto;bottom:1px;right:3px}
+  .market-tiers:has(.market-row-locked[data-tier=HEAVY_WEAPON]){grid-template-columns:1fr 1fr}.market-tiers .market-row-locked{min-height:28px;padding:2px 6px}.market-tiers .market-lock{font-size:.75rem}
+  [data-layout=dock] .action-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}[data-layout=dock] .action-tile-ops{min-height:74px;padding:4px 2px}
+  .grid:is([data-phase=MARKET],[data-phase=MILITARY_PROGRAMMING],[data-phase=ACCUSATION_WINDOW]) .tray{display:none}
+  /* On a phone the prepared card keeps its own row only: the constructions to tick need the room. Cancelling brings everything back. */
+  .market-tiers:has(.market-card-selected) .market-row:not(:has(.market-card-selected)){display:none}
+  .market-preparation .actions{position:sticky;bottom:-10px;padding:6px 0 10px;background:var(--bg)}[data-layout=dock] .market-preparation fieldset{margin:4px 0;padding:0;border:0}[data-layout=dock] .market-preparation legend{padding:0;font-size:1rem}.market-preparation summary{min-height:36px}[data-layout=dock] .market-preparation{margin:0}
+  [data-layout=dock] .strategist-panel .target-tiles{display:grid;grid-template-columns:1fr 1fr}
+  [data-layout=dock]>.tools{right:8px;top:8px}[data-layout=dock]>.main>.stage-decision{display:block}
+  .grid[data-phase=PREPARATION]:not(:has(.power-card-open))>.main{max-height:52%}
+  .grid[data-layout=dock][data-phase=MISSION_DRAFT]{margin-top:0}.grid[data-phase=MISSION_DRAFT]>.main{flex:1;max-height:none;border:0;align-content:flex-start}
+  .grid[data-phase=MISSION_DRAFT] .phase-header{flex-basis:100%;display:flex;align-items:center;min-height:44px;padding-right:104px}.grid[data-phase=MISSION_DRAFT] .action-bar{position:sticky;bottom:-10px;z-index:3;padding:8px 0 10px;background:var(--bg)}
+  .grid[data-phase=MISSION_DRAFT] .mission-list{gap:18px;margin:16px 0 10px}.mission-card.paper{min-height:0;padding:10px 12px;gap:3px;font-size:.9375rem;line-height:1.25}.mission-card.paper strong{font-size:1.25rem;padding-right:96px}.mission-card.paper .stamp{position:absolute;right:12px;top:8px;margin:0;font-size:.8125rem}
+}
+
+/* ---------- How to play, the first time */
+.tuto{width:min(560px,100vw);height:fit-content;max-height:100dvh}.tuto-body{display:flex;flex-direction:column;gap:14px;padding:18px 22px 22px}
+.tuto-head{display:flex;align-items:center;justify-content:space-between;color:var(--ink-soft);font-weight:600}.tuto-head button{min-height:44px;padding:6px 16px}
+.tuto-picture{display:flex;align-items:center;justify-content:center;gap:28px;height:min(230px,32dvh);border-radius:var(--radius);background:radial-gradient(#1d3a42,#0c1b20);overflow:hidden;animation:truth-in .25s both}
+.tuto-picture>img{width:62%}.tuto-badge{width:96px;height:116px}.tuto-paper{width:170px;rotate:3deg;justify-items:start}
+.tuto-steps{display:flex;gap:12px;list-style:none;margin:0;padding:0 12px;width:100%}.tuto-steps li{flex:1;display:grid;justify-items:center;gap:8px;padding:16px 4px;background:var(--raised);border-radius:var(--radius);font-weight:700}.tuto-steps .icon{width:38px;height:38px;color:var(--signal)}
+.tuto-map{position:relative;width:100%;height:100%;background:center/cover}.tuto-map>span{position:absolute;width:44px;height:53px;translate:-50% -100%}
+.tuto-truth{position:relative;display:block;width:110px;height:133px}.tuto-truth b{position:absolute;right:-34px;top:-8px;font:800 4rem/1 var(--display);color:var(--signal)}
+.tuto-text{min-height:172px}.tuto-text h2{font-size:1.625rem;margin-bottom:8px}.tuto-text p+p{margin-top:8px}
+.tuto-dots{display:flex;justify-content:center;gap:8px}.tuto-dots i{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}.tuto-dots .on{background:var(--signal)}
+.tuto .actions{margin:0}.tuto .actions button{flex:1}

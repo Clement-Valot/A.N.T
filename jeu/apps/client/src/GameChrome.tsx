@@ -32,13 +32,15 @@ export function Resources({view}:{view:GameView}){
     <Gauge icon="pm" label="PM" value={own?.score.totalPM}/>
   </span>;
 }
-/** Where we are: nine rounds, and the five steps of a round. */
+/** Where we are: nine rounds, and the steps of a round. */
 export function RoundTrack({view}:{view:GameView}){
-  const current=STEPS.findIndex(([,phases])=>phases.includes(view.phase));
+  // Without accusations, the Strategist's short pause belongs to the end of the operations.
+  const steps=view.withoutAccusations?STEPS.filter(([label])=>label!=="Accusation").map(([label,phases]):typeof STEPS[number]=>[label,label==="Opérations"?[...phases,"MILITARY_REVEAL","ACCUSATION_WINDOW"]:phases]):STEPS;
+  const current=steps.findIndex(([,phases])=>phases.includes(view.phase));
   if(view.round<1||current<0)return null;
   return <div className="round-track">
-    <p className="round-count"><strong className="step-name">{STEPS[current]![0]}</strong><span>Manche {view.round} sur 9</span></p>
-    <ol>{STEPS.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span className="sr-only">{label}</span></li>)}</ol>
+    <p className="round-count"><strong className="step-name">{steps[current]![0]}</strong><span>Manche {view.round} sur 9</span></p>
+    <ol>{steps.map(([label],i)=><li key={label} className={i<current?"step-done":i===current?"step-now":""} aria-current={i===current?"step":undefined}><span className="sr-only">{label}</span></li>)}</ol>
   </div>;
 }
 /** Who I am, in one line, when the game starts. */

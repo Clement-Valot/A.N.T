@@ -77,7 +77,7 @@ export function autoDecision(view:GameView,me:PlayerId,random:Random,safe=false)
 
 /** People must see Market turns go by; elsewhere all robots answer at once, early,
  * so that they do not move the game while somebody is confirming a choice. */
-const STEP_MS=500,MARKET_MS=800,RETRY_MS=5_000;
+const STEP_MS=500,MARKET_MS=1_500,RETRY_MS=5_000;
 
 export class AutoPlayers {
  private stopping=false;

@@ -56,10 +56,10 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   };
   const guess=accusation?.accusation;
   return <section className="accusation-panel" aria-labelledby="accusation-heading" aria-busy={pending}>
-    <h2 id="accusation-heading" className="sr-only">Accusation</h2>
+    <h2 id="accusation-heading" className="sr-only">{view.withoutAccusations?"Intervention du Stratège":"Accusation"}</h2>
     {error&&<p className="decision-error" role="alert">{error}</p>}
     {pending&&<p role="status">Décision en cours d’envoi…</p>}
-    <section aria-labelledby="own-accusation-heading">
+    {!view.withoutAccusations&&<section aria-labelledby="own-accusation-heading">
       <h3 id="own-accusation-heading" className="sr-only" tabIndex={-1}>Votre accusation</h3>
       {accusation?.submitted?<div className="decision-summary" role="status">
         <p>Décision verrouillée : {accusation.decision==="PASS"?"passage":accusation.decision==="ACCUSE"?"accusation":"décision enregistrée"}.</p>
@@ -84,7 +84,7 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
           </div></div>}
         </fieldset>
       </>:<p>Accusation indisponible pour le moment.</p>}
-    </section>
+    </section>}
     {strategistInterventionPresent(view)&&<section className="strategist-panel" aria-labelledby="strategist-heading">
       <h3 id="strategist-heading" tabIndex={-1}>Intervention du Stratège</h3>
       {strategist?<>

@@ -8,6 +8,8 @@ type Store=Pick<Storage,"getItem"|"setItem">;
 const storageKey=(gameId:string,playerId:string)=>`ant-carte:${gameId}:${playerId}`;
 const isArmy=(value:unknown):value is ArmyId=>ARMY_ORDER.includes(value as ArmyId);
 const inside=(value:unknown)=>typeof value==="number"&&value>=0&&value<=1;
+/** On a wide screen, pawns also stand left and right of the original view. */
+const across=(value:unknown)=>typeof value==="number"&&value>=-.6&&value<=1.6;
 /** The other pawns already on the map, me included. */
 export function pawnsExcept(board:Board,id:string,own:ArmyId|undefined){
   return [...Object.entries(board).filter(([other])=>other!==id).map(([,p])=>p),...(own?[HOME[own]]:[])];
@@ -17,7 +19,7 @@ function readPlace(saved:unknown,board:Board,id:string,own:ArmyId|undefined):Pla
   if(isArmy(saved))return spotFor([saved],pawnsExcept(board,id,own));
   if(!saved||typeof saved!=="object")return null;
   const {armies,x,y}=saved as {armies?:unknown;x?:unknown;y?:unknown};
-  if(!Array.isArray(armies)||armies.length<1||armies.length>2||!armies.every(isArmy)||!inside(x)||!inside(y))return null;
+  if(!Array.isArray(armies)||armies.length<1||armies.length>2||!armies.every(isArmy)||!across(x)||!inside(y))return null;
   return {armies:sortArmies(armies),x:x as number,y:y as number};
 }
 export function readBoard(store:Store|undefined,view:GameView,playerId:string):Board{

@@ -50,7 +50,8 @@ import {RoundResultsPanel} from "./RoundResultsPanel";
 import {RoundMoment,useRoundMoment} from "./RoundMoment";
 import {SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
-import {mapPicture,useMapLook} from "./looks";
+import {Tutorial,useTutorial} from "./Tutorial";
+import {mapScene,useMapLook} from "./looks";
 import {playCue,useSound} from "./sound";
 import {SeatMemory,lobbyApi} from "./lobby";
 
@@ -63,6 +64,8 @@ const endpointConfig=clientEndpoint({
 const lobbyEnabled=(import.meta as ImportMeta & {env:Record<string,unknown>}).env.VITE_ANT_LOBBY==="1";
 /** Special powers that deserve their own arrival. */
 const SPECIAL_POWERS=new Set(["DIPLOMAT_PROTECT","SPY_COUNTER_INTEL","SPY_CLANDESTINE_INTEL","DOUBLE_AGENT_COVER","DOUBLE_AGENT_DISINFORMATION","GENERAL_ORDER","SABOTEUR_MILITARY","SABOTEUR_MARKET_CARD","SABOTEUR_MARKET_PLAYER","STRATEGIST_PLAN_MARKET","STRATEGIST_INTERVENE","INTEL_OFFICER_REPLACE_MISSION","SOLDIER_BOOSTED_ATTACK"]);
+/** Long forms and rankings keep a column of their own; everything else sits under the map. */
+const SIDE_PHASES=new Set<GameView["phase"]>(["TRUTH_PHASE","FINAL_SCORING","DEBRIEF","GAME_ENDED"]);
 const seatMemory=new SeatMemory(window.sessionStorage,window.localStorage);
 const lobby=lobbyApi((path,init)=>fetch(path,init));
 
@@ -498,6 +501,7 @@ setConnectedPlayerId("");
   const [power,setPower]=useState(""),[help,setHelp]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
   const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
   const [sound,setSound]=useSound(!!view);
+  const [tutorial,openTutorial,closeTutorial]=useTutorial(lobbyEnabled);
   const [mapLook,setMapLook]=useMapLook();
   const [moment,closeMoment]=useRoundMoment(view,playCue);
   useEffect(()=>{if(arrival)playCue(arrival.kind);},[arrival]);
@@ -506,8 +510,9 @@ setConnectedPlayerId("");
   return (
     <main className={`shell${view?" shell-game":" shell-home"}`}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
-      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
+      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
       {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
+      {!view&&tutorial&&<Tutorial onClose={closeTutorial}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
       {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
       <Arrival event={arrival}/>
@@ -614,9 +619,9 @@ setConnectedPlayerId("");
         </section>
       ) : (
         <WorldContext.Provider value={world}>
-        <section className="grid" data-phase={view.phase}>
+        <section className="grid" data-phase={view.phase} data-layout={SIDE_PHASES.has(view.phase)?"side":"dock"}>
           <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
-          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapPicture(mapLook)}/>
+          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapScene(mapLook).picture} wide={mapScene(mapLook).wide}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>

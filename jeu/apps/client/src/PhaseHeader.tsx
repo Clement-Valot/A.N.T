@@ -25,7 +25,8 @@ export function phaseSummary(view:GameView,connected:boolean,pending:boolean):Su
   case "MILITARY_PROGRAMMING":locked=own?.military?.locked;action="Programmez une action pour cette manche.";break;
   case "TRUTH_PHASE":locked=own?view.truth?.submitted:undefined;action="Devinez l’armée et le rôle de chaque adversaire.";break;
   case "MARKET":return {kind:"decision",label:"Chacun son tour",detail:"Une carte par manche, ou rien."};
-  case "ACCUSATION_WINDOW":return {kind:"decision",label:"À vous de juger",detail:own?.roleId==="STRATEGIST"?"Accusez un joueur, ou passez. Vous pouvez aussi annuler une attaque.":"Accusez un joueur, ou passez."};
+  case "ACCUSATION_WINDOW":if(view.withoutAccusations)return own?.roleId==="STRATEGIST"&&own.strategistIntervention?.respondedThisRound===false?{kind:"decision",label:"À vous",detail:"Vous pouvez annuler une attaque, une seule fois dans la partie."}:{kind:"waiting",label:"Un instant",detail:"Le Stratège peut annuler une attaque."};
+   return {kind:"decision",label:"À vous de juger",detail:own?.roleId==="STRATEGIST"?"Accusez un joueur, ou passez. Vous pouvez aussi annuler une attaque.":"Accusez un joueur, ou passez."};
  }
  if(action){
   if(locked===true)return {kind:"confirmed",label:"Décision enregistrée",detail:"En attente des autres joueurs."};
@@ -38,7 +39,7 @@ export function PhaseHeader({view,connected,pending}:{view:GameView;connected:bo
  const summary=phaseSummary(view,connected,pending);
  return <header className="phase-header">
   <p className="phase">Centre d’opérations · Manche {view.round}</p>
-  <div className="phase-title"><h1>{titles[view.phase]??"Phase indisponible"}</h1></div>
+  <div className="phase-title"><h1>{view.withoutAccusations&&view.phase==="ACCUSATION_WINDOW"?"Intervention du Stratège":titles[view.phase]??"Phase indisponible"}</h1></div>
   <div className={`phase-summary phase-summary-${summary.kind}`} role="status" aria-live="polite" aria-atomic="true">
    <strong>{summary.label}</strong><p>{summary.detail}</p>
   </div>

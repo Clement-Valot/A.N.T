@@ -11,9 +11,10 @@ function Sheet({id,title,onClose,children}:{id:string;title:string;onClose:()=>v
     <div className="profile-body"><header><div><h2 id={id}>{title}</h2></div><button type="button" className="profile-close" aria-label="Fermer" onClick={()=>dialog.current?.close()}>×</button></header>{children}</div>
   </dialog>;
 }
-export function SettingsDialog({prefs,onPrefs,onHelp,onClose}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void;onClose:()=>void}){
+export function SettingsDialog({prefs,onPrefs,onHelp,onTutorial,onClose}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void;onTutorial:()=>void;onClose:()=>void}){
   return <Sheet id="settings" title="Réglages" onClose={onClose}><SoundSwitches prefs={prefs} onPrefs={onPrefs}/>
     <p className="muted">Ces réglages restent sur cet appareil.</p>
+    <button type="button" className="secondary" onClick={onTutorial}>Revoir l’explication du début</button>
     <button type="button" className="secondary" onClick={onHelp}>Lire les règles du jeu</button></Sheet>;
 }
 /** Looks only. No price or payment exists yet: the maps can be tried freely, the rest is announced. */

@@ -13,7 +13,10 @@ const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click
 // Everyday choices: one press.
 const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:500});await button(name).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
 try{
-  await page.goto(url);await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
+  await page.goto(url);
+  // First visit: the explanation opens by itself, once.
+  for(let i=0;i<4;i++)await button("Suivant").click();await button("C’est compris").click();await page.reload();assert.equal(await page.locator(".tuto").count(),0);
+  await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
   await button("Compléter avec des joueurs automatiques").click();
   await page.getByText("Tout le monde est prêt. Vous pouvez lancer.").waitFor();assert.equal(await page.getByText("Automatique",{exact:true}).count(),8);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot("salle-robots");
@@ -29,12 +32,13 @@ try{
     if(round===2){await page.locator(".moment").waitFor();await shot("fin-de-manche");await page.locator(".moment").click();await page.locator(".moment").waitFor({state:"detached"});await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
     await once("Terminer ma préparation");
     await title.getByText("Marché").waitFor();const market=Date.now();await page.locator(".topbar .clock").waitFor();
+    if(shots&&round===1)await shot("marche");
     while(await title.textContent()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
     console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
     await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await shot("cible");await page.locator(".targets [data-target]").first().click();
-    await once("Valider mon action");await title.getByText("Accusations").waitFor();
-    if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
-    await once("Passer mon accusation");
+    await once("Valider mon action");
+    // Straight to the end of the round, unless I am the Strategist and somebody attacks.
+    for(const next=new RegExp(`Manche ${round+1}$`,"i");!next.test(await page.locator(".phase-header .phase").textContent());await page.waitForTimeout(50))if(await page.locator(".strategist-panel fieldset").count())await once("Passer mon intervention");
   }
   await page.locator(".phase-header .phase").filter({hasText:/Manche 3$/i}).waitFor({state:"attached"});
   assert.deepEqual(problems,[]);console.log(`Partie seul avec huit robots : OK (${Math.round((Date.now()-began)/1000)} s)`);

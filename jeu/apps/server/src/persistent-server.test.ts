@@ -64,7 +64,7 @@ describe("persistent server: saved games with running deadlines",()=>{
    if(i%5===4){await server.close();expect(clock.tasks.size).toBe(0);server=await start(db,clock);}
   }
   expect(await state(db)).toMatchObject({phase:"GAME_ENDED",round:9,deadlines:{window:null}});
-  expect([...phases].sort()).toEqual(["ACCUSATION_WINDOW","MARKET","MILITARY_PROGRAMMING","MISSION_DRAFT","PREPARATION","TRUTH_PHASE"]);
+  expect([...phases].sort()).toEqual(["MARKET","MILITARY_PROGRAMMING","MISSION_DRAFT","PREPARATION","TRUTH_PHASE"]);
   expect(clock.tasks.size).toBe(0);
  },30_000);
 
@@ -75,7 +75,7 @@ describe("persistent server: saved games with running deadlines",()=>{
   await clock.advance(60_000,()=>first.idle());await first.close();
   const second=await start(db,clock);
   expect(second.resumed).toEqual(["game"]);expect((await state(db)).deadlines).toEqual(before);
-  await clock.advance(29_999,()=>second.idle());expect((await state(db)).phase).toBe("MISSION_DRAFT");
+  await clock.advance(59_999,()=>second.idle());expect((await state(db)).phase).toBe("MISSION_DRAFT");
   await clock.advance(1,()=>second.idle());expect((await state(db)).phase).toBe("PREPARATION");
  });
 
@@ -86,7 +86,7 @@ describe("persistent server: saved games with running deadlines",()=>{
   const second=await start(db,clock);await clock.advance(0,()=>second.idle());
   const g=await state(db);
   expect(g).toMatchObject({phase:"PREPARATION",round:1});
-  expect(g.deadlines!.window).toMatchObject({startedAt:clock.time,expiresAt:clock.time+30_000});
+  expect(g.deadlines!.window).toMatchObject({startedAt:clock.time,expiresAt:clock.time+45_000});
  });
 
  it("keeps player tokens valid after a restart and stores only their hash",async()=>{
@@ -120,7 +120,7 @@ describe("persistent server: saved games with running deadlines",()=>{
  it("retries the same deadline when storage is briefly unavailable",async()=>{
   const db=new FakeDatabase(),clock=new ControlledClock(),reports:unknown[]=[];
   const server=await start(db,clock,{report:e=>reports.push(e)});await server.createGame("game");await server.idle();
-  db.down=true;await clock.advance(92_000,()=>server.idle());
+  db.down=true;await clock.advance(122_000,()=>server.idle());
   expect(reports).toEqual([{gameId:"game",code:"STORAGE_UNAVAILABLE",retryInMs:1000},{gameId:"game",code:"STORAGE_UNAVAILABLE",retryInMs:2000}]);
   db.down=false;await clock.advance(1_000,()=>server.idle());
   expect((await state(db)).phase).toBe("PREPARATION");expect(server.diagnostics().blocked).toEqual([]);
@@ -131,7 +131,7 @@ describe("persistent server: saved games with running deadlines",()=>{
   const first=await start(db,clock);await first.createGame("bad");await first.createGame("game");await first.close();
   const bad=await state(db,"bad");bad.deadlines!.window!.expiresAt+=1;db.rows.set("bad",JSON.stringify(bad));
   const second=await start(db,clock);
-  await clock.advance(90_000,()=>second.idle());
+  await clock.advance(120_000,()=>second.idle());
   expect(second.diagnostics().blocked).toEqual(["bad"]);
   expect((await state(db)).phase).toBe("PREPARATION");expect((await state(db,"bad")).phase).toBe("MISSION_DRAFT");
  });
@@ -169,12 +169,12 @@ describe("lobby",()=>{
   await post(server,`/lobby/${code}/state`,{},tokens[0]);
   const started=await go();await server.idle();
   const gameId=started.body.gameId!,g=await state(db,gameId);
-  expect(g).toMatchObject({phase:"MISSION_DRAFT",deadlines:{window:{startedAt:clock.time,expiresAt:clock.time+90_000}}});
+  expect(g).toMatchObject({phase:"MISSION_DRAFT",deadlines:{window:{startedAt:clock.time,expiresAt:clock.time+120_000}}});
   expect(Object.values(g.players).map(p=>p.displayName)).toEqual(names);
   expect(await db.findSession(await hashToken(tokens[4]!))).toEqual({gameId,playerId:"player-5"});
   expect((await go()).body.gameId).toBe(gameId);expect(db.rows.size).toBe(1);
   expect((await post(server,`/lobby/${code}/join`,{name:"Tard"})).body.error).toBe("ALREADY_STARTED");
-  await clock.advance(90_000,()=>server.idle());expect((await state(db,gameId)).phase).toBe("PREPARATION");
+  await clock.advance(120_000,()=>server.idle());expect((await state(db,gameId)).phase).toBe("PREPARATION");
  });
  it("creates one game when start is clicked twice at once",async()=>{
   const db=new FakeDatabase(),server=await start(db,new ControlledClock()),{code,tokens}=await full(server);await ready(server,code,tokens);
@@ -251,7 +251,7 @@ describe("lobby",()=>{
   const robots=g.autoPlayerIds!.map(p=>g.players[p]!);
   expect(robots.every(p=>p.isConnected)).toBe(true);expect(robots.some(p=>p.stacks.some(s=>s.cardInstanceIds.length>1))).toBe(true);
   expect(robots.flatMap(p=>p.private.roundReports!.flatMap(r=>r.combats)).length).toBeGreaterThan(0);
-  expect(g.accusations.length).toBeGreaterThan(0);expect(Object.keys(g.truth.submissions)).toHaveLength(9);
+  expect(g.accusations).toEqual([]);expect(Object.keys(g.truth.submissions)).toHaveLength(9);
   await clock.advance(1_000,()=>server.idle());expect(clock.tasks.size).toBe(0);
  },30_000);
  it("limits repeated attempts and hides storage failures",async()=>{

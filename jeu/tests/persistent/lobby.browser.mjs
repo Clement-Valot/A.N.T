@@ -9,7 +9,7 @@ const browser=await chromium.launch(process.env.ANT_CHROME?{executablePath:proce
 const problems=[];
 const open=async(viewport={width:1280,height:900})=>{
   const page=await (await browser.newContext({viewport,permissions:["clipboard-read","clipboard-write"]})).newPage();
-  page.on("pageerror",e=>problems.push(e.message));page.setDefaultTimeout(10_000);return page;
+  await page.addInitScript(()=>localStorage.setItem("ant-explication","vue"));page.on("pageerror",e=>problems.push(e.message));page.setDefaultTimeout(10_000);return page;
 };
 const shot=async(page,name)=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
 const button=(page,name)=>page.getByRole("button",{name,exact:true});

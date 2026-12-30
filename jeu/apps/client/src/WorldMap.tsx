@@ -1,6 +1,6 @@
-import React,{useRef,useState} from "react";
+import React,{useLayoutEffect,useRef,useState} from "react";
 import type {ArmyId,GameView} from "../../../packages/protocol/src/index";
-import {HOME,ARMY_ORDER,armiesAt,settle,sortArmies,type Place} from "./map-geometry";
+import {HOME,ARMY_ORDER,armiesAt,FULL,frameFor,fromScreen,pictureBox,settle,sortArmies,toScreen,type Place} from "./map-geometry";
 import {IMAGES} from "./images";
 import {PlayerBadge} from "./PlayerBadge";
 import {knownAbout,pawnsExcept,type Board} from "./world";
@@ -10,31 +10,36 @@ const where=(armies:readonly ArmyId[])=>armies.length?armies.map(a=>zoneLabel[a]
 type Drag={id:string;x:number;y:number;armies:readonly ArmyId[]};
 
 /** The staff map. A pawn stands where I think it belongs; between two armies when I hesitate. */
-export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map}:{view:GameView;playerId:string;board:Board;onMove:(id:string,where:Place|null)=>void;onOpen:(id:string)=>void;picture?:string}){
-  const [drag,setDrag]=useState<Drag|null>(null),map=useRef<HTMLDivElement>(null);
+export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map,wide=false}:{view:GameView;playerId:string;board:Board;onMove:(id:string,where:Place|null)=>void;onOpen:(id:string)=>void;picture?:string;wide?:boolean}){
+  const [drag,setDrag]=useState<Drag|null>(null),map=useRef<HTMLDivElement>(null),[frame,setFrame]=useState(FULL);
+  useLayoutEffect(()=>{
+    const element=map.current;if(!element)return;
+    const measure=()=>setFrame(frameFor(element.clientWidth,element.clientHeight,wide));
+    measure();const watch=new ResizeObserver(measure);watch.observe(element);return()=>watch.disconnect();
+  },[wide]);
   const start=useRef<{x:number;y:number;gapX:number;gapY:number;moved:boolean}|null>(null),justDragged=useRef(false);
   const active=view.phase==="MARKET"?view.market?.activePlayerId:null,own=view.own?.armyId;
   /** Null outside the picture: back to the tray of unknown players. */
   const spot=(e:React.PointerEvent)=>{
     const box=map.current?.getBoundingClientRect(),s=start.current;if(!box||!s)return null;
     const x=(e.clientX-s.gapX-box.x)/box.width,y=(e.clientY-s.gapY-box.y)/box.height;
-    return y>1.03||y<-.1||x<-.1||x>1.1?null:{x:Math.min(.92,Math.max(.09,x)),y:Math.min(.95,Math.max(.17,y))};
+    return y>1.03||y<-.1||x<-.1||x>1.02?null:fromScreen({x:Math.min(.95,Math.max(.05,x)),y},frame);
   };
   const pawn=(id:string)=>{
     const player=view.players.find(p=>p.id===id);if(!player)return null;
     const me=id===playerId,moving=drag?.id===id?drag:null;
     const at:Place|undefined=me?(own&&{armies:[own],...HOME[own]}):board[id],armies=moving?.armies??at?.armies??[];
-    const force=me?view.own?.score.cardsPM:knownAbout(view,id).force,name=me?"Vous":player.displayName;
+    const force=me?view.own?.score.cardsPM:knownAbout(view,id).force,shown=at&&toScreen(at,frame),name=me?"Vous":player.displayName;
     return <button key={id} type="button" data-player={id} data-armies={armies.join(" ")||"NONE"}
       className={`token${me?" token-me":""}${id===active?" token-active":""}${player.isConnected?"":" token-away"}${moving?" token-dragging":""}`}
-      style={{...(at?{left:`${at.x*100}%`,top:`${at.y*100}%`,zIndex:Math.round(at.y*100)}:{}),...(moving?{transform:`translate(${moving.x}px,${moving.y}px)`}:{})}}
+      style={{...(at&&shown?{left:`${shown.x*100}%`,top:`${shown.y*100}%`,zIndex:Math.round(at.y*100)}:{}),...(moving?{transform:`translate(${moving.x}px,${moving.y}px)`}:{})}}
       onPointerDown={e=>{if(e.button||me)return;const box=e.currentTarget.getBoundingClientRect();justDragged.current=false;
         start.current={x:e.clientX,y:e.clientY,gapX:e.clientX-box.x-box.width/2,gapY:e.clientY-box.y-62,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{const s=start.current;if(!s)return;const x=e.clientX-s.x,y=e.clientY-s.y;
         if(!s.moved&&Math.hypot(x,y)<8)return;
         s.moved=true;const over=spot(e);setDrag({id,x,y,armies:over?armiesAt(over.x,over.y):[]});}}
       onPointerUp={e=>{const s=start.current,over=spot(e);start.current=null;setDrag(null);if(!s?.moved)return;
-        justDragged.current=true;onMove(id,over&&settle(over.x,over.y,armiesAt(over.x,over.y),pawnsExcept(board,id,own)));}}
+        justDragged.current=true;onMove(id,over&&settle(over.x,over.y,armiesAt(over.x,over.y),pawnsExcept(board,id,own),frame.views));}}
       onPointerCancel={()=>{start.current=null;setDrag(null);}}
       onClick={()=>{if(justDragged.current){justDragged.current=false;return;}onOpen(id);}}>
       <PlayerBadge armies={armies}/>
@@ -45,7 +50,7 @@ export function WorldMap({view,playerId,board,onMove,onOpen,picture=IMAGES.map}:
   };
   const others=view.players.filter(p=>p.id!==playerId).map(p=>p.id),unknown=others.filter(id=>!board[id]);
   return <section className="world" aria-label="Carte des armées">
-    <div className="world-scene" ref={map} data-zone="MAP"><img className="world-picture" src={picture} alt="" draggable={false}/>
+    <div className="world-scene" ref={map} data-zone="MAP"><span className="world-crop"><img className="world-picture" style={pictureBox(frame,wide)} src={picture} alt="" draggable={false}/></span>
       {ARMY_ORDER.map(a=><span key={a} className={`zone-name zone-${a}`} aria-hidden="true">{zoneLabel[a]}</span>)}
       {own&&pawn(playerId)}{others.filter(id=>board[id]).map(pawn)}
     </div>

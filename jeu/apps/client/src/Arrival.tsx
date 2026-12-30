@@ -14,7 +14,7 @@ export function arrivalBetween(before:GameView|null,after:GameView|null):{kind:A
   const had=new Set(before.ownStacks?.map(s=>s.activeCard.instanceId)),built=before.ownStacks&&before.phase==="MARKET"?after.ownStacks?.find(s=>!had.has(s.activeCard.instanceId)):undefined;
   if(built)return {kind:"BUILD",card:built.activeCard};
   if(before.phase===after.phase&&before.round===after.round)return null;
-  return after.phase==="MARKET"?{kind:"MARKET"}:after.phase==="MILITARY_PROGRAMMING"?{kind:"MILITARY"}:after.phase==="ACCUSATION_WINDOW"?{kind:"ACCUSATION"}:null;
+  return after.phase==="MARKET"?{kind:"MARKET"}:after.phase==="MILITARY_PROGRAMMING"?{kind:"MILITARY"}:after.phase==="ACCUSATION_WINDOW"&&!after.withoutAccusations?{kind:"ACCUSATION"}:null;
 }
 export function useArrival(view:GameView|null){
   const [event,setEvent]=useState<ArrivalEvent|null>(null),previous=useRef<GameView|null>(null),count=useRef(0);

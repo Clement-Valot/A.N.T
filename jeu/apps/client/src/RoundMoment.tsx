@@ -4,7 +4,7 @@ import {IMAGES} from "./images";
 import {armyLabel,intelTypeLabel,intelValueLabel,roleLabel} from "./labels";
 import type {Cue} from "./sound";
 
-export const MOMENT_SECONDS=6;
+export const MOMENT_SECONDS=9;
 /** The round that has just ended between two views. A first view, or a reload, shows nothing. */
 export function endedRound(before:GameView|null,after:GameView|null):number|null{
   if(!before||!after||before.gameId!==after.gameId)return null;
