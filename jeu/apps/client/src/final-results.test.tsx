@@ -37,6 +37,14 @@ describe("M4.7 C authoritative ranking and debrief", () => {
     expect(html).toContain("20 PM");
     expect(view.ranking![0]!.playerId).toBe("p9");
   });
+  it("shows the strongest army and its bonus only when the server sends them", () => {
+    expect(render()).not.toContain("L’armée la plus forte"); expect(render()).not.toContain("PM armée");
+    const view = fixture(); view.armies = [{ armyId: "NAVAL", power: 41, bonusPM: 3 }, { armyId: "AIR", power: 30, bonusPM: 0 }]; view.debrief![0]!.score.armyPM = 3;
+    const html = render(view);
+    for (const text of ["L’armée la plus forte", "Puissance 41", "+3 PM par joueur", "PM armée</dt><dd>3"]) expect(html).toContain(text);
+    expect(html.match(/par joueur/g)).toHaveLength(1);
+    view.armies[1]!.bonusPM = 3; expect(render(view)).toContain("Armées les plus fortes à égalité");
+  });
   it("does not sort by score or reconstruct ranks, even when supplied totals would suggest another order", () => {
     const view = fixture(); view.ranking![0]!.totalPM = 0; view.ranking![8]!.totalPM = 999;
     const before = JSON.stringify(view); const html = render(view);

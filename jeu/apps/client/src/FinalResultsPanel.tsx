@@ -13,6 +13,8 @@ export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: s
   return <section className="final-results" aria-labelledby="final-results-heading">
     <h2 id="final-results-heading" tabIndex={-1}>Classement final et débrief</h2>
     
+    {view.armies && <section className="final-armies" aria-labelledby="final-armies-heading"><h3 id="final-armies-heading">{view.armies.filter(a => a.bonusPM).length > 1 ? "Armées les plus fortes à égalité" : "L’armée la plus forte"}</h3>
+      <ol>{view.armies.map(a => <li key={a.armyId} className={`family-${a.armyId}${a.bonusPM ? " final-army-best" : ""}`}><strong>{armyLabel(a.armyId)}</strong><span>Puissance {a.power}</span>{a.bonusPM > 0 && <b>+{a.bonusPM} PM par joueur</b>}</li>)}</ol></section>}
     {!ranking?.length ? <p>Classement non disponible pour le moment.</p> : <>
       {ranking.length !== view.players.length && <p role="status">Classement partiel : seuls les résultats reçus sont affichés.</p>}
       <ol className="final-ranking" aria-label="Classement final">
@@ -33,6 +35,7 @@ export function FinalResultsPanel({view, playerId}: {view: GameView; playerId: s
               <div><dt>PM cartes</dt><dd>{detail?.score?.cardsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM missions</dt><dd>{detail?.score?.missionsPM ?? "Non communiqué"}</dd></div>
               <div><dt>PM rôle</dt><dd>{detail?.score?.rolePM ?? "Non communiqué"}</dd></div>
+              {detail?.score?.armyPM !== undefined && <div><dt>PM armée</dt><dd>{detail.score.armyPM}</dd></div>}
               <div><dt>PM Instant de Vérité</dt><dd>{detail?.score?.truthPM ?? "Non communiqué"}</dd></div>
             </dl>
             {detail?.missions ? <p className="final-missions">Missions : {detail.missions.map(m => `${m.name} (${m.completed ? `accomplie, ${m.pmReward} PM` : "non accomplie"})`).join(", ") || "aucune"}.</p> : <p className="final-missions">Identifiants des missions : {detail?.missionIds

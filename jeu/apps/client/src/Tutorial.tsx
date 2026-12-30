@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {DEFAULT_SETTINGS} from "../../../packages/game-data/src/index";
+import {DEFAULT_SETTINGS,STRONGEST_ARMY_PM} from "../../../packages/game-data/src/index";
 import {Icon} from "./art";
 import {IMAGES} from "./images";
 import {PlayerBadge} from "./PlayerBadge";
@@ -15,7 +15,7 @@ export function useTutorial(automatic:boolean){
 type Page={title:string;picture:React.ReactNode;text:readonly string[]};
 /** Existing rules only, in the order a newcomer meets them. */
 export const TUTORIAL:readonly Page[]=[
-  {title:"Le but du jeu",picture:<><img src={IMAGES.logo} alt=""/></>,text:["Vous êtes neuf fourmis soldats, réparties dans trois armées secrètes : Air, Mer et Terre.",`Chacun joue pour soi. Après ${S.rounds} manches, celui qui a le plus de points militaires (PM) gagne.`]},
+  {title:"Le but du jeu",picture:<><img src={IMAGES.logo} alt=""/></>,text:["Vous êtes neuf fourmis soldats, réparties dans trois armées secrètes : Air, Mer et Terre.",`Chacun joue pour soi. Après ${S.rounds} manches, celui qui a le plus de points militaires (PM) gagne.`,`À la fin, l’armée la plus forte donne +${STRONGEST_ARMY_PM} PM à ses trois joueurs : trouvez vos deux alliés.`]},
   {title:"Votre secret",picture:<><span className="tuto-badge"><PlayerBadge armies={["LAND"]}/></span><span className="mission-item paper tuto-paper"><strong>Baptême du feu</strong><span className="stamp">Secret</span></span></>,text:["Vous recevez une armée et un rôle. Chaque rôle a son pouvoir. Personne d’autre ne les connaît.","Vous gardez aussi deux missions secrètes. Les accomplir rapporte des PM."]},
   {title:"Une manche, trois étapes",picture:<ol className="tuto-steps"><li><Icon name="energy"/>Préparation</li><li><Icon name="coin"/>Marché</li><li><Icon name="ATTACK"/>Opérations</li></ol>,text:["Préparation : vous pouvez utiliser le pouvoir de votre rôle.","Marché : chacun son tour, vous achetez une carte, ou vous passez. Vos cartes font votre puissance.","Opérations : en secret, vous attaquez, vous vous défendez ou vous espionnez un joueur."]},
   {title:"La carte",picture:<span className="tuto-map" style={{backgroundImage:`url(${IMAGES.map})`}}>{([["AIR",50,48],["NAVAL",24,88],["LAND",80,86]] as const).map(([army,x,y])=><span key={army} style={{left:`${x}%`,top:`${y}%`}}><PlayerBadge armies={[army]}/></span>)}</span>,text:["Glissez chaque joueur vers l’armée que vous lui supposez. Vous seul voyez ce placement.","Touchez un joueur pour revoir ce que vous savez de lui."]},

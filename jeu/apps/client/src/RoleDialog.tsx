@@ -5,6 +5,7 @@ import {PlayerBadge} from "./PlayerBadge";
 import {IMAGES} from "./images";
 import {roleLabel} from "./labels";
 import {ROLE_GUIDES} from "./role-guide";
+import {STRONGEST_ARMY_PM} from "../../../packages/game-data/src/index";
 
 /** Every power of a role, in full: when, how many times, what it does, and what it is worth at the end. */
 export function RoleGuidePanel({role}:{role:RoleId}){
@@ -36,6 +37,7 @@ export function RoleDialog({view,onClose}:{view:GameView;onClose:()=>void}){
       <header><img src={IMAGES.soldier} alt=""/><div><p className="role-secret">Votre rôle secret</p><h2 id="role-title">{roleLabel(own.roleId)}</h2>
         <p className="role-army"><PlayerBadge armies={[own.armyId]}/>Armée {own.armyId==="NAVAL"?"navale":own.armyId==="AIR"?"de l’Air":"de Terre"}</p></div><DecisionClock view={view}/></header>
       <p className="role-brief">{ROLE_GUIDES[own.roleId].brief}</p>
+      {view.armyBonus&&<section className="role-power role-allies"><h3>Vos deux alliés</h3><p>Deux autres joueurs sont dans votre armée. À vous de les trouver.</p><p>À la fin, l’armée qui a le plus de puissance donne +{STRONGEST_ARMY_PM} PM à chacun de ses trois joueurs. Un seul joueur gagne la partie.</p></section>}
       <RoleGuidePanel role={own.roleId}/>
       <div className="actions"><button type="button" onClick={()=>dialog.current?.close()}>{view.phase==="MISSION_DRAFT"&&!own.missionDraft.locked?"Choisir mes missions":"Fermer"}</button></div>
     </div>

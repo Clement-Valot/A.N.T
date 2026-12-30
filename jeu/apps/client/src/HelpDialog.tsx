@@ -1,6 +1,6 @@
 import React,{useEffect,useRef} from "react";
 import type {GamePhase,GameView,RoleId} from "../../../packages/protocol/src/index";
-import {DEFAULT_SETTINGS,SOLDIER_ROLE,SPECIAL_ROLES} from "../../../packages/game-data/src/index";
+import {STRONGEST_ARMY_PM,DEFAULT_SETTINGS,SOLDIER_ROLE,SPECIAL_ROLES} from "../../../packages/game-data/src/index";
 import {DecisionClock} from "./StageDecisionPanel";
 import {rolePower,roleLabel} from "./labels";
 import {militaryChoices,militaryEffects,type MilitaryChoice} from "./military";
@@ -39,7 +39,7 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
       <header><div><h2 id="help-title">{view?"Aide":"Règles du jeu"}</h2></div>{view&&<DecisionClock view={view}/>}<button type="button" className="profile-close" aria-label="Fermer l’aide" onClick={()=>dialog.current?.close()}>×</button></header>
       {now&&<section className="help-now" aria-labelledby="help-now"><p className="help-tag">En ce moment</p><h3 id="help-now">{now.title}</h3>{now.text.map(t=><p key={t}>{t}</p>)}</section>}
       {role&&<section className="help-now help-role"><p className="help-tag">Votre rôle</p><h3>{roleLabel(role)}</h3><RoleGuidePanel role={role}/></section>}
-      <details><summary>Comment gagner</summary><p>Vous jouez pour vous-même : le plus grand total de PM gagne après {S.rounds} manches.</p><p>Les PM viennent de vos cartes, de vos missions, de votre rôle et de l’Instant de Vérité.</p><p>Il y a trois armées secrètes de trois joueurs. Un allié garde ses PM pour lui.</p></details>
+      <details><summary>Comment gagner</summary><p>Vous jouez pour vous-même : le plus grand total de PM gagne après {S.rounds} manches.</p><p>Les PM viennent de vos cartes, de vos missions, de votre rôle et de l’Instant de Vérité.</p><p>Il y a trois armées secrètes de trois joueurs. Un allié garde ses PM pour lui.</p>{(!view||view.armyBonus)&&<p>À la fin, on additionne la puissance des trois joueurs de chaque armée. Ceux de l’armée la plus forte gagnent chacun +{STRONGEST_ARMY_PM} PM.</p>}</details>
       <details><summary>Une manche, étape par étape</summary><dl>{HELP_STEPS.slice(1,-1).map(s=><React.Fragment key={s.title}><dt>{s.title}</dt><dd>{s.text.join(" ")}</dd></React.Fragment>)}</dl></details>
       <details><summary>Les sept opérations</summary><dl>{(Object.keys(militaryChoices) as MilitaryChoice[]).map(a=><React.Fragment key={a}><dt>{militaryChoices[a].label}<span>{cost(militaryChoices[a].cost)}</span></dt><dd>{militaryEffects[a]}</dd></React.Fragment>)}</dl></details>
       <details><summary>Qui gagne un combat</summary><p>La Force la plus haute gagne. Elle part de votre puissance, c’est-à-dire des PM de vos cartes.</p><p>S’y ajoutent +1 pour chaque carte construite de votre armée, +2 en défense, et les effets des rôles.</p><p>À égalité, la Mer bat l’Air, l’Air bat la Terre et la Terre bat la Mer. Entre deux joueurs de la même armée, personne ne gagne.</p></details>

@@ -69,7 +69,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
  const newGame=(gameId:GameId,players?:readonly {id:PlayerId;displayName:string;auto?:boolean}[])=>{
   const catalogue=options.catalogue??"official";
   return createLocalTestGame(gameId,{catalogue,...(catalogue==="official"?{seed:entropy.seed()}:{}),
-   ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),accusations:false,deadlineTracking:true,deadlineRuntime:runtime});
+   ...(entropy.random?{random:entropy.random}:{}),...(players?{players}:{}),accusations:false,armyBonus:true,deadlineTracking:true,deadlineRuntime:runtime});
  };
  // The mission deadline starts here, once the host has launched the game.
  registerLobby(app,new LobbyService(store,{now:runtime.now,token:()=>entropy.token(),

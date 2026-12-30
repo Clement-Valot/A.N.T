@@ -1,5 +1,13 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R2 : bonus de l'armée la plus forte
+
+Décision utilisateur : à la fin, les trois joueurs de l'armée la plus forte gagnent chacun 3 PM. La victoire reste individuelle. Précisions de Claude, à confirmer après essai : la force d'une armée est la somme des PM de cartes de ses membres, et des armées à égalité au sommet reçoivent toutes le bonus. Réglé à la création (`armyBonus`) : une partie déjà commencée n'a pas ce bonus.
+
+## 2026-12-30 — M5.5-R1 : ordre du marché tournant
+
+Décision utilisateur : l'ordre, tiré au départ, tourne d'une place à chaque manche. Le premier passe dernier.
+
 ## 2026-12-29 — M5.4-R3 : « Espionner la force » révèle aussi les catégories
 
 Décision utilisateur : un renseignement de force réussi livre, en plus de la puissance totale, la catégorie de chaque carte construite par la cible à ce moment (composant, arme, arme lourde, arsenal interdit). Ni le nom des cartes, ni leur famille, ni l'ordre de construction. Seul l'espion les reçoit, à la livraison de fin de manche. Un renseignement bloqué ne livre rien. Prix inchangé : 1 énergie. Vaut aussi pour le renseignement clandestin de force de l'Espion. Les renseignements déjà livrés avant cette règle ne contiennent pas les catégories et ne sont pas complétés.

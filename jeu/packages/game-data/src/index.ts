@@ -12,6 +12,8 @@ export const usesPrivateSabotage=(version:RulesetVersion)=>version===PRIVATE_SAB
 export const usesPublicGeneralOrder=(version:RulesetVersion)=>version===PUBLIC_GENERAL_RULESET_VERSION||usesPrivateSabotage(version);
 export const usesGeneratedDisinformation=(version:RulesetVersion)=>version===SERVER_IDENTITIES_RULESET_VERSION||usesPublicGeneralOrder(version);
 export const usesGeneratedCover=(version:RulesetVersion)=>version===PERSONAL_COVER_RULESET_VERSION||usesGeneratedDisinformation(version);
+/** Final bonus for each member of the strongest secret army (user decision, 2026-12-30). */
+export const STRONGEST_ARMY_PM = 3;
 export const DEFAULT_SETTINGS = {
   playerCount: 9, armyCount: 3, rounds: 9,
   initialCoins: 3, initialEnergy: 2, maxCoins: 8, maxEnergy: 5,

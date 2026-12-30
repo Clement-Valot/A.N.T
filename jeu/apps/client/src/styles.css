@@ -575,3 +575,6 @@ button:not(.secondary,:disabled){box-shadow:none}
 @media(max-width:700px){.role-recall{min-height:40px;padding:8px 14px}.role-recall span{display:none}.grid[data-phase=PREPARATION]:not(:has(.power-card-open))>.main{max-height:58%}}
 @media(max-width:700px){[data-layout=dock][data-phase=PREPARATION]>.main>.stage-decision{display:contents}[data-layout=dock][data-phase=PREPARATION] .stage-decision>.action-bar{position:sticky;bottom:-10px;z-index:3;padding:8px 0 10px;background:var(--bg);flex:1 1 100%}}
 .market-advice{margin:4px 0;font-weight:700;color:var(--signal)}
+.role-allies{border-color:var(--family);grid-column:1/-1}
+.final-armies{margin:12px 0 18px}.final-armies h3{margin:0 0 8px}.final-armies ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.final-armies li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 14px;border-radius:14px;background:var(--panel);border-left:4px solid var(--family)}.final-armies span{color:var(--ink-soft)}.final-armies b{flex-basis:100%;color:var(--signal)}.final-army-best{box-shadow:inset 0 0 0 2px var(--family)}
