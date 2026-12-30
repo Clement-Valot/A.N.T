@@ -113,7 +113,8 @@ describe("M4.5 military presentation", () => {
     for(const action of Object.keys(militaryChoices))expect(html).toContain(`value="${action}"`);
     // Nothing is chosen in advance, and targets are listed apart.
     expect(html).toContain("Choisissez une action.");expect(html).not.toContain("checked");expect(html).not.toContain("player-");
-    expect(html).not.toContain("NAVAL");
+    // The reminder of the cycle names the three armies, whatever mine is.
+    expect(html.replace(/<div class="cycle">.*?<\/div>/s,"")).not.toContain("NAVAL");
     expect(html).not.toContain("DOUBLE_AGENT");
     expect(html).toContain("Valider mon action");
     expect(html).not.toContain("Confirmer et verrouiller");

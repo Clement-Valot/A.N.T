@@ -8,7 +8,8 @@ import {payments,pickMarketStack,prepareMarketCard,purchaseBlock,withOnlyPayment
 import type {MarketDraft} from "./market-draft";
 import {purchaseMarketCommand} from "./market-command";
 import {MechanicStatus} from "./MechanicMarket";
-import {MarketTurns,waitText} from "./MarketTurns";
+import {LastPurchase,MarketTurns,useTaken,waitText} from "./MarketTurns";
+import {InventoryButton} from "./Inventory";
 import {CardArt,Icon} from "./art";
 import {familyLabel} from "./labels";
 
@@ -52,6 +53,7 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
   const currentDraft=over&&checked.notice&&!checked.card?{...checked,notice:""}:checked;
   // Reconcile before rendering any selection; never show a stale draft for a frame.
   if(currentDraft!==draft)setDraft(currentDraft);
+  const taken=useTaken(view);
   const [early,setEarly]=useState<{kind:"BUY"|"PASS";round:number}|null>(null);
   const ownTurn = isOwnMarketTurn(view, playerId),chosen=selectedMarketCard(view,currentDraft);
   // A choice made in advance lasts one round, and only while the same card is still there.
@@ -78,7 +80,7 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
       {!view.market?.rows.length && <p className="muted">Aucune rangée disponible.</p>}
       {!view.market && <p className="market-notice" role="status">Données du Marché indisponibles.</p>}
       {view.market?.rows.length && !view.market.rows.some(row => !row.locked && row.slots.some(Boolean)) ? <p className="muted">Aucune carte visible.</p> : null}
-      <MarketTurns view={view} playerId={playerId}/>
+      <div className="market-news"><MarketTurns view={view} playerId={playerId}/><LastPurchase view={view} playerId={playerId}/><InventoryButton view={view} playerId={playerId}/></div>
       {/* Everything on sale at once: no shelf to open, nothing to scroll. */}
       {rows.length>0&&<div className="market-tiers">{rows.map(row => (
         <section className={`market-row${row.locked?" market-row-locked":""}`} data-tier={row.tier} key={row.tier}
@@ -86,7 +88,7 @@ export function MarketPanel({ view, playerId, canPass, pending, onPass, syncStat
           <h3>{row.locked&&<Icon name="lock"/>}{tierNames[row.tier]} {row.locked && <span className="market-lock"><span className="sr-only">Verrouillée. </span>{opening[row.tier]?`Manche ${opening[row.tier]}`:"Fermé"}</span>}</h3>
           {!row.locked&&<div className="market-slots">
             {row.slots.length === 0 && <p className="muted">Aucun emplacement visible.</p>}
-            {row.slots.map((card, index) => card ? <MarketCard key={`${index}:${card.instanceId}`} card={card} coins={view.own?.resources?.coins} lacking={payments(card,view.ownStacks)?.length===0}
+            {row.slots.map((card, index) => taken?.tier===row.tier&&taken.index===index ? <div key={`taken:${taken.card.instanceId}`} className={`market-card market-taken tier-${taken.tier} family-${taken.card.families[0]??"UNIVERSAL"}`} aria-hidden="true"><span className="market-select"><span className="market-art"><CardArt name={taken.card.name} tier={taken.card.tier} families={taken.card.families}/></span><span className="market-name">{taken.card.name}</span></span><b className="taken-stamp">{taken.playerId===playerId?"Vous":view.players.find(p=>p.id===taken.playerId)?.displayName}</b></div> : card ? <MarketCard key={`${index}:${card.instanceId}`} card={card} coins={view.own?.resources?.coins} lacking={payments(card,view.ownStacks)?.length===0}
               selected={currentDraft.card?.instanceId===card.instanceId} disabled={selectionDisabled}
               onChoose={()=>setDraft(currentDraft.card?.instanceId===card.instanceId?emptyMarketDraft(view,playerId):prepareMarketCard(currentDraft,view,playerId,{instanceId:card.instanceId,tier:row.tier,slotIndex:index}))}/>
               : <div className="market-card market-empty" key={`empty:${index}`}><span className="sr-only">Emplacement {index + 1} — vide</span></div>)}

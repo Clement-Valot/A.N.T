@@ -24,7 +24,7 @@ describe("personal round results",()=>{
     // One coin of income arrives with the next round, on top of the combat.
     expect(coins(g,attacker)-coins(before,attacker)).toBe(a.combatCoins!+1);
     expect(a.combatCoins!+d.combatCoins!).toBe(0);
-    expect(own(g,third).roundResults).toEqual([{round:before.round,combats:[],combatCoins:0}]);
+    expect(own(g,third).roundResults).toEqual([{round:before.round,combats:[],combatCoins:0,action:expect.objectContaining({type:expect.any(String)})}]);
   });
   it("never explains a result: no force, army, role, tie or author",()=>{
     const text=JSON.stringify(own(finish(strategistFixture()),defender).roundResults);
@@ -53,9 +53,27 @@ describe("personal round results",()=>{
     while(g.phase==="MARKET")g=core.passMarket(g,core.projectGameView(g,attacker).market!.activePlayerId!);
     for(const id of Object.keys(g.players))g=core.programMilitaryAction(g,id,"EXERCISE");
     g=JSON.parse(JSON.stringify(finish(resolveAutomaticMilitaryPhases(g)))) as core.GameState;
-    expect(own(g,attacker).roundResults).toEqual([...first,{round:first[0]!.round+1,combats:[],combatCoins:0}]);
+    expect(own(g,attacker).roundResults).toEqual([...first,{round:first[0]!.round+1,combats:[],combatCoins:0,action:{type:"EXERCISE",energy:expect.any(Number),coins:expect.any(Number)}}]);
     for(const p of Object.values(g.players))delete p.private.roundReports;
     expect(own(g,attacker).roundResults).toEqual([]);
+  });
+  it("tells the spy that nothing came back, never by whom or how it was stopped",()=>{
+    const prepared=(jam:boolean)=>{
+      let g=finish(strategistFixture());for(const id of Object.keys(g.players))g=core.passPreparation(g,id);
+      while(g.phase==="MARKET")g=core.passMarket(g,core.projectGameView(g,attacker).market!.activePlayerId!);
+      g={...g,players:Object.fromEntries(Object.entries(g.players).map(([id,p])=>[id,{...p,resources:{...p.resources,energy:3}}]))};
+      for(const id of Object.keys(g.players))g=id===attacker?core.programMilitaryAction(g,id,"INTEL_FORCE",defender):core.programMilitaryAction(g,id,jam&&id===defender?"JAMMER":"EXERCISE");
+      return resolveAutomaticMilitaryPhases(g);
+    };
+    for(const jam of [true,false]){
+      const running=prepared(jam),round=running.round,before=own(running,attacker).roundResults!;
+      if(running.phase!=="PREPARATION")expect(before.some(r=>r.round===round)).toBe(false);
+      const done=running.phase==="PREPARATION"?running:finish(running),last=own(done,attacker).roundResults!.at(-1)!;
+      expect(last.action).toEqual({type:"INTEL_FORCE",targetPlayerId:defender});
+      expect(last.intel).toEqual([{attemptId:expect.any(String),targetPlayerId:defender,type:"FORCE",received:!jam}]);
+      expect(JSON.stringify(last)).not.toMatch(/JAMMER|BLOCKED|serverValue|resolutionSource/);
+      expect(JSON.stringify(own(done,defender).roundResults)).not.toContain("INTEL_FORCE");
+    }
   });
   it("sends the mission text to its owner",()=>{
     let g=core.createGame("missions");for(let i=1;i<=9;i++)g=core.addPlayer(g,{id:`player-${i}`,displayName:`J${i}`});

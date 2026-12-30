@@ -4,9 +4,11 @@ import type {GameView} from "../../../packages/protocol/src/index";
 import {DecisionClock} from "./StageDecisionPanel";
 import {PlayerBadge} from "./PlayerBadge";
 import {zoneLabel} from "./WorldMap";
+import {ArmyCycle,tieHint} from "./ArmyCycle";
+import {builtText,purchasesOf} from "./Inventory";
 import {WorldContext,knownAbout,type Board} from "./world";
 
-export type Pick={target:string;onPick:(id:string)=>void;/** A protection may be for myself. */self?:boolean;excluded?:readonly string[]};
+export type Pick={target:string;onPick:(id:string)=>void;/** A protection may be for myself. */self?:boolean;/** An attack: recall which army wins a level fight. */fight?:boolean;excluded?:readonly string[]};
 /** All players at once, one tap chooses. Shown over the game, so the target never has to be found on the map. */
 export function TargetSheet({view,playerId,board,title,pick,onClose}:{view:GameView;playerId:string;board:Board;title:string;pick:Pick;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
@@ -16,12 +18,15 @@ export function TargetSheet({view,playerId,board,title,pick,onClose}:{view:GameV
     <div className="profile-body">
       <header><div><h2 id="targets-title">{title}</h2><p>Touchez un joueur</p></div><DecisionClock view={view}/>
         <button type="button" className="profile-close" aria-label="Fermer sans choisir" onClick={()=>dialog.current?.close()}>×</button></header>
+      {pick.fight&&<ArmyCycle mine={view.own?.armyId}/>}
       <div className="targets-grid">{players.map(p=>{
-        const me=p.id===playerId,own=view.own?.armyId,armies=me?(own?[own]:[]):board[p.id]?.armies??[],force=me?undefined:knownAbout(view,p.id).force,barred=!!pick.excluded?.includes(p.id);
+        const me=p.id===playerId,own=view.own?.armyId,armies=me?(own?[own]:[]):board[p.id]?.armies??[],force=me?undefined:knownAbout(view,p.id).force,barred=!!pick.excluded?.includes(p.id),hint=pick.fight?tieHint(view.own?.armyId,armies):null,built=me?"":builtText(purchasesOf(view,p.id));
         return <button key={p.id} type="button" data-target={p.id} disabled={barred} aria-pressed={pick.target===p.id} onClick={()=>{pick.onPick(p.id);dialog.current?.close();}}>
           <PlayerBadge armies={armies}/><strong>{me?"Vous":p.displayName}</strong>
           <span>{barred?"Déjà visé":me?"Moi-même":armies.length?`${armies.map(a=>zoneLabel[a]).join(" ou ")}, selon vous`:"Armée inconnue"}</span>
           {force!==undefined&&<span>Puissance {force}</span>}
+          {built&&<span>{built}</span>}
+          {hint&&<span className={`outcome-${hint.tone}`}>{hint.text}</span>}
         </button>;})}</div>
     </div>
   </dialog>;

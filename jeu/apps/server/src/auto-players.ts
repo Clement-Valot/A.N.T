@@ -19,7 +19,10 @@ export function autoReply(view:GameView,say:Saying,random:Random):Saying|null{
 const claim=(view:GameView,random:Random):Saying=>({kind:"MY_ARMY",armyId:random()<.6&&view.own?view.own.armyId:pick(ARMIES,random)});
 /** People must see Market turns go by; elsewhere all robots answer at once, early,
  * so that they do not move the game while somebody is confirming a choice. */
-const STEP_MS=500,MARKET_MS=1_100,RETRY_MS=5_000;
+const STEP_MS=500,RETRY_MS=5_000;
+/** One purchase every three seconds; time for the announcement of the market; and, when nobody had anything to prepare,
+ * time to read the results of the round before. */
+export const TURN_MS=3_000,OPENING_MS=3_500,RESULTS_MS=10_000;
 /** A reload takes a few seconds; after a minute the others should not wait any more. */
 export const AWAY_MS=60_000;
 
@@ -34,6 +37,7 @@ export class AutoPlayers {
  private readonly away=new Map<GameId,Map<PlayerId,number>>();
  private readonly watched=new Set<GameId>();
  private readonly spokenRound=new Map<GameId,number>();
+ private readonly turns=new Map<GameId,{round:number;player:PlayerId|null;at:number}>();
  speak:(gameId:GameId,from:PlayerId,to:PlayerId|null,say:Saying)=>Promise<unknown>=async()=>{};
  constructor(private readonly repo:Pick<GameRepository,"get">,private readonly service:AuthoritativeGameService,
   private readonly clock:Clock,private readonly random:Random,private readonly newId:()=>string){}
@@ -98,10 +102,19 @@ export class AutoPlayers {
    this.jobs.set(gameId,job);
   },ms));
  }
+ /** How long the robot whose turn it is should still wait, so that people can follow. */
+ private async patience(gameId:GameId,seats:readonly PlayerId[]):Promise<number>{
+  const game=await this.repo.get(gameId);if(!game||(game.phase!=="MARKET"&&game.phase!=="PREPARATION"))return 0;
+  const player=game.phase==="MARKET"?game.priorityOrder[game.market.activePlayerIndex]??null:null,known=this.turns.get(gameId),now=this.clock.now();
+  if(known?.round!==game.round||known.player!==player)
+   this.turns.set(gameId,{round:game.round,player,at:now+(player===null?0:known?.round!==game.round?game.round>1?RESULTS_MS:OPENING_MS:known.player===null?OPENING_MS:TURN_MS)});
+  return player!==null&&seats.includes(player)?Math.max(0,this.turns.get(gameId)!.at-now):0;
+ }
  /** Returns the delay before looking again, or undefined to wait for a commit. */
  private async play(gameId:GameId):Promise<number|undefined>{
   let moved=false;
   const seats=await this.seats(gameId);if(!seats)return;
+  const wait=await this.patience(gameId,[...seats.robots,...seats.away]);if(wait)return wait;
   for(const playerId of [...seats.robots,...seats.away]){
    const substitute=!seats.robots.includes(playerId);
    for(let attempt=0,refused=false;attempt<5;attempt++){
@@ -114,12 +127,12 @@ export class AutoPlayers {
     const result=await this.service.execute({gameId,playerId,commandId:this.newId(),expectedGameVersion:view.gameVersion,command});
     if(!result.ok){if(result.code==="DOMAIN_REJECTED"){if(refused)break;refused=true;}continue;}
     moved=true;
-    if(view.phase==="MARKET"||result.view.phase!==view.phase)return result.view.phase==="MARKET"?MARKET_MS:STEP_MS;
+    if(view.phase==="MARKET"||result.view.phase!==view.phase)return STEP_MS;
    }
   }
   return moved?STEP_MS:undefined;
  }
- private forget(gameId:GameId){for(const key of this.words.keys())if(JSON.parse(key)[0]===gameId)this.words.delete(key);this.games.delete(gameId);this.away.delete(gameId);this.spokenRound.delete(gameId);}
+ private forget(gameId:GameId){for(const key of this.words.keys())if(JSON.parse(key)[0]===gameId)this.words.delete(key);this.games.delete(gameId);this.away.delete(gameId);this.spokenRound.delete(gameId);this.turns.delete(gameId);}
  async idle(){while(this.jobs.size)await Promise.all(this.jobs.values());}
  async stop(){
   this.stopping=true;

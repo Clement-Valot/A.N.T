@@ -44,5 +44,5 @@ describe("first explanation",()=>{
   expect(tutorialSeen({getItem:()=>null})).toBe(false);expect(tutorialSeen({getItem:()=>"vue"})).toBe(true);expect(tutorialSeen(undefined)).toBe(false);
   expect(tutorialSeen({getItem:()=>{throw new Error();}})).toBe(false);
  });
- it("stays short",()=>{expect(TUTORIAL).toHaveLength(5);for(const p of TUTORIAL)expect(p.text.join(" ").length).toBeLessThan(330);expect(JSON.stringify(TUTORIAL.map(p=>p.text))).not.toMatch(/accus/i);});
+ it("stays short",()=>{expect(TUTORIAL).toHaveLength(6);for(const p of TUTORIAL)expect(p.text.join(" ").length).toBeLessThan(330);expect(JSON.stringify(TUTORIAL.map(p=>p.text))).not.toMatch(/accus/i);});
 });

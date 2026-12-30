@@ -63,7 +63,8 @@ export interface MarketSlot { index:number; cardInstanceId?:string }
 export interface MarketRow { tier:CardTier; locked:boolean; deck:string[]; slots:MarketSlot[] }
 export interface MarketCardSabotage { sourcePlayerId:PlayerId }
 export interface PlayerMarketSabotage { sourcePlayerId:PlayerId; targetPlayerId:PlayerId; round:number; consumed:boolean }
-export interface MarketState { rows:MarketRow[]; activePlayerIndex:number; passedPlayerIds:PlayerId[]; cardSabotages:Record<string,MarketCardSabotage>; playerSabotages:PlayerMarketSabotage[] }
+export interface MarketState { rows:MarketRow[]; activePlayerIndex:number; passedPlayerIds:PlayerId[]; cardSabotages:Record<string,MarketCardSabotage>; playerSabotages:PlayerMarketSabotage[]; /** Absent until the first purchase, and on games started earlier. */ purchases?:MarketPurchase[] }
+export interface MarketPurchase { round:number; playerId:PlayerId; tier:CardTier }
 export interface CardRuntimeState { definitions:Record<string,CardDefinition>; instances:Record<string,CardInstance> }
 export interface PlayerState {
   id:PlayerId; displayName:string; isConnected:boolean; constructedCardCount:number;
@@ -71,7 +72,7 @@ export interface PlayerState {
   private:{ identity:SecretIdentity|null; score:PrivateScore; missions:MissionState[]; missionProgress:MissionProgress; missionDraft:MissionDraftState; preparation:PreparationState; role:RoleRuntimeState; intelRole:IntelRoleState; marketRole:MarketRoleState; marketPowerHistory?:MarketPowerHistory; military:MilitaryProgrammingState; accusation:AccusationWindowState; strategistIntervention:StrategistInterventionState; intelNotebook:IntelDelivery[]; roundReports?:RoundReport[] };
 }
 /** This player's own combat outcomes, kept because combat state is replaced each round. */
-export interface RoundReport { round:number; combats:Array<{side:"ATTACKER"|"DEFENDER";opponentId:PlayerId;result:"WIN"|"LOSS"|"DRAW"}>; coins:number; pm?:number; cancelledAttackTargetId?:PlayerId }
+export interface RoundReport { round:number; combats:Array<{side:"ATTACKER"|"DEFENDER";opponentId:PlayerId;result:"WIN"|"LOSS"|"DRAW"}>; coins:number; pm?:number; cancelledAttackTargetId?:PlayerId; action?:{type:string;targetPlayerId?:PlayerId;energy?:number;coins?:number} }
 export interface TruthGuess { targetPlayerId:PlayerId; armyId:ArmyId; roleId:RoleId }
 export interface TruthSubmission { playerId:PlayerId; guesses:TruthGuess[]; locked:boolean; timedOut:boolean }
 export interface TruthEvaluation { playerId:PlayerId; rawScore:number; truthPM:number; correctArmies:number; correctRoles:number; exactBoth:number }
@@ -379,7 +380,7 @@ export function purchaseMarketCard(game:GameState,playerId:PlayerId,tier:CardTie
   const selected=p.stacks.filter(s=>prerequisiteStackIds.includes(s.id)),remaining=p.stacks.filter(s=>!prerequisiteStackIds.includes(s.id)),mergedIds=selected.flatMap(s=>s.cardInstanceIds),totalPM=selected.reduce((n,s)=>n+s.totalPM,0)+d.pm; const newStack:CardStack={id:`stack:${iid}`,ownerId:playerId,cardInstanceIds:[...mergedIds,iid],activeCardInstanceId:iid,totalPM}; const planned=p.private.marketRole.plannedCardInstanceId===iid; const mechanicDiscountUsed=p.private.identity?.roleId==="MECHANIC"&&d.tier==="COMPONENT"&&d.cost>0&&p.private.role.mechanicComponentDiscountsRemaining>0; const builtTiers=p.private.missionProgress.builtTiers.includes(d.tier)?p.private.missionProgress.builtTiers:[...p.private.missionProgress.builtTiers,d.tier];
   const chainNow=d.tier==="HEAVY_WEAPON"&&selected.some(st=>{const active=cardDef(game,st.activeCardInstanceId);return active.tier==="WEAPON"&&st.cardInstanceIds.some(cid=>cardDef(game,cid).tier==="COMPONENT");});
   const newP={...p,constructedCardCount:p.constructedCardCount+1,resources:{...p.resources,coins:p.resources.coins-cost},stacks:[...remaining,newStack],private:{...p.private,missionProgress:{...p.private.missionProgress,builtTiers,heavyBuilt:p.private.missionProgress.heavyBuilt+(d.tier==="HEAVY_WEAPON"?1:0),chainProductionCompleted:p.private.missionProgress.chainProductionCompleted||chainNow},role:{...p.private.role,mechanicComponentDiscountsRemaining:p.private.role.mechanicComponentDiscountsRemaining-(mechanicDiscountUsed?1:0),mechanicBypassCharges:p.private.role.mechanicBypassCharges-(useBypass?1:0)},marketRole:{...p.private.marketRole,plannedCardInstanceId:planned?undefined:p.private.marketRole.plannedCardInstanceId},score:{...p.private.score,cardsPM:p.private.score.cardsPM+d.pm,totalPM:p.private.score.totalPM+d.pm}}};
-  const deck=[...row.deck],slots=[...row.slots]; slots[slotIndex]={index:slotIndex}; const replacement=drawCard(game,deck,slots); slots[slotIndex]=replacement?{index:slotIndex,cardInstanceId:replacement}:{index:slotIndex}; const rows=[...game.market.rows]; rows[ri]={...row,deck,slots}; const cardSabotages={...game.market.cardSabotages}; delete cardSabotages[iid]; const playerSabotages=game.market.playerSabotages.map(x=>x.targetPlayerId===playerId&&x.round===game.round&&!x.consumed?{...x,consumed:true}:x); let g=bump(game,{players:{...game.players,[playerId]:newP},market:{...game.market,rows,cardSabotages,playerSabotages}});
+  const deck=[...row.deck],slots=[...row.slots]; slots[slotIndex]={index:slotIndex}; const replacement=drawCard(game,deck,slots); slots[slotIndex]=replacement?{index:slotIndex,cardInstanceId:replacement}:{index:slotIndex}; const rows=[...game.market.rows]; rows[ri]={...row,deck,slots}; const cardSabotages={...game.market.cardSabotages}; delete cardSabotages[iid]; const playerSabotages=game.market.playerSabotages.map(x=>x.targetPlayerId===playerId&&x.round===game.round&&!x.consumed?{...x,consumed:true}:x); let g=bump(game,{players:{...game.players,[playerId]:newP},market:{...game.market,rows,cardSabotages,playerSabotages,purchases:[...(game.market.purchases??[]),{round:game.round,playerId,tier:d.tier}]}});
   return observeMarketPurchase(game,advanceMarketTurn(g),playerId,iid,marketPurchaseCost);
 }
 export function passMarket(game:GameState,playerId:PlayerId):GameState { if(game.phase!=="MARKET")throw new Error("INVALID_PHASE");if(currentMarketPlayer(game)!==playerId)throw new Error("NOT_MARKET_TURN");let g=bump(game,{market:{...game.market,passedPlayerIds:[...game.market.passedPlayerIds,playerId]}});return observeMarketPass(game,advanceMarketTurn(g),playerId); }
@@ -531,7 +532,7 @@ function evaluateAndRewardMissions(game:GameState):GameState {
 export function resolveDeferredEffects(game:GameState):GameState {
   if(game.phase!=="DEFERRED_EFFECTS")throw new Error("INVALID_PHASE");
   let players={...game.players};
-  for(const [id,p] of Object.entries(players)){const a=p.private.military.action;if(a?.type==="EXERCISE"&&a.status==="REVEALED"){const atCap=p.resources.energy>=DEFAULT_SETTINGS.maxEnergy;players[id]={...p,resources:{...p.resources,energy:atCap?p.resources.energy:Math.min(DEFAULT_SETTINGS.maxEnergy,p.resources.energy+2),coins:atCap?Math.min(DEFAULT_SETTINGS.maxCoins,p.resources.coins+1):p.resources.coins},private:{...p.private,missionProgress:{...p.private.missionProgress,exercisesResolved:p.private.missionProgress.exercisesResolved+1}}};}}
+  for(const [id,p] of Object.entries(players)){const a=p.private.military.action;if(a?.type==="EXERCISE"&&a.status==="REVEALED"){const atCap=p.resources.energy>=DEFAULT_SETTINGS.maxEnergy,energy=atCap?p.resources.energy:Math.min(DEFAULT_SETTINGS.maxEnergy,p.resources.energy+2),coins=atCap?Math.min(DEFAULT_SETTINGS.maxCoins,p.resources.coins+1):p.resources.coins,roundReports=p.private.roundReports?.map(r=>r.round===game.round&&r.action?{...r,action:{...r.action,energy:energy-p.resources.energy,coins:coins-p.resources.coins}}:r);players[id]={...p,resources:{...p.resources,energy,coins},private:{...p.private,...(roundReports?{roundReports}:{}),missionProgress:{...p.private.missionProgress,exercisesResolved:p.private.missionProgress.exercisesResolved+1}}};}}
   let g=bump(game,{players}); g=resolveGeneralOrders(g); return bump(g,{phase:"ACCUSATION_RESOLUTION"});
 }
 /** Step 13: close missions/stats after accusations; Intel is deliberately still undelivered. */
@@ -669,7 +670,7 @@ function projectBaseGameView(game:GameState,viewerId:PlayerId):GameView {
     if(!s.cardInstanceId)return null;
     const recipe=projectVisibleRecipe(cardDef(game,s.cardInstanceId).recipe);
     return {...toCard(s.cardInstanceId),cost:marketPurchaseCost(game,viewerId,s.cardInstanceId),...(recipe!==undefined?{recipe}:{})};
-  })})),activePlayerId:currentMarketPlayer(game),...(game.phase==="MARKET"?{turns:game.priorityOrder.map((id,i)=>({playerId:id,state:i===game.market.activePlayerIndex?"ACTIVE" as const:i>game.market.activePlayerIndex?"WAITING" as const:game.market.passedPlayerIds.includes(id)?"PASSED" as const:"BUILT" as const}))}:{})}:undefined;
+  })})),...(game.market.purchases?{purchases:game.market.purchases.map(x=>({round:x.round,playerId:x.playerId,tier:x.tier}))}:{}),activePlayerId:currentMarketPlayer(game),...(game.phase==="MARKET"?{turns:game.priorityOrder.map((id,i)=>({playerId:id,state:i===game.market.activePlayerIndex?"ACTIVE" as const:i>game.market.activePlayerIndex?"WAITING" as const:game.market.passedPlayerIds.includes(id)?"PASSED" as const:"BUILT" as const}))}:{})}:undefined;
   const ownStacks=viewer.stacks.map(s=>({id:s.id,activeCard:toCard(s.activeCardInstanceId),consumedCardCount:s.cardInstanceIds.length-1,totalPM:s.totalPM,sabotaged:!!s.sabotage}));
   const knownCounter=(value:unknown)=>typeof value==="number"&&Number.isInteger(value)&&value>=0?value:null;
   const generalVisibility=usesPublicGeneralOrder(game.rulesetVersion);
@@ -765,7 +766,7 @@ export function snapshotCombats(game:GameState,resolver:CombatForceResolver):Gam
   const combats=rt.combats.map(c=>{const attacker=playerOrThrow(game,c.attackerId),defender=playerOrThrow(game,c.defenderId); const diplomatPenalty=Object.values(game.players).some(p=>p.private.identity?.roleId==="DIPLOMAT"&&p.private.role.diplomatProtectedPlayerId===c.defenderId)?-2:0; const soldierBoost=attacker.private.identity?.roleId==="SOLDIER"&&attacker.private.role.soldierBoostUsedThisRound?2:0; return {...c,status:"SNAPSHOTTED" as const,attackerSnapshot:makeCombatSnapshot(game,attacker,resolver,diplomatPenalty+soldierBoost),defenderSnapshot:makeCombatSnapshot(game,defender,resolver)};});
   return bump(game,{combat:{...rt,combats},phase:"COMBAT_RESOLUTION"});
 }
-function armyTieWinner(a:ArmyId,b:ArmyId):"A"|"B"|"DRAW" { if(a===b)return "DRAW"; if((a==="NAVAL"&&b==="AIR")||(a==="AIR"&&b==="LAND")||(a==="LAND"&&b==="NAVAL"))return "A"; return "B"; }
+export function armyTieWinner(a:ArmyId,b:ArmyId):"A"|"B"|"DRAW" { if(a===b)return "DRAW"; if((a==="NAVAL"&&b==="AIR")||(a==="AIR"&&b==="LAND")||(a==="LAND"&&b==="NAVAL"))return "A"; return "B"; }
 /** Step 9b: independent resolution from immutable snapshots. Exact opposing Force remains server-only. */
 export function resolveCombats(game:GameState):GameState {
   if(game.phase!=="COMBAT_RESOLUTION")throw new Error("INVALID_PHASE"); const rt=combatRuntime(game); const intents:CombatTransferIntent[]=[];
@@ -807,15 +808,18 @@ function roundReport(game:GameState,p:PlayerState,coins:number):RoundReport {
   });
   // Points already told in earlier reports are taken off, so that each round only tells its own.
   const pm=(p.private.score.combatPM??0)-(p.private.roundReports??[]).reduce((n,r)=>n+(r.pm??0),0);
-  return {round:game.round,combats,coins,...(pm?{pm}:{}),...(action?.type==="ATTACK"&&action.status==="CANCELLED"&&action.targetPlayerId?{cancelledAttackTargetId:action.targetPlayerId}:{})};
+  return {round:game.round,combats,coins,...(pm?{pm}:{}),...(action?.type==="ATTACK"&&action.status==="CANCELLED"&&action.targetPlayerId?{cancelledAttackTargetId:action.targetPlayerId}:{}),...(action?{action:{type:action.type,...(action.targetPlayerId?{targetPlayerId:action.targetPlayerId}:{})}}:{})};
 }
 /** Only what the viewer took part in: own combats and own resolved accusations. */
 function projectRoundResults(game:GameState,viewer:PlayerState):OwnRoundResultView[] {
   const reports=viewer.private.roundReports??[],accusations=game.accusations.filter(a=>a.accuserId===viewer.id&&a.status==="RESOLVED"&&typeof a.success==="boolean");
+  const intel=game.intel.attempts.filter(x=>x.sourcePlayerId===viewer.id&&(x.round<game.round||game.phase==="ROUND_END"||game.phase==="TRUTH_PHASE"||game.phase==="FINAL_SCORING"||game.phase==="DEBRIEF"||game.phase==="GAME_ENDED"));
   return [...new Set([...reports.map(r=>r.round),...accusations.map(a=>a.round)])].sort((a,b)=>a-b).map(round=>{
     const report=reports.find(r=>r.round===round),a=accusations.find(x=>x.round===round);
     return {round,combats:report?report.combats.map(c=>({side:c.side,opponentId:c.opponentId,result:c.result})):null,combatCoins:report?report.coins:null,...(report?.pm?{combatPM:report.pm}:{}),
-      ...(report?.cancelledAttackTargetId?{cancelledAttackTargetId:report.cancelledAttackTargetId}:{}),
+      ...(report?.cancelledAttackTargetId?{cancelledAttackTargetId:report.cancelledAttackTargetId}:{}),...(report?.action?{action:{...report.action}}:{}),
+      // Told once the round is over, when the notebook has received the others.
+      ...(intel.some(x=>x.round===round)&&report?.action?{intel:intel.filter(x=>x.round===round).map(x=>({attemptId:x.id,targetPlayerId:x.targetPlayerId,type:x.type,received:x.status==="RESOLVED"}))}:{}),
       ...(a?{accusation:{targetPlayerId:a.targetId,accusationType:a.type==="ARMY_AND_ROLE"?"BOTH" as const:a.type,...(a.armyGuess!==undefined?{armyId:a.armyGuess}:{}),...(a.roleGuess!==undefined?{roleId:a.roleGuess}:{}),success:a.success!,coins:a.coinsApplied??null}}:{})};
   });
 }

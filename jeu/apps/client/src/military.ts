@@ -21,7 +21,7 @@ export const militaryEffects:Record<MilitaryChoice,string>={
   ATTACK:"Un combat. Le vainqueur vole 1 pièce.",
   DEFENSE:"+2 Force. Une défaite coûte 1 pièce au plus.",
   JAMMER:"Bloque tout renseignement contre vous.",
-  INTEL_FORCE:"Apprenez sa puissance et le type de ses constructions.",
+  INTEL_FORCE:"Apprenez sa puissance exacte. Elle n’est jamais falsifiée.",
   INTEL_ROLE:"Apprenez son rôle. Peut être falsifié.",
   INTEL_ARMY:"Apprenez son armée. Peut être falsifiée.",
   EXERCISE:"Gagnez 2 énergies, ou 1 pièce si vous êtes au maximum."

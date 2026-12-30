@@ -394,3 +394,13 @@ Décision utilisateur : préserver la mécanique M2.13 existante de score brut e
 
 Clarification documentaire uniquement : aucun changement du moteur, des contrats de gameplay, du barème ou des scores historiques. Les anciennes formulations remplacées restent dans le journal pour traçabilité. Voir docs/ux/INSTANT-VERITE-ACK-RECONNECT-141X.md pour les sources comparées et la limite concernant le cahier V1 autonome non localisé.
 
+
+## 2026-12-30 — M5.7 — Une partie plus facile à suivre
+
+Demande de Gauthier après sa première partie entière (17 h 00 UTC) : « ça va un peu vite », animation sur les cartes du marché, « savoir qui a pris quoi à peu près », rappel du cycle des armées, résultats « en parallèle » des actions.
+
+- R1, rythme : un achat de robot toutes les 3 s, 3,5 s avant le premier, 10 s de lecture quand la préparation se passe toute seule. Délais : préparation 60 s, marché 50 s, opérations 75 s, Stratège 40 s, Vérité 180 s. Annonce d'étape 3,5 s, écran de fin de manche 16 s.
+- R2, achats publics : joueur, manche et catégorie de carte (`market.purchases`), jamais le nom, l'armée ni les PM. Remplace le secret de la catégorie (M5.4-R3) ; « Espionner la force » garde la puissance exacte. Niveau choisi par Claude, à confirmer. La carte qui part était déjà visible de tous au marché.
+- R3, cycle Mer > Air > Terre > Mer : rappel seulement. Règle inchangée, il ne départage que deux Forces égales.
+- R4, résultats : chaque action a sa ligne et son résultat. Un espionnage bloqué est dit à l'espion après la manche, sans la cause ni l'auteur. Seuls attaquant et défenseur voient un combat, comme avant.
+- Champs absents sur les parties commencées avant : l'écran s'en passe.

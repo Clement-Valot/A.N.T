@@ -62,3 +62,21 @@ button.secondary{box-shadow:inset 0 0 0 2px var(--line-strong)}
   .round-count .step-name{font-size:.9375rem;letter-spacing:0}
   [data-layout=dock] .zone-NAVAL,[data-layout=dock] .zone-LAND{bottom:42px}
 }
+
+/* ---------- Following the game: purchases, level fights, results */
+.market-news{display:flex;align-items:stretch;gap:8px;margin-bottom:6px}.market-news .market-order{flex:1;min-width:0;margin:0}.market-order li{display:flex;flex-direction:column;justify-content:center;border-radius:0}
+.market-order small{display:block;font-size:.6875rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis}.market-order .turn-built{opacity:1;box-shadow:inset 0 -4px 0 var(--tier,var(--line));color:var(--paper)}.market-last{display:none;flex:1;align-self:center;font-size:.9375rem}
+.inventory-open{min-height:34px;padding:2px 12px;font-size:.9375rem;white-space:nowrap}
+.market-taken{position:relative;z-index:3;overflow:visible!important;animation:taken 2.6s both}.market-taken .market-select{display:flex;flex-direction:column}.market-taken .market-art{filter:saturate(.35)}
+.taken-stamp{position:absolute;left:50%;top:38%;translate:-50% -50%;rotate:-7deg;padding:3px 9px;background:var(--orange);color:var(--ink-black);border:2px solid var(--paper);font:700 1rem/1.1 var(--body);white-space:nowrap;animation:stamp .35s cubic-bezier(.2,1.5,.5,1) both}
+@keyframes stamp{from{scale:2.4;opacity:0}}@keyframes taken{0%,82%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -46px}}
+.inventory table{width:100%;border-collapse:collapse;text-align:center}.inventory thead th{padding:4px 2px;font-size:.75rem;line-height:1.1;font-weight:600;color:var(--ink-soft);vertical-align:bottom}.inventory thead th:first-child{text-align:left}.inventory thead img{display:block;width:46px;margin:0 auto 4px}
+.inventory tbody tr{border-top:1px solid var(--line)}.inventory tbody th{padding:8px 4px 8px 0;text-align:left;overflow-wrap:anywhere}.inventory tbody small{display:block;font-weight:400;color:var(--ink-soft)}.inventory td{font:700 1.25rem/1 var(--body)}.inventory-me th{color:var(--mustard)}.inventory-new{color:var(--ink-black);background:var(--mustard)}
+.ops-recall{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.ops-recall .cycle{margin:0}.ops-recall .inventory-open{margin-left:auto}
+.cycle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px}.cycle p{margin:0!important}.cycle ol{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}.cycle li{display:flex;align-items:center;gap:5px;color:var(--family)}.cycle li .emblem{position:static;width:30px;height:20px}.cycle li i{margin:0 4px;font-style:normal;color:var(--ink-soft);font-size:.875rem}.cycle-mine b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.targets-grid .outcome-win{color:var(--good)}.targets-grid .outcome-loss{color:var(--bad)}
+.story{display:grid;gap:6px;width:min(680px,100%);margin:6px auto;text-align:left}.story-line{display:grid;grid-template-columns:26px minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:10px;padding:8px 12px;background:var(--ink-black);color:var(--paper);border-left:5px solid var(--result);font-size:1rem;line-height:1.25}.story-line .icon{width:22px;height:22px}
+.story-win{--result:var(--good)}.story-loss{--result:var(--bad)}.story-draw{--result:var(--line-strong)}.story-outcome{padding-left:10px;border-left:1px solid var(--line);color:var(--result);font-weight:700}.story-theirs .story-what{color:var(--ink-soft)}
+.moment:has(.story) img{height:min(20dvh,170px)}.moment:has(.story)>strong{font-size:clamp(2rem,8vw,3.25rem)}
+@media(max-width:700px){.taken-stamp{padding:2px 4px;font-size:.8125rem;border-width:1px}.market-last{display:block}.market-news{align-items:center}.story-line{padding:6px 8px;gap:8px;font-size:.9375rem}}
+@media(prefers-reduced-motion:reduce){.market-taken,.taken-stamp{animation:none}}

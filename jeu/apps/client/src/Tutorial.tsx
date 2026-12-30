@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import {DEFAULT_SETTINGS,STRONGEST_ARMY_PM} from "../../../packages/game-data/src/index";
+import {ArmyCycle,cycleText} from "./ArmyCycle";
 import {Icon} from "./art";
 import {IMAGES} from "./images";
 import {PlayerBadge} from "./PlayerBadge";
@@ -18,6 +19,7 @@ export const TUTORIAL:readonly Page[]=[
   {title:"Le but du jeu",picture:<><img src={IMAGES.logo} alt=""/></>,text:["Vous êtes six ou neuf fourmis soldats, réparties dans trois armées secrètes : Air, Mer et Terre.",`Chacun joue pour soi. Après ${S.rounds} manches, celui qui a le plus de points militaires (PM) gagne.`,`À la fin, l’armée la plus forte donne +${STRONGEST_ARMY_PM} PM à chacun de ses joueurs : trouvez vos alliés.`]},
   {title:"Votre secret",picture:<><span className="tuto-badge"><PlayerBadge armies={["LAND"]}/></span><span className="mission-item paper tuto-paper"><strong>Baptême du feu</strong><span className="stamp">Secret</span></span></>,text:["Vous recevez une armée et un rôle. Chaque rôle a son pouvoir. Personne d’autre ne les connaît.","Vous gardez aussi deux missions secrètes. Les accomplir rapporte des PM."]},
   {title:"Une manche, trois étapes",picture:<ol className="tuto-steps"><li><Icon name="energy"/>Préparation</li><li><Icon name="coin"/>Marché</li><li><Icon name="ATTACK"/>Opérations</li></ol>,text:["Préparation : vous pouvez utiliser le pouvoir de votre rôle.","Marché : chacun son tour, vous achetez une carte, ou vous passez. Vos cartes font votre puissance.","Opérations : en secret, vous attaquez, vous vous défendez ou vous espionnez un joueur."]},
+  {title:"Qui gagne un combat ?",picture:<ArmyCycle/>,text:["La Force la plus haute gagne. Elle vient surtout de vos cartes ; se défendre donne +2.",cycleText,"Attaquer une armée que la vôtre bat est donc plus sûr. À vous de deviner laquelle est en face."]},
   {title:"La carte",picture:<span className="tuto-map" style={{backgroundImage:`url(${IMAGES.map})`}}>{([["AIR",50,48],["NAVAL",24,88],["LAND",80,86]] as const).map(([army,x,y])=><span key={army} style={{left:`${x}%`,top:`${y}%`}}><PlayerBadge armies={[army]}/></span>)}</span>,text:["Glissez chaque joueur vers l’armée que vous lui supposez. Vous seul voyez ce placement.","Touchez un joueur pour revoir ce que vous savez de lui."]},
   {title:"La fin de la partie",picture:<span className="tuto-truth"><PlayerBadge armies={[]}/><b>?</b></span>,text:["À la fin, c’est l’Instant de Vérité : vous devinez l’armée et le rôle de chaque adversaire. Chaque bonne réponse aide, une erreur ne coûte rien.","En partie, vos pièces et votre énergie sont en haut à gauche, le temps restant en haut à droite. Le bouton « ? » rouvre l’aide."]}
 ];

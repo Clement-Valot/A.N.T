@@ -16,7 +16,7 @@ const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:5
 try{
   await page.goto(url);
   // First visit: the explanation opens by itself, once.
-  for(let i=0;i<4;i++)await button("Suivant").click();await button("C’est compris").click();await page.locator(".tuto").waitFor({state:"detached"});await page.reload();assert.equal(await page.locator(".tuto").count(),0);
+  for(let i=0;i<5;i++)await button("Suivant").click();await button("C’est compris").click();await page.locator(".tuto").waitFor({state:"detached"});await page.reload();assert.equal(await page.locator(".tuto").count(),0);
   await page.getByLabel("Votre pseudo").fill("Ana");await button("Créer une partie").click();
   if(seats===6)await page.getByRole("radio",{name:/6 joueurs/}).click();
   await button("Compléter avec des joueurs automatiques").click();

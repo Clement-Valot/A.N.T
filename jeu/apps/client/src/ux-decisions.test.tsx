@@ -69,7 +69,7 @@ describe("the end of a round",()=>{
   const v=withResults(result({combats:[fight("WIN")],combatCoins:1,accusation:{targetPlayerId:"player-4",accusationType:"ARMY",armyId:"LAND",success:false,coins:-1}}));
   v.own!.intelNotebook=[{attemptId:"a",round:1,targetPlayerId:"player-5",type:"ARMY",displayedValue:"AIR"},{attemptId:"b",round:0,targetPlayerId:"player-6",type:"FORCE",displayedValue:3}];
   const html=renderToStaticMarkup(<RoundMoment view={v} round={1} onClose={()=>{}}/>);
-  for(const text of ["Victoire","Vous avez attaqué Fiction 3","Accusation fausse : Fiction 4","Espionnage de Fiction 5 : armée Air, à vérifier","Touchez pour continuer"])expect(html).toContain(text);
+  for(const text of ["Victoire","Vous avez attaqué Fiction 3","Vous avez accusé Fiction 4 : armée Terre","Fausse","Vous avez espionné Fiction 5","Air, à vérifier","Touchez pour continuer"])expect(html).toContain(text);
   expect(html).not.toContain("Fiction 6");expect(renderToStaticMarkup(<RoundMoment view={v} round={null} onClose={()=>{}}/>)).toBe("");
  });
 });

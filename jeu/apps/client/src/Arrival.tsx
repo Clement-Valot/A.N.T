@@ -7,7 +7,8 @@ import type {Step} from "./steps";
 export type ArrivalKind="POWER"|"PREPARATION"|"MARKET"|"BUILD"|"MILITARY"|"ACCUSATION"|"STRATEGIST"|"TRUTH";
 /** The start of a step stays a little longer: there is a sentence to read. */
 const STEP_KINDS:ReadonlySet<ArrivalKind>=new Set(["PREPARATION","MARKET","MILITARY","ACCUSATION","STRATEGIST","TRUTH"]);
-export const STEP_SECONDS=2.4;
+const BUILD_SECONDS=2.4;
+export const STEP_SECONDS=3.5;
 type Card={name:string;tier:string;families:readonly string[]};
 export type ArrivalEvent={kind:ArrivalKind;key:number;card?:Card};
 const TITLE:Record<ArrivalKind,string>={POWER:"Pouvoir spécial",PREPARATION:"Préparation",MARKET:"Marché",BUILD:"Construction",MILITARY:"Opérations",ACCUSATION:"Qui accusez-vous ?",STRATEGIST:"Le Stratège",TRUTH:"Instant de Vérité"};
@@ -28,7 +29,7 @@ export function useArrival(view:GameView|null,hold=false){
     // A step that is already over is not announced any longer.
     if(next)announce(next);else if(!view||before?.phase!==view.phase)setEvent(null);},[view]);
   const held=hold&&event?.kind==="PREPARATION";
-  useEffect(()=>{if(!event||held)return;const timer=setTimeout(()=>setEvent(current=>current===event?null:current),STEP_KINDS.has(event.kind)?STEP_SECONDS*1000:1500);return()=>clearTimeout(timer);},[event,held]);
+  useEffect(()=>{if(!event||held)return;const timer=setTimeout(()=>setEvent(current=>current===event?null:current),STEP_KINDS.has(event.kind)?STEP_SECONDS*1000:BUILD_SECONDS*1000);return()=>clearTimeout(timer);},[event,held]);
   return [held?null:event,announce] as const;
 }
 /** Purely decorative: it never takes a tap, so nobody loses time to it. */

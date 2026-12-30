@@ -3,6 +3,7 @@ import type {ArmyId,CardTier,GameView} from "../../../packages/protocol/src/inde
 import {DecisionClock} from "./StageDecisionPanel";
 import {ArsenalPanel,DossierPanel} from "./GameChrome";
 import {IMAGES} from "./images";
+import {purchasesOf} from "./Inventory";
 import {IntelNotebookPanel} from "./IntelNotebookPanel";
 import {ARMY_ORDER,spotFor,type Place} from "./map-geometry";
 import {armyLabel,roleLabel,tierLabel} from "./labels";
@@ -12,20 +13,20 @@ import {zoneLabel} from "./WorldMap";
 const plural=(n:number,word:string)=>`${n} ${word}${n>1?"s":""}`;
 
 /** One crate for each construction. Those seen by a successful Force intelligence show their category; later ones stay closed. */
-function Crates({count,tiers}:{count:number;tiers:readonly CardTier[]}){
+function Crates({count,tiers,rounds}:{count:number;tiers:readonly CardTier[];rounds?:readonly number[]}){
   if(!count)return <p className="muted crates-none">Aucune construction pour l’instant.</p>;
   return <ul className="crates" aria-label={plural(count,"construction")}>{Array.from({length:count},(_,i)=>{const tier=tiers[i];
-    return <li key={i}><img src={tier?IMAGES[tier]:IMAGES.crateUnknown} alt=""/><span>{tier?tierLabel(tier):"Inconnue"}</span></li>;})}</ul>;
+    return <li key={i}><img src={tier?IMAGES[tier]:IMAGES.crateUnknown} alt=""/><span>{tier?tierLabel(tier):"Inconnue"}{rounds&&<><br/>manche {rounds[i]}</>}</span></li>;})}</ul>;
 }
 function Opponent({view,id,board,onMove}:{view:GameView;id:string;board:Board;onMove:(id:string,where:Place|null)=>void}){
-  const player=view.players.find(p=>p.id===id)!,known=knownAbout(view,id),mine=board[id]?.armies??[];
+  const player=view.players.find(p=>p.id===id)!,known=knownAbout(view,id),bought=purchasesOf(view,id),mine=board[id]?.armies??[];
   const facts=[known.army!==undefined&&`Armée ${armyLabel(String(known.army))}`,known.role!==undefined&&`Rôle ${roleLabel(String(known.role))}`].filter(Boolean);
   const toggle=(army:ArmyId)=>{
     const next=mine.includes(army)?mine.filter(a=>a!==army):[...mine,army].slice(-2);
     onMove(id,next.length?spotFor(next,pawnsExcept(board,id,view.own?.armyId)):null);
   };
   return <>
-    <Crates count={player.constructedCardCount} tiers={known.tiers}/>
+    {bought.length===player.constructedCardCount?<Crates count={bought.length} tiers={bought.map(p=>p.tier)} rounds={bought.map(p=>p.round)}/>:<Crates count={player.constructedCardCount} tiers={known.tiers}/>}
     {facts.length>0&&<p className="profile-facts"><strong>{facts.join(", ")}</strong>, d’après vos renseignements. Ils peuvent être faux.</p>}
     {(known.won>0||known.lost>0)&&<p className="profile-facts">Contre ce joueur : {plural(known.won,"victoire")}, {plural(known.lost,"défaite")}.</p>}
     <div className="profile-army">{board[id]?.check&&<p className="profile-check">Placé tout seul après votre espionnage. À vérifier : le renseignement peut être faux.</p>}<p id="profile-army">À votre avis, son armée ? Touchez-en deux si vous hésitez.</p>

@@ -393,7 +393,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 @media(prefers-reduced-motion:reduce){.moment,.moment img{animation:none}}
 
 /* ---------- Arrivals: 1.5 s, never in the way of a tap */
-.arrival{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;--d:1.5s}.arrival>*{position:absolute}
+.arrival{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;--d:2.4s}.arrival>*{position:absolute}
 .arrival-veil{inset:0;background:#0a1012a8;animation:arrival-veil var(--d) both}
 .arrival>strong{left:0;right:0;top:56%;text-align:center;font-size:2.25rem;line-height:1;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 3px 18px #000;animation:arrival-title var(--d) both}.arrival-ACCUSATION>strong{top:70%}
 .arrival img{filter:drop-shadow(0 22px 16px #000a)}
@@ -551,7 +551,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .step-tab strong{font:700 1.125rem/1 var(--display);text-transform:uppercase;letter-spacing:.04em}.step-tab span{font-weight:600;font-size:.9375rem}.step-tab-mine{animation:step-tab .5s both,step-mine 1.1s .5s 3 alternate!important}
 @keyframes step-tab{0%{translate:0 36px;opacity:0}100%{translate:0 0;opacity:1}}
 @keyframes step-mine{0%{box-shadow:0 0 0 0 var(--step)}100%{box-shadow:0 0 0 9px color-mix(in srgb,var(--step) 35%,transparent)}}
-.arrival-step{--d:2.4s}.arrival-step>.arrival-veil{background:linear-gradient(#0a1012b8,color-mix(in srgb,var(--step) 45%,#0a1012e6) 50%,#0a1012b8)}
+.arrival-step{--d:3.5s}.arrival-step>.arrival-veil{background:linear-gradient(#0a1012b8,color-mix(in srgb,var(--step) 45%,#0a1012e6) 50%,#0a1012b8)}
 .arrival-step>strong{color:var(--step);font-size:clamp(2.5rem,6vw,4rem)}.arrival small{display:block;margin-top:14px;padding:0 20px;color:var(--ink);font:600 clamp(1.125rem,2vw,1.5rem)/1.25 var(--display);text-transform:none;letter-spacing:.01em}
 /* ---------- My role, in full */
 .role-dialog{width:min(860px,100vw);max-height:100dvh}.role-body{display:flex;flex-direction:column;gap:14px;padding:18px 22px 0}

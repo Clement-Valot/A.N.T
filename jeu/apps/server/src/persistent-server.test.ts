@@ -88,7 +88,7 @@ describe("persistent server: saved games with running deadlines",()=>{
   const second=await start(db,clock);await clock.advance(0,()=>second.idle());
   const g=await state(db);
   expect(g).toMatchObject({phase:"PREPARATION",round:1});
-  expect(g.deadlines!.window).toMatchObject({startedAt:clock.time,expiresAt:clock.time+45_000});
+  expect(g.deadlines!.window).toMatchObject({startedAt:clock.time,expiresAt:clock.time+60_000});
  });
 
  it("keeps player tokens valid after a restart and stores only their hash",async()=>{

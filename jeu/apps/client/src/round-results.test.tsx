@@ -13,15 +13,15 @@ const text=(results?:OwnRoundResultView[])=>renderToStaticMarkup(<RoundResultsPa
 describe("round results panel",()=>{
   it("says who fought, who won and what it cost",()=>{
     const t=text([{round:2,combats:[{side:"ATTACKER",opponentId:"p2",result:"WIN"},{side:"DEFENDER",opponentId:"p3",result:"LOSS"},{side:"DEFENDER",opponentId:"p2",result:"DRAW"}],combatCoins:-2}]);
-    expect(t).toContain("manche 2");expect(t).toContain("Victoire Vous avez attaqué Bruno.");expect(t).toContain("Défaite Chloé vous a attaqué.");
+    expect(t).toContain("manche 2");expect(t).toContain("Vous avez attaqué Bruno Victoire");expect(t).toContain("Chloé vous a attaqué Défaite");
     expect(t).toContain("Égalité");expect(t).toContain("Vous avez perdu 2 pièces.");expect(t).toContain("Vous n’avez accusé personne.");
   });
   it("explains an accusation without saying which half was wrong",()=>{
     const t=text([{round:2,combats:[],combatCoins:0,accusation:{targetPlayerId:"p2",accusationType:"BOTH",armyId:"LAND",roleId:"SPY",success:false,coins:-2}}]);
-    expect(t).toContain("Fausse Bruno : armée Terre et rôle Espion.");expect(t).toContain("Au moins une des deux réponses est fausse.");expect(t).toContain("aucun combat");
+    expect(t).toContain("Vous avez accusé Bruno : armée Terre et rôle Espion Fausse");expect(t).toContain("Au moins une des deux réponses est fausse.");expect(t).toContain("aucun combat");
   });
   it("handles a cancelled attack, an unknown amount and unrecorded rounds",()=>{
-    expect(text([{round:1,combats:[],combatCoins:0,cancelledAttackTargetId:"p3"}])).toContain("Votre attaque contre Chloé a été annulée par le Stratège.");
+    expect(text([{round:1,combats:[],combatCoins:0,cancelledAttackTargetId:"p3"}])).toContain("Vous avez attaqué Chloé Annulé par le Stratège");
     const old=text([{round:1,combats:null,combatCoins:null,accusation:{targetPlayerId:"p2",accusationType:"ARMY",armyId:"AIR",success:true,coins:null}}]);
     expect(old).toContain("n’ont pas été enregistrés");expect(old).toContain("Juste");expect(old).not.toContain("pièce");
   });

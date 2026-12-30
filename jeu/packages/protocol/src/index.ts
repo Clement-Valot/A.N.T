@@ -69,6 +69,10 @@ export interface OwnRoundResultView {
   /** PM earned by won attacks this round. Absent: none. */
   combatPM?:number;
   cancelledAttackTargetId?:PlayerId;
+  /** My own operation. Absent: played before it was recorded. energy, coins: what an Exercise brought. */
+  action?:{type:string;targetPlayerId?:PlayerId;energy?:number;coins?:number};
+  /** My own spying of the round. Not received: stopped, without saying by whom or how. */
+  intel?:Array<{attemptId:string;targetPlayerId:PlayerId;type:string;received:boolean}>;
   accusation?:{targetPlayerId:PlayerId;accusationType:"ARMY"|"ROLE"|"BOTH";armyId?:ArmyId;roleId?:RoleId;success:boolean;coins:number|null};
 }
 export interface OwnPrivateView {
@@ -148,7 +152,9 @@ export interface MarketRowView { tier:CardTier; locked:boolean; slots:(MarketCar
 export interface OwnStackView { id:string; activeCard:MarketCardView; consumedCardCount:number; totalPM:number; sabotaged:boolean; }
 /** Public: everybody sees who has already played at the market, and who comes next. */
 export interface MarketTurnView { playerId:PlayerId; state:"BUILT"|"PASSED"|"ACTIVE"|"WAITING" }
-export interface MarketView { rows:MarketRowView[]; activePlayerId:PlayerId|null; /** In order. Absent outside the market and on older servers. */ turns?:MarketTurnView[]; }
+/** Public: who bought, when, and only the category. The slot emptied in front of everybody. */
+export interface MarketPurchaseView { round:number; playerId:PlayerId; tier:CardTier }
+export interface MarketView { /** Oldest first. Absent on games started before it was recorded. */ purchases?:MarketPurchaseView[]; rows:MarketRowView[]; activePlayerId:PlayerId|null; /** In order. Absent outside the market and on older servers. */ turns?:MarketTurnView[]; }
 
 
 // M3.1 authoritative command envelope. Payload remains discriminated and transport-safe.

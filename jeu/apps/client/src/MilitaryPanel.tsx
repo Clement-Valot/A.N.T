@@ -3,6 +3,8 @@ import React, { useEffect, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
 import {TargetButton} from "./TargetPicker";
 import {Icon} from "./art";
+import {ArmyCycle} from "./ArmyCycle";
+import {InventoryButton} from "./Inventory";
 import { choiceCost, choiceEffect, militaryChoices, militaryCommand, militaryLabel, soldierAttackCommand, targetedMilitary, type MilitaryChoice } from "./military";
 
 export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSubmit }: {
@@ -57,6 +59,7 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
               </label>;})}
           </div>
           <p className="choice-effect" aria-hidden="true">{action?choiceEffect(view,action):`Touchez une action pour voir ce qu’elle fait.${view.own?.roleId==="SOLDIER"&&view.own.soldierAttack?.canProgram?" Votre attaque renforcée est disponible : touchez Attaque.":""}`}</p>
+          <div className="ops-recall">{(!action||action==="ATTACK"||action==="DEFENSE")&&<ArmyCycle mine={view.own?.armyId}/>}<InventoryButton view={view} playerId={playerId}/></div>
         </fieldset>
         {action==="ATTACK"&&view.own?.roleId==="SOLDIER"&&view.own.soldierAttack?.canProgram&&<label className="boost" htmlFor="soldier-boost"><input id="soldier-boost" type="checkbox" checked={boost} disabled={disabled||confirming} onChange={event=>setBoost(event.target.checked)}/> Utiliser mon attaque renforcée : +2 Force, une seule fois dans la partie</label>}
         <div className="action-bar action-bar-own">
@@ -68,7 +71,7 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
             </div>
           </div> : <>
             <p>{!action?"Choisissez une action.":aimed&&!target?`${militaryLabel(action)} : choisissez votre cible.`:<><strong>{summary(action,aimed?target:undefined)}</strong> · {cost(action)}</>}</p>
-            <div className="actions">{action&&aimed&&<TargetButton title={militaryLabel(action)} pick={{target,onPick:setTarget}} disabled={disabled} ask={ask}/>}<button type="button" disabled={disabled || !command} onClick={boosted?() => setConfirming(true):send}>{pending ? "Envoi en cours…" : "Valider mon action"}</button></div>
+            <div className="actions">{action&&aimed&&<TargetButton title={militaryLabel(action)} pick={{target,onPick:setTarget,...(action==="ATTACK"?{fight:true}:{})}} disabled={disabled} ask={ask}/>}<button type="button" disabled={disabled || !command} onClick={boosted?() => setConfirming(true):send}>{pending ? "Envoi en cours…" : "Valider mon action"}</button></div>
           </>}
         </div>
       </>}
