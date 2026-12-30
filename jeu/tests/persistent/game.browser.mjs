@@ -58,7 +58,7 @@ try{
   // Everyday choices: one press. The end of a round is shown in large, then closed by a tap.
   const once=async name=>{for(let i=0;;i++)try{await button(name).click({timeout:500});await button(name).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   await title.getByText("Choix des missions").waitFor();await button("Choisir mes missions").click();
-  await page.addLocatorHandler(page.locator(".moment"),async()=>{moments++;await page.locator(".moment").click({timeout:500}).catch(()=>{});});
+  await page.addLocatorHandler(page.locator(".moment:not(.reveal)"),async()=>{moments++;await page.locator(".moment:not(.reveal)").click({timeout:500}).catch(()=>{});});
   const card=page.locator("button.mission-card").first();
   assert.match(await card.innerText(),/[a-zé]{3,}.*\n(.*\n)?.*(Personnelle|Collective) · (Facile|Moyenne|Difficile) · \d PM/s);await shot("missions");
   const chosen=page.locator("button.mission-card").filter({hasText:"Personnelle"});await chosen.first().click();
@@ -70,22 +70,25 @@ try{
   while(await version()<before+8)await page.waitForTimeout(20);
   await button("Confirmer mes missions").click({timeout:500});
   // Each step is answered once; the loop ends with the final ranking.
-  let done="",round=()=>page.locator(".phase-header .phase").innerText();
+  let told=false,done="",round=()=>page.locator(".phase-header .phase").innerText();
   for(const end=Date.now()+100_000;;){
     if(Date.now()>end)throw new Error("GAME_TOO_LONG");
     const step=await title.textContent(),key=`${await round()} ${step}`,first=/MANCHE 1$/i.test(await round());
     if(step==="Partie terminée")break;
     if(key!==done){
-      if(step==="Préparation"){
-        if(/MANCHE 2$/i.test(await round())){
+      // Preparation goes by itself for a role without any power left: the results are then read at the market.
+      if(!told&&/MANCHE 2$/i.test(await round())&&(step==="Préparation"||step==="Marché")){
+          told=true;
           const text=await results.innerText();
           assert.match(text,/Vos résultats de la manche 1/);assert.match(text,/(Victoire|Défaite|Égalité)\s+Vous avez attaqué Chloé\./);
           assert.match(text,/(Victoire|Défaite|Égalité)\s+Bruno vous a attaqué\./);assert.doesNotMatch(text,/accus/i);
           await shot("resultats");
           await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
           if(shots)await results.screenshot({path:join(shots,"resultats-mobile.png")});await page.setViewportSize({width:1280,height:900});
-          await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor();
-        }
+          await page.reload();await results.getByText("Vous avez attaqué Chloé.").waitFor();continue;
+      }
+      if(step==="Préparation"){
+        if(!await button("Terminer ma préparation").isEnabled({timeout:300}).catch(()=>false)){await page.waitForTimeout(30);continue;}
         await once("Terminer ma préparation");
       }else if(step==="Marché"){
         if(!await button("Passer mon tour").isEnabled().catch(()=>false)){await page.waitForTimeout(30);continue;}
@@ -115,6 +118,13 @@ try{
     await page.waitForTimeout(30);
   }
   assert.ok(moments>=8,`Fins de manche vues : ${moments}`);
+  // The end is told one secret at a time, from the weakest army to the winner, once.
+  const reveal=page.locator(".reveal");await reveal.getByText(/^Armée (navale|de)/).first().waitFor();await page.waitForTimeout(shots?1800:0);await shot("fin-armee");
+  for(let i=0;i<3;i++)await page.locator(".reveal-next").click();await reveal.getByText(/^\d+e place$/).waitFor();
+  for(let i=0;i<9&&!await reveal.getByText("Vainqueur").count();i++)await page.locator(".reveal-next").click();await reveal.getByText("Vainqueur").waitFor();await page.waitForTimeout(shots?1800:0);await shot("fin-vainqueur");
+  if(shots){await page.setViewportSize({width:390,height:664});await page.screenshot({path:join(shots,"fin-vainqueur-mobile.png")});await page.setViewportSize({width:1280,height:900});}
+  if(await reveal.count())await page.locator(".reveal-next").click();await reveal.waitFor({state:"detached"});
+  await button("Revoir la fin").click();await button("Passer").click();await reveal.waitFor({state:"detached"});
   const ranking=await page.locator(".final-results").innerText();
   assert.match(ranking,/Missions : .+\((non accomplie|accomplie, \d PM)\)/);assert.doesNotMatch(ranking,/SOLDIER|LAND|M_[A-Z]+_\d/);await shot("fin");
   const text=await page.locator("main").innerText();assert.equal(await results.locator("details section").count(),8);assert.doesNotMatch(text,/PERSONAL|COLLECTIVE\b ·/);

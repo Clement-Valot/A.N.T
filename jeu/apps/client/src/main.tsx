@@ -39,6 +39,7 @@ import { AuthoritativeViewSync, emptyPreparationChoices, shouldResetPreparationC
 import { TruthPanel } from "./TruthPanel";
 import { TruthCommandGuard, truthError } from "./truth";
 import { FinalResultsPanel } from "./FinalResultsPanel";
+import {FinalReveal,useFinalReveal} from "./FinalReveal";
 import {clientEndpoint,websocketEndpoint} from "./client-endpoint";
 import {createSessionConnection} from "./session-connection";
 import {ConnectionWaitingPanel,connectionStatusLabel} from "./ConnectionWaitingPanel";
@@ -517,6 +518,7 @@ setConnectedPlayerId("");
   const [tutorial,openTutorial,closeTutorial]=useTutorial(lobbyEnabled);
   const [mapLook,setMapLook]=useMapLook();
   const [moment,closeMoment]=useRoundMoment(view,playCue);
+  const [reveal,openReveal,closeReveal]=useFinalReveal(view,connectedPlayerId);
   const [arrival,announce]=useArrival(view,moment!==null);
   announceRef.current=announce;
   const [roleOpen,openRole,closeRole]=useRoleDialog(view,connectedPlayerId);
@@ -530,6 +532,7 @@ setConnectedPlayerId("");
       {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
       {!view&&tutorial&&<Tutorial onClose={closeTutorial}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
+      {view&&reveal&&<FinalReveal view={view} playerId={connectedPlayerId} onClose={closeReveal} onCue={playCue}/>}
       {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
       <Arrival event={arrival} step={view?stepOf(view):undefined}/>
       <header className="topbar">
@@ -646,7 +649,7 @@ setConnectedPlayerId("");
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
             <CommandRecoveryPanel pending={commandRecovery.current.hasPending()} uncertain={commandRecovery.current.isUncertain()} action={commandRecovery.current.action()}
               canRecover={status==="CONNECTED"&&commandRecovery.current.canRecover(view,connectedPlayerId)} onRecover={recoverMarketCommand}/>
-            <FinalResultsPanel view={view} playerId={connectedPlayerId}/>
+            <FinalResultsPanel view={view} playerId={connectedPlayerId} onReplay={openReveal}/>
             <TruthPanel view={view} playerId={connectedPlayerId} canSubmit={status === "CONNECTED" && !commandRecovery.current.hasPending() && truthGuard.current.canSubmit(view, connectedPlayerId)} pending={truthPending||commandRecovery.current.hasPending()} error={truthMessage} onSubmit={submitCommand}/>
             <AccusationPanel
               key={`accusation:${view.gameId}:${view.round}:${connectedPlayerId}`}
