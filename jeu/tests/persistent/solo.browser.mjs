@@ -31,7 +31,8 @@ try{
     await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText(/Préparation|Marché/).waitFor();
     if(round===1){
       await button("Aide du jeu").click();await page.locator(".help").getByText("En ce moment").waitFor();await shot("aide");await button("Fermer l’aide").click();
-      await page.locator(".role-recall").click();await button("Fermer").click();
+      // Only during Preparation, which goes by itself for a role without any power.
+      if(await title.textContent()==="Préparation"&&await page.locator(".role-recall").count()){await page.locator(".role-recall").click();await button("Fermer").click();}
       // The menu: the music, then the way out and back to the same seat.
       await button("Menu").click();await page.getByRole("radio",{name:/Arcade/}).click();await page.waitForTimeout(shots?900:0);await shot("menu");await button("Revenir au menu général").click();
       await page.getByText("Vous avez une place dans la partie").waitFor();await shot("retour-accueil");await button("Reprendre ma place").click();await title.getByText(/Préparation|Marché/).waitFor();

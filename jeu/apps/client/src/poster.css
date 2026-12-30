@@ -1,0 +1,64 @@
+/* The printed poster (chosen on 2026-12-30): a few flat inks, cream paper, black lines, dotted shades.
+   Loaded after styles.css, which keeps the layout. Pictures go through scripts/affiche.py. */
+:root{
+  --ink-black:#13201f;--paper:#f3e4c3;--orange:#e2712f;--teal:#2f8c8d;--mustard:#e9b44c;--brick:#b5402a;
+  --bg:#101b1a;--panel:#172827;--raised:#23403e;--sunken:#13201f;--line:#4b6059;--line-strong:#c9b48a;--ink:#f3e4c3;--ink-soft:#cdbd98;
+  --signal:#e9b44c;--on-signal:#13201f;--target:#e9b44c;
+  --air:#ec8038;--naval:#4bb5b3;--land:#a3b552;--universal:#c9b48a;--unknown:#9c9782;
+  --component:#c9b48a;--weapon:#2f8c8d;--heavy:#8a5278;--forbidden:#b5402a;
+  --good:#b9cb62;--bad:#f39372;--radius:3px;--art-cut:#13201f;
+  --dots:radial-gradient(circle,#13201f59 1.100px,transparent 1.500px) 0 0/5px 5px;
+  --stencil:"Stardos Stencil","Saira Semi Condensed",serif
+}
+/* Titles are stencilled; everything small stays in the plain, narrow type. */
+h1,.shell h2,.profile header h2,.arrival h2,.round-count .step-name,.step-tab strong,.reveal h2,.moment h2,.lobby-code{font-family:var(--stencil);letter-spacing:.02em}
+.round-count .step-name{letter-spacing:.03em}
+/* Controls: flat inks */
+.actions button:not(.secondary,:disabled),.action-bar>button:not(:disabled),.menu-leave button{background:var(--orange);color:var(--ink-black);box-shadow:inset 0 0 0 2px var(--paper)}
+button.secondary{box-shadow:inset 0 0 0 2px var(--line-strong)}
+.home-buttons button.secondary{background:var(--ink-black)}
+.topbar{background:var(--ink-black);border-bottom:3px solid var(--paper)}
+.shell-game .topbar{border-bottom-color:var(--step)}
+.clock{background:var(--paper);color:var(--ink-black);box-shadow:none}.clock *{color:inherit}.clock-short{background:var(--bad)}
+.tools button{background:var(--ink-black);box-shadow:inset 0 0 0 2px var(--paper);color:var(--paper)}
+.panel,.lobby,.identity-strip{border:2px solid var(--line-strong)}
+/* Map */
+.world{border:3px solid var(--paper);background:var(--ink-black)}
+.zone-name{padding:1px 10px;background:var(--ink-black);color:var(--paper);text-shadow:none;font-family:var(--stencil);letter-spacing:.03em}
+.token>.badge{filter:none}.token-name{border-radius:0;background:var(--ink-black);color:var(--paper)}.token-name b{border-radius:0;background:var(--paper);color:var(--ink-black)}
+.token-me .token-name{background:var(--paper);color:var(--ink-black)}.token-me .token-name b{background:var(--ink-black);color:var(--paper)}
+.token-tip{border-radius:0;background:var(--paper);color:var(--ink-black)}
+/* Cards */
+.market-select{border:2px solid var(--paper);border-radius:3px}
+.market-art,.market-row[data-tier=COMPONENT] .market-art{background:var(--dots),var(--tier)}
+.market-art .card-art{color:var(--paper);--art-cut:var(--ink-black)}
+.market-row[data-tier=COMPONENT] .card-art,.tier-COMPONENT .card-art{color:var(--ink-black);--art-cut:var(--paper)}
+.chip{border-radius:0;background:var(--ink-black)!important;color:var(--paper)}
+.market-select>.market-name{background:var(--ink-black);border-left-width:6px}
+.stack .card-art,.arrival-build{background:var(--dots),var(--tier)}.stack .card-art,.arrival-build .card-art{color:var(--paper);--art-cut:var(--ink-black)}
+.stack.tier-COMPONENT .card-art,.arrival-build.tier-COMPONENT .card-art{color:var(--ink-black);--art-cut:var(--paper)}
+.arrival-build{border:4px solid var(--paper);border-radius:3px}
+.action-tile-ops{border-radius:3px;box-shadow:inset 0 0 0 2px var(--line-strong)}
+.identity{background:var(--dots),color-mix(in srgb,var(--family,var(--line)) 45%,var(--ink-black))}.identity-army{color:var(--paper)}
+/* Steps: one ink each */
+[data-step=missions]{--step:#e9b44c}[data-step=powers],[data-step=strategist]{--step:#cf93b8}[data-step=market]{--step:#e9b44c}[data-step=operations]{--step:#ec8038}[data-step=results],[data-step=end]{--step:#f3e4c3}[data-step=truth]{--step:#4bb5b3}
+[data-layout=dock]>.main{--bg:color-mix(in srgb,var(--step) 9%,#101b1a)}
+/* Sheets and big moments */
+.profile{border:3px solid var(--paper);border-radius:3px;background:var(--panel)}.profile header{background:var(--ink-black)}.profile::backdrop{background:#0b1413d9}
+.profile-picture{border-radius:0;box-shadow:0 0 0 3px var(--paper)}
+.moment{background:var(--dots),radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--tone) 52%,#13201f),#101b1afa 70%)!important}
+.moment-WIN{--tone:#7f8f3e}.moment-LOSS{--tone:#b5402a}
+.switch input:checked{background:var(--orange)}
+.paper{background:var(--paper);border-radius:0!important}
+.moment strong,.arrival>strong{font-family:var(--stencil);font-weight:700;letter-spacing:.02em}
+.token-name .token-unknown{background:none;color:var(--ink-soft)}
+.token-check,.profile-check{border-radius:0}.token-check{background:var(--mustard);color:var(--ink-black)}
+.role-bonus{border-color:var(--mustard)}
+.home-map{background:linear-gradient(#13201f59,#13201fa6),url(./images/carte.webp) center/cover}
+.home-hero{padding:14px 18px;background:var(--ink-black);border:3px solid var(--paper);border-radius:3px}.home-hero p{margin-top:6px;color:var(--paper)}
+.tuto-picture{background:var(--dots),#1d4d55}
+.badge .icon{color:inherit}
+@media(max-width:700px){
+  .round-count .step-name{font-size:.9375rem;letter-spacing:0}
+  [data-layout=dock] .zone-NAVAL,[data-layout=dock] .zone-LAND{bottom:42px}
+}

@@ -8,6 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { GameView, ServerMessage } from "../../../packages/protocol/src/index";
 import "./styles.css";
+import "./poster.css";
 import {WorldMap} from "./WorldMap";
 import {ProfileDialog} from "./ProfileDialog";
 import {Arrival,useArrival} from "./Arrival";

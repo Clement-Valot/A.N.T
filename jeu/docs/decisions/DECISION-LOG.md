@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.6-R2 : affiche imprimée
+
+Choisi par l’utilisateur parmi trois styles. Tout le jeu passe en affiche imprimée : quelques encres à plat, papier crème, traits noirs, ombres en points. Les images passent par `scripts/affiche.py`, qui servira aussi aux futures images ; `poster.css` change les couleurs et les titres (Stardos Stencil), `styles.css` garde la mise en page. Les règles et la géométrie de la carte ne changent pas.
+
 ## 2026-12-30 — M5.6-R1 : menu et musiques
 
 Demandé par l’utilisateur. Un bouton « Menu » est présent pendant toute la partie : revenir au menu général, sons, musique. Il remplace le bouton qui coupait le son. La place est gardée (« Reprendre ma place ») tant que la partie n’est pas finie ; à la fin, « Revenir au menu » est aussi au-dessus du classement et la place est oubliée. Trois musiques au choix, composées pour le jeu et calculées par le navigateur (`synth.ts`, `music.ts`) : Veille d’armes (inchangée, par défaut), En marche, Arcade. Niveaux égalisés d’après leur mesure. Le choix reste sur l’appareil.
