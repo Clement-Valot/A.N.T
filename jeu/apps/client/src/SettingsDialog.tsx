@@ -12,7 +12,7 @@ function Sheet({id,title,onClose,children}:{id:string;title:string;onClose:()=>v
   </dialog>;
 }
 export function SettingsDialog({prefs,onPrefs,onHelp,onTutorial,onClose}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void;onTutorial:()=>void;onClose:()=>void}){
-  return <Sheet id="settings" title="Réglages" onClose={onClose}><SoundSwitches prefs={prefs} onPrefs={onPrefs}/>
+  return <Sheet id="settings" title="Réglages" onClose={onClose}><SoundSwitches prefs={prefs} onPrefs={onPrefs} playing={false}/>
     <p className="muted">Ces réglages restent sur cet appareil.</p>
     <button type="button" className="secondary" onClick={onTutorial}>Revoir l’explication du début</button>
     <button type="button" className="secondary" onClick={onHelp}>Lire les règles du jeu</button></Sheet>;
@@ -22,7 +22,7 @@ export function MenuDialog({over,prefs,onPrefs,onLeave,onClose}:{over:boolean;pr
   return <Sheet id="menu" title="Menu" onClose={onClose}>
     {onLeave&&<div className="menu-leave"><button type="button" onClick={onLeave}>Revenir au menu général</button>
       <p>{over?"Cette partie est terminée.":"La partie continue sans vous. Votre place est gardée : au menu, touchez « Reprendre ma place »."}</p></div>}
-    <SoundSwitches prefs={prefs} onPrefs={onPrefs}/></Sheet>;
+    <SoundSwitches prefs={prefs} onPrefs={onPrefs} playing/></Sheet>;
 }
 /** Looks only. No price or payment exists yet: the maps can be tried freely, the rest is announced. */
 export function ShopDialog({map,onMap,onClose}:{map:MapId;onMap:(map:MapId)=>void;onClose:()=>void}){

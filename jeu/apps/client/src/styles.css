@@ -620,6 +620,4 @@ button:not(.secondary,:disabled){box-shadow:none}
 .lobby-size button span{font:400 .875rem var(--body);color:var(--ink-soft)}
 .lobby-size button[aria-checked=true]{outline:3px solid var(--good);outline-offset:-3px}
 /* Music choice and menu. */
-.tracks{display:grid;gap:8px;margin:6px 0 4px}.tracks button{display:flex;align-content:center;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;min-height:52px;padding:8px 14px;text-align:left}
-.tracks span{font:400 .9375rem var(--body);color:var(--ink-soft)}.tracks button[aria-checked=true]{outline:3px solid var(--good);outline-offset:-3px}
 .menu-leave{margin-bottom:14px}.menu-leave button{width:100%}.menu-leave p{margin-top:8px;color:var(--ink-soft)}

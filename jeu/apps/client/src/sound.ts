@@ -1,18 +1,20 @@
 import {useEffect,useState} from "react";
 import type {ArrivalKind} from "./Arrival";
-import {MUSIC,trackOf,type TrackId} from "./music";
-import {drum,hit,horn,metal,noise,snare,tone} from "./synth";
+import {MUSIC} from "./music";
+import {drum,hit,horn,metal,snare,tone} from "./synth";
 
 /** Everything heard in the game is computed here: no audio file, no outside request, no licence to follow. */
-export type SoundPrefs={sounds:boolean;music:boolean;/** Absent: the first piece. */track?:TrackId};
+/** music: the start screen. sounds: the short signals of a game. */
+export type SoundPrefs={sounds:boolean;music:boolean};
 export type Cue=ArrivalKind|"WIN"|"LOSS"|"DRAW";
 type Store=Pick<Storage,"getItem"|"setItem">;
 const KEY="ant-son";
 export function readPrefs(store:Store|undefined):SoundPrefs{
-  try{const saved=JSON.parse(store?.getItem(KEY)??"{}") as Partial<SoundPrefs>|null;return {sounds:saved?.sounds!==false,music:saved?.music!==false,...(saved?.track?{track:trackOf(saved.track)}:{})};}
+  try{const saved=JSON.parse(store?.getItem(KEY)??"{}") as Partial<SoundPrefs>|null;return {sounds:saved?.sounds!==false,music:saved?.music!==false};}
   catch{return {sounds:true,music:true};}
 }
-export const silent=(prefs:SoundPrefs)=>!prefs.sounds&&!prefs.music;
+/** Music before a game only; during a game, only the sounds of the animations. */
+export const audible=(prefs:SoundPrefs,playing:boolean)=>playing?prefs.sounds:prefs.music;
 
 /** Short signals, one for each arrival and for the end of a round. */
 export function cue(ctx:BaseAudioContext,out:AudioNode,kind:Cue,at:number){
@@ -30,58 +32,47 @@ export function cue(ctx:BaseAudioContext,out:AudioNode,kind:Cue,at:number){
   }
 }
 
-/** Seconds before each loop starts again. */
-export const AMBIENCE_SECONDS=16;
-function insects(ctx:BaseAudioContext,out:AudioNode,start:number){
-  for(const [at,pitch,n] of [[1.4,4100,9],[5.2,4600,6],[8.1,4100,12],[12.6,4900,7]] as const)
-    for(let i=0;i<n;i++)tone(ctx,out,pitch,start+at+i*.075,.05,{wave:"sine",attack:.012,gain:.012,cutoff:8000});
-}
-/** Wind in the leaves: one endless source. */
-function wind(ctx:BaseAudioContext,out:AudioNode,start:number,length:number){
-  const air=ctx.createBufferSource(),band=ctx.createBiquadFilter(),level=ctx.createGain(),sway=ctx.createOscillator(),depth=ctx.createGain();
-  air.buffer=noise(ctx,length);air.loop=true;band.type="bandpass";band.frequency.value=420;band.Q.value=.7;level.gain.value=.16;
-  sway.frequency.value=2/length;depth.gain.value=.08;sway.connect(depth).connect(level.gain);
-  air.connect(band).connect(level).connect(out);air.start(start);sway.start(start);
-}
-type LoopId="ambience"|TrackId;
-/** Rendered twice in a row, and only the second pass is kept: the end then flows into the beginning. */
-export async function renderLoop(kind:LoopId,rate=32000):Promise<AudioBuffer>{
-  const frames=Math.round((kind==="ambience"?AMBIENCE_SECONDS:MUSIC[kind].seconds)*rate),length=frames/rate,ctx=new OfflineAudioContext(1,frames*2,rate);
-  if(kind==="ambience"){wind(ctx,ctx.destination,0,length);insects(ctx,ctx.destination,0);insects(ctx,ctx.destination,length);}
-  else{const out=ctx.createGain();out.gain.value=MUSIC[kind].gain;out.connect(ctx.destination);MUSIC[kind].play(ctx,out,0);MUSIC[kind].play(ctx,out,length);}
-  const both=await ctx.startRendering(),loop=new AudioBuffer({length:frames,numberOfChannels:1,sampleRate:rate});
-  loop.copyToChannel(both.getChannelData(0).slice(frames),0);return loop;
+/** Bar by bar, which is much faster than the whole piece at once. What rings after a bar is added to the next one, and the last flows into the first. */
+export async function renderMusic(rate=32000):Promise<AudioBuffer>{
+  const bar=Math.round(MUSIC.bar*rate),frames=bar*MUSIC.bars,mix=new Float32Array(frames);
+  await Promise.all(Array.from({length:MUSIC.bars},async(_,n)=>{
+    const ctx=new OfflineAudioContext(1,Math.round(bar*1.5),rate),out=ctx.createGain();
+    out.gain.value=MUSIC.gain;out.connect(ctx.destination);MUSIC.play(ctx,out,n);
+    (await ctx.startRendering()).getChannelData(0).forEach((v,i)=>{const at=(n*bar+i)%frames;mix[at]=mix[at]!+v;});
+  }));
+  const loop=new AudioBuffer({length:frames,numberOfChannels:1,sampleRate:rate});loop.copyToChannel(mix,0);return loop;
 }
 
-const VOLUME={music:.34,ambience:.5,cues:.5} as const;
+const VOLUME={music:.34,cues:.5} as const;
 /** The player of one page. Browsers only allow sound after a tap: nothing starts before. */
 class Player{
   private ctx:AudioContext|null=null;private cues:GainNode|null=null;
-  private loops:Partial<Record<LoopId,GainNode|"LOADING">>={};
+  private music:GainNode|"LOADING"|null=null;private piece:Promise<AudioBuffer>|null=null;
   private prefs:SoundPrefs={sounds:true,music:true};private playing=false;
   wake(){
-    if(!this.playing||silent(this.prefs))return;
+    if(!audible(this.prefs,this.playing))return;
     if(!this.ctx){try{this.ctx=new AudioContext();}catch{return;}this.cues=this.ctx.createGain();this.cues.gain.value=VOLUME.cues;this.cues.connect(this.ctx.destination);}
     if(this.ctx.state!=="running"&&!document.hidden)void this.ctx.resume().catch(()=>{});
     this.level();
   }
   set(prefs:SoundPrefs,playing:boolean){
-    this.prefs=prefs;this.playing=playing;
-    if(this.ctx&&(!playing||silent(prefs)))void this.ctx.suspend().catch(()=>{});else if(this.ctx)this.wake();
+    this.prefs=prefs;this.playing=playing;if(prefs.music&&!playing)this.prepare();if(!this.ctx)return;
+    this.level();if(audible(prefs,playing))this.wake();else void this.ctx.suspend().catch(()=>{});
   }
   hide(hidden:boolean){if(!this.ctx)return;if(hidden)void this.ctx.suspend().catch(()=>{});else this.wake();}
   play(kind:Cue){if(this.ctx?.state==="running"&&this.cues&&this.prefs.sounds&&this.playing)cue(this.ctx,this.cues,kind,this.ctx.currentTime+.03);}
-  private level(){const chosen=trackOf(this.prefs.track);for(const id of Object.keys(MUSIC) as TrackId[])this.loop(id,this.prefs.music&&id===chosen?VOLUME.music:0);this.loop("ambience",this.prefs.sounds?VOLUME.ambience:0);}
-  private loop(kind:LoopId,volume:number){
-    const ctx=this.ctx!,known=this.loops[kind];
-    if(known==="LOADING")return;
-    if(known){known.gain.setTargetAtTime(volume,ctx.currentTime,.3);return;}
+  /** Ready before the first tap, so that the music starts with it. */
+  private prepare(){this.piece??=renderMusic();this.piece.catch(()=>{this.piece=null;});return this.piece;}
+  private level(){
+    const ctx=this.ctx!,volume=this.prefs.music&&!this.playing?VOLUME.music:0;
+    if(this.music==="LOADING")return;
+    if(this.music){this.music.gain.setTargetAtTime(volume,ctx.currentTime,.3);return;}
     if(!volume)return;
-    this.loops[kind]="LOADING";
-    renderLoop(kind).then(buffer=>{
+    this.music="LOADING";
+    this.prepare().then(buffer=>{
       const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;
-      source.connect(gain).connect(ctx.destination);source.start();this.loops[kind]=gain;this.level();
-    }).catch(()=>{delete this.loops[kind];});
+      source.connect(gain).connect(ctx.destination);source.start();this.music=gain;this.level();
+    }).catch(()=>{this.music=null;});
   }
 }
 const player=new Player();

@@ -5,7 +5,6 @@ import {DecisionClock} from "./StageDecisionPanel";
 import {rolePower,roleLabel} from "./labels";
 import {choiceCost,choiceEffect,militaryChoices,type MilitaryChoice} from "./military";
 import type {SoundPrefs} from "./sound";
-import {TRACKS,trackOf} from "./music";
 import {RoleGuidePanel} from "./RoleDialog";
 
 type Step={title:string;phases:readonly GamePhase[];text:readonly string[]};
@@ -27,10 +26,10 @@ const ROLES:readonly RoleId[]=[SOLDIER_ROLE,...SPECIAL_ROLES];
 function Switch({label,detail,on,onChange}:{label:string;detail:string;on:boolean;onChange:(on:boolean)=>void}){
   return <label className="switch"><span><strong>{label}</strong>{detail}</span><input type="checkbox" role="switch" checked={on} onChange={e=>onChange(e.target.checked)}/></label>;
 }
-export function SoundSwitches({prefs,onPrefs}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void}){
-  return <section className="help-sound" aria-label="Son"><Switch label="Ambiance et effets" detail="Vent, insectes, annonces" on={prefs.sounds} onChange={sounds=>onPrefs({...prefs,sounds})}/>
-    <Switch label="Musique" detail="Discrète, en boucle" on={prefs.music} onChange={music=>onPrefs({...prefs,music})}/>
-    <div className="tracks" role="radiogroup" aria-label="Choix de la musique">{TRACKS.map(t=><button key={t.id} type="button" role="radio" className="secondary" aria-checked={prefs.music&&trackOf(prefs.track)===t.id} onClick={()=>onPrefs({...prefs,music:true,track:t.id})}><strong>{t.name}</strong><span>{t.note}</span></button>)}</div></section>;
+/** Music only exists on the start screen: during a game, one switch is enough. */
+export function SoundSwitches({prefs,onPrefs,playing}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;playing:boolean}){
+  return <section className="help-sound" aria-label="Son">{!playing&&<Switch label="Musique" detail="Sur l’écran de démarrage" on={prefs.music} onChange={music=>onPrefs({...prefs,music})}/>}
+    <Switch label="Bruits" detail="Pendant la partie, avec les animations" on={prefs.sounds} onChange={sounds=>onPrefs({...prefs,sounds})}/></section>;
 }
 /** Always at hand. The current step comes first; the rest stays folded. */
 export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onClose:()=>void}){
@@ -49,7 +48,7 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
       <details><summary>Si un joueur part</summary><p>Après une minute d’absence, un robot joue à sa place, sans utiliser ses pouvoirs. Le joueur reprend dès qu’il revient.</p></details>
       <details><summary>La carte</summary><p>Touchez un joueur pour voir ce que vous savez de lui.</p><p>Glissez-le vers l’armée que vous lui supposez, ou entre deux si vous hésitez. Vous seul voyez ce classement.</p></details>
       <details><summary>Les neuf rôles</summary><dl>{ROLES.map(r=><React.Fragment key={r}><dt>{roleLabel(r)}</dt><dd>{rolePower(r)}</dd></React.Fragment>)}</dl></details>
-      {view&&<SoundSwitches prefs={prefs} onPrefs={onPrefs}/>}
+      {view&&<SoundSwitches prefs={prefs} onPrefs={onPrefs} playing/>}
     </div>
   </dialog>;
 }

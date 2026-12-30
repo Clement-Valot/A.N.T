@@ -7,8 +7,8 @@ import {soldierFixture,soldierId} from "../../server/src/soldier141.fixture";
 import type {GamePhase,GameView,OwnRoundResultView} from "../../../packages/protocol/src/index";
 import {HELP_STEPS,HelpDialog,Tools,helpStep} from "./HelpDialog";
 import {RoundMoment,endedRound,momentTitle} from "./RoundMoment";
-import {readPrefs,silent} from "./sound";
-import {ARCADE_TUNE,MARCH_TUNE,MUSIC,TRACKS} from "./music";
+import {audible,readPrefs} from "./sound";
+import {ARCADE_TUNE,MUSIC} from "./music";
 import {MenuDialog} from "./SettingsDialog";
 import {MilitaryPanel} from "./MilitaryPanel";
 import {StageDecisionPanel} from "./StageDecisionPanel";
@@ -79,24 +79,24 @@ describe("help",()=>{
  it("starts with the current step and my role, then all operations and roles, without anybody else's secret",()=>{
   const v:GameView={...view(),phase:"MARKET"},html=renderToStaticMarkup(<HelpDialog view={v} prefs={{sounds:true,music:false}} onPrefs={()=>{}} onClose={()=>{}}/>);
   expect(html.indexOf("Marché")).toBeLessThan(html.indexOf("Comment gagner"));expect(html).toContain("Votre rôle");
-  for(const text of ["Espion","Brouilleur","Officier du renseignement","Musique"])expect(html).toContain(text);expect(html).not.toMatch(/Fiction|player-/);
+  for(const text of ["Espion","Brouilleur","Officier du renseignement","Bruits"])expect(html).toContain(text);expect(html).not.toMatch(/Fiction|player-/);
  });
 });
 describe("sound",()=>{
  const store=(value:string|null)=>({getItem:()=>value,setItem:()=>{}});
  it("is on by default and remembers what was cut",()=>{
   expect(readPrefs(store(null))).toEqual({sounds:true,music:true});expect(readPrefs(store('{"music":false}'))).toEqual({sounds:true,music:false});
-  expect(readPrefs(store("cassé"))).toEqual({sounds:true,music:true});expect(silent({sounds:false,music:false})).toBe(true);
+  expect(readPrefs(store("cassé"))).toEqual({sounds:true,music:true});expect(readPrefs(store('{"track":"VEILLE"}'))).toEqual({sounds:true,music:true});
  });
- it("offers three pieces, each a whole number of bars, and remembers the choice",()=>{
-  expect(readPrefs(store('{"track":"ARCADE"}')).track).toBe("ARCADE");expect(readPrefs(store('{"track":"autre"}')).track).toBe("VEILLE");
-  expect(TRACKS.map(t=>t.id)).toEqual(Object.keys(MUSIC));for(const m of Object.values(MUSIC))expect(m.seconds).toBeGreaterThan(20);
-  for(const tune of [MARCH_TUNE,ARCADE_TUNE]){let beat=0;for(const [,length] of tune){expect(Math.floor(beat/4)).toBe(Math.floor((beat+length-.01)/4));beat+=length;}expect(beat).toBe(64);}
+ it("plays music on the start screen only, and only the animations' sounds during a game",()=>{
+  expect(audible({sounds:false,music:true},false)).toBe(true);expect(audible({sounds:false,music:true},true)).toBe(false);
+  expect(audible({sounds:true,music:false},false)).toBe(false);expect(audible({sounds:true,music:false},true)).toBe(true);
+  expect(MUSIC.bar*MUSIC.bars).toBeGreaterThan(20);let beat=0;for(const [,length] of ARCADE_TUNE){expect(Math.floor(beat/4)).toBe(Math.floor((beat+length-.01)/4));beat+=length;}expect(beat).toBe(64);
  });
  it("puts the way back to the main menu and the sound behind one button",()=>{
-  const menu=(over:boolean)=>renderToStaticMarkup(<MenuDialog over={over} prefs={{sounds:true,music:true,track:"MARCHE"}} onPrefs={()=>{}} onLeave={()=>{}} onClose={()=>{}}/>);
+  const menu=(over:boolean)=>renderToStaticMarkup(<MenuDialog over={over} prefs={{sounds:true,music:true}} onPrefs={()=>{}} onLeave={()=>{}} onClose={()=>{}}/>);
   expect(renderToStaticMarkup(<Tools onHelp={()=>{}} onMenu={()=>{}}/>)).toMatch(/Aide du jeu.*Menu/);
   expect(menu(false)).toContain("Revenir au menu général");expect(menu(false)).toContain("Votre place est gardée");expect(menu(true)).not.toContain("Votre place est gardée");
-  expect(menu(false)).toMatch(/aria-checked="true"[^>]*><strong>En marche/);
+  expect(menu(false)).toContain("Bruits");expect(menu(false)).not.toContain("Musique");
  });
 });

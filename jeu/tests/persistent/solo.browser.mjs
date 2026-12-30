@@ -33,8 +33,8 @@ try{
       await button("Aide du jeu").click();await page.locator(".help").getByText("En ce moment").waitFor();await shot("aide");await button("Fermer l’aide").click();
       // Only during Preparation, which goes by itself for a role without any power.
       if(await title.textContent()==="Préparation"&&await page.locator(".role-recall").count()){await page.locator(".role-recall").click();await button("Fermer").click();}
-      // The menu: the music, then the way out and back to the same seat.
-      await button("Menu").click();await page.getByRole("radio",{name:/Arcade/}).click();await page.waitForTimeout(shots?900:0);await shot("menu");await button("Revenir au menu général").click();
+      // The menu: one switch for the sounds, no music during a game, then the way out and back to the same seat.
+      await button("Menu").click();assert.deepEqual(await page.locator("#menu").locator("xpath=ancestor::dialog").getByRole("switch").evaluateAll(l=>l.map(e=>e.closest("label").querySelector("strong").textContent)),["Bruits"]);await shot("menu");await button("Revenir au menu général").click();
       await page.getByText("Vous avez une place dans la partie").waitFor();await shot("retour-accueil");await button("Reprendre ma place").click();await title.getByText(/Préparation|Marché/).waitFor();
     }
     if(round===2){await page.locator(".moment").waitFor();await shot("fin-de-manche");await page.locator(".moment").click();await page.locator(".moment").waitFor({state:"detached"});await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}

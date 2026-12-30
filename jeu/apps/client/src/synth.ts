@@ -7,17 +7,8 @@ export function tone(ctx:BaseAudioContext,out:AudioNode,freq:number,at:number,le
   level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(gain,at+attack);level.gain.exponentialRampToValueAtTime(.0004,at+length);
   osc.connect(filter).connect(level).connect(out);osc.start(at);osc.stop(at+length+.02);
 }
-/** A held chord note: rises, stays, fades. */
-export function held(ctx:BaseAudioContext,out:AudioNode,freq:number,at:number,length:number,gain:number,cutoff:number){
-  for(const detune of [-5,5]){
-    const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),level=ctx.createGain();
-    osc.type="sawtooth";osc.frequency.value=freq;osc.detune.value=detune;filter.type="lowpass";filter.frequency.value=cutoff;
-    level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(gain,at+length*.35);level.gain.setValueAtTime(gain,at+length*.7);level.gain.linearRampToValueAtTime(0,at+length*1.15);
-    osc.connect(filter).connect(level).connect(out);osc.start(at);osc.stop(at+length*1.2);
-  }
-}
 const noises=new WeakMap<BaseAudioContext,AudioBuffer>();
-export function noise(ctx:BaseAudioContext,seconds=2){
+function noise(ctx:BaseAudioContext,seconds=2){
   const known=noises.get(ctx);if(known)return known;
   const buffer=ctx.createBuffer(1,Math.round(seconds*ctx.sampleRate),ctx.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;

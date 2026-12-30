@@ -513,10 +513,9 @@ setConnectedPlayerId("");
   }
 
   const [board,movePlayer]=useBoard(view,connectedPlayerId);
-  const [power,setPower]=useState(""),[help,setHelp]=useState(false),[menu,setMenu]=useState(false),[trying,setTrying]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
+  const [power,setPower]=useState(""),[help,setHelp]=useState(false),[menu,setMenu]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
   const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
-  const [sound,setSound]=useSound(!!view||trying);
-  useEffect(()=>{if(sheet!=="settings")setTrying(false);},[sheet]);
+  const [sound,setSound]=useSound(!!view);
   const leave=lobbyEnabled?{onLeave:leaveGame}:{};
   const [tutorial,openTutorial,closeTutorial]=useTutorial(lobbyEnabled);
   const [mapLook,setMapLook]=useMapLook();
@@ -531,7 +530,7 @@ setConnectedPlayerId("");
   return (
     <main className={`shell${view?" shell-game":" shell-home"}`} data-step={view?stepOf(view).id:undefined}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
-      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={p=>{if(p.music&&(p.track!==sound.track||!sound.music))setTrying(true);setSound(p);}} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
+      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
       {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
       {!view&&tutorial&&<Tutorial onClose={closeTutorial}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}

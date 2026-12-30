@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.6-R3 : musique au démarrage seulement
+
+Demandé par l’utilisateur. La musique « Arcade » se joue seulement avant la partie (accueil et salle d’attente). Pendant la partie, on n’entend que les bruits des animations : plus de musique, ni de vent, ni d’insectes. Les deux autres musiques et leur choix sont retirés ; elles restent dans l’historique (commit 4c62579). Remplace la partie musique de M5.6-R1.
+
 ## 2026-12-30 — M5.6-R2 : affiche imprimée
 
 Choisi par l’utilisateur parmi trois styles. Tout le jeu passe en affiche imprimée : quelques encres à plat, papier crème, traits noirs, ombres en points. Les images passent par `scripts/affiche.py`, qui servira aussi aux futures images ; `poster.css` change les couleurs et les titres (Stardos Stencil), `styles.css` garde la mise en page. Les règles et la géométrie de la carte ne changent pas.
