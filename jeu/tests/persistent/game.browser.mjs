@@ -123,7 +123,8 @@ try{
   for(let i=0;i<3;i++)await page.locator(".reveal-next").click();await reveal.getByText(/^\d+e place$/).waitFor();
   for(let i=0;i<9&&!await reveal.getByText("Vainqueur").count();i++)await page.locator(".reveal-next").click();await reveal.getByText("Vainqueur").waitFor();await page.waitForTimeout(shots?1800:0);await shot("fin-vainqueur");
   if(shots){await page.setViewportSize({width:390,height:664});await page.screenshot({path:join(shots,"fin-vainqueur-mobile.png")});await page.setViewportSize({width:1280,height:900});}
-  if(await reveal.count())await page.locator(".reveal-next").click();await reveal.waitFor({state:"detached"});
+  // Several winners can be level: one more tap for each.
+  for(let i=0;i<9&&await reveal.count();i++)await page.locator(".reveal-next").click({timeout:2000}).catch(()=>{});await reveal.waitFor({state:"detached"});
   await button("Revoir la fin").click();await button("Passer").click();await reveal.waitFor({state:"detached"});
   if(shots)await page.screenshot({path:join(shots,"fin-boutons.png")});
   const ranking=await page.locator(".final-results").innerText();
