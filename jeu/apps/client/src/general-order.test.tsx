@@ -11,7 +11,7 @@ import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
 import {initialClientState} from "./index";
 import type {GameView} from "../../../packages/protocol/src/index";
 const render=(view:GameView,pending=false,connected=true)=>renderToStaticMarkup(<GeneralOrderPanel view={view} pending={pending} connected={connected} message="" onSubmit={()=>{}}/>);
-const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},setPicking:()=>{},power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
+const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},view:null,playerId:"",power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
 const opened=(v:GameView)=>open("general-order-heading",<GeneralOrderPanel view={v} pending={false} connected message="" onSubmit={()=>{}}/>);
 describe("141L General React",()=>{
  it("offers four orders, confirmation and own counter; no artificial charges or target",()=>{

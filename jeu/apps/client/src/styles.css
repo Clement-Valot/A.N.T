@@ -258,7 +258,7 @@ button{font-weight:800;border-radius:999px;letter-spacing:0}
 .market-row{margin-top:14px}.market-row[hidden]{display:none}
 .market-art{border-radius:20px 20px 0 0;background:linear-gradient(170deg,color-mix(in srgb,var(--family) 78%,#fff),var(--family))}
 .market-art .card-art{color:var(--sunken);--art-cut:var(--family)}
-.market-card-short .market-art{filter:grayscale(.75) brightness(.8)}.market-card-short .chip-cost{background:#b3202c}
+.market-card-short .market-art{filter:grayscale(.75) brightness(.8)}
 .chip-pm{color:var(--sunken)}
 
 /* ---------- One screen: the map, and what has to be decided */
@@ -273,7 +273,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .round-track ol{display:flex;gap:4px}.round-track li{width:22px;height:4px;padding:0;border:0;border-radius:4px;background:var(--line)}
 .round-track .step-done{background:var(--ink-soft)}.round-track .step-now{width:36px;background:var(--signal)}
 .gauge{background:none;padding:0;gap:5px}.gauges{gap:16px}.gauge .icon{color:var(--ink-soft)}
-.my-profile{padding:0;width:44px;min-height:52px;background:none;flex:none}.my-profile .badge{width:42px;height:51px;display:block}
+.my-profile{display:flex;align-items:center;gap:12px;padding:0;min-height:52px;background:none;color:var(--ink);flex:none;border-radius:var(--radius)}.my-profile .badge{width:42px;height:51px;display:block}
 .clock{background:var(--raised);border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line)}.clock-short{background:var(--bad)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,34vw);gap:24px;margin-top:16px;align-items:start}
 .phase-summary strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -304,10 +304,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .token-dragging{z-index:200!important;cursor:grabbing;pointer-events:none}.token-dragging>.badge{scale:1.15}
 .token-tip{position:absolute;left:50%;top:-38px;translate:-50% 0;padding:3px 12px;border-radius:8px;background:#fff;color:#0a1012;font-size:.9375rem;white-space:nowrap}
 .token-active .token-name{outline:2px solid var(--target)}.token-away>.badge{opacity:.5}
-.world-picking .token-pick{cursor:pointer}.world-picking .token-pick .token-name{background:#fff;color:#0a1012}.world-picking .token-pick .token-unknown{color:#46545a}
-.token.token-target .token-name{background:var(--target)!important;color:#0a1012}.token-target>.badge{--air:var(--target);--naval:var(--target);--land:var(--target);--unknown:var(--target)}
 .token:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.world-hint{position:absolute;z-index:150;right:8px;top:-17px;min-height:0;padding:7px 14px;border-radius:9px;background:var(--target)!important;color:#0a1012;font:700 .9375rem/1.3 var(--body);white-space:nowrap}p.world-hint{pointer-events:none}
 
 /* ---------- A player, face to face */
 .profile{width:min(460px,100vw);max-width:none;height:min(860px,100dvh);max-height:none;padding:0;border:1px solid var(--line);border-radius:16px;background:linear-gradient(#0f2228,#071014);color:var(--ink);overflow:auto;overscroll-behavior:contain}
@@ -332,7 +329,7 @@ button:not(.secondary,:disabled){box-shadow:none}
 .market-art .card-art,.market-row[data-tier=COMPONENT] .card-art{color:#e9eee9;--art-cut:#0a171c;height:54px;bottom:9px}
 .chip{top:5px;padding:3px 7px;font-size:.9375rem;border-radius:6px;background:#0a1012d9!important;color:var(--ink)}.chip-cost{left:5px}.chip-pm{right:5px}.chip .icon{color:var(--ink-soft)}
 .market-select>.market-name{display:flex;align-items:center;min-height:50px;padding:5px 8px 5px 9px;font-weight:600;font-size:.9375rem;line-height:1.1;background:linear-gradient(color-mix(in srgb,var(--tier) 26%,#0d1a1f),#0b1519);border-left:4px solid var(--family)}
-.market-card-selected .market-select{box-shadow:0 0 0 3px var(--signal);translate:0 -5px}.market-card-short .market-art{filter:none}.market-card-short{opacity:.5}
+.market-card-selected .market-select{box-shadow:0 0 0 3px var(--signal);translate:0 -5px}.market-card-short .market-art{filter:none}.market-card-short{opacity:.55;filter:grayscale(1)}
 .shelf[aria-pressed=true]{background:var(--ink);color:var(--bg)}.shelf,.shelf-locked{border-radius:var(--radius)}
 .action-tile-ops{flex:0 0 104px;min-height:112px;border-radius:9px;background:var(--raised);box-shadow:inset 0 0 0 1.500px var(--line)}.action-tile-on.action-tile-ops{box-shadow:0 0 0 3px var(--signal);background:color-mix(in srgb,var(--signal) 18%,var(--raised))}
 .action-tile-on>.icon{color:var(--signal)}
@@ -351,6 +348,27 @@ button:not(.secondary,:disabled){box-shadow:none}
 .power-card-open .market-slots{flex-wrap:nowrap!important;margin:6px -14px 0;padding-inline:14px}
 .power-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}.power-history summary{min-height:44px;color:var(--ink-soft)}
 .main .power-drawer>.power-card{border:0;background:none}.power-drawer>.power-history{padding:0 16px 12px}
+
+/* ---------- The list of players, when an action needs a target */
+.targets .profile-body{padding-bottom:18px}.targets-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1;align-content:start}
+.targets-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:150px;padding:12px 4px;background:var(--raised);color:var(--ink);font-weight:400;box-shadow:inset 0 0 0 1.500px var(--line)!important}
+.targets-grid .badge{width:58px;height:70px;margin-bottom:6px}.targets-grid strong{max-width:100%;font-size:1.0625rem;line-height:1.15;overflow-wrap:anywhere}.targets-grid span{color:var(--ink-soft);font-size:.8125rem;line-height:1.2}
+.targets-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--signal)!important}.targets-grid button:disabled{opacity:.45}
+.target-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.target-line .choice-title{margin:0!important}.target-open{flex:none}
+.power-card>.target-open{width:100%;margin-top:12px}
+
+/* ---------- Truth: one player at a time */
+.truth-steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;list-style:none;margin:0 0 14px;padding:0}.truth-steps button{width:100%;min-height:44px;padding:0;background:var(--raised);color:var(--ink-soft)}.truth-steps .truth-done{color:var(--signal)}.truth-steps [aria-current]{box-shadow:inset 0 0 0 2px var(--signal)!important;color:var(--ink)}
+.truth-rival{display:flex;align-items:center;gap:16px;animation:truth-in .25s both}.truth-rival .badge{flex:none;width:84px;height:102px}.truth-rival h3{font-size:1.75rem;overflow-wrap:anywhere}.truth-rival p{margin-top:4px}
+.truth-panel .target-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.truth-panel .target-tile{justify-content:center;padding:6px;text-align:center;line-height:1.1;min-height:50px;font-size:.9375rem;hyphens:auto}
+.truth-panel ul.truth-list{columns:auto;list-style:none;padding:0;display:grid}.truth-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}.truth-list button{min-height:44px;padding:4px 10px;font-size:.9375rem;box-shadow:none;color:var(--signal)}
+@keyframes truth-in{from{translate:24px 0;opacity:0}}@media(prefers-reduced-motion:reduce){.truth-rival{animation:none}}
+
+/* ---------- Settings and shop, from the home page */
+.home-buttons{display:flex;justify-content:center;gap:10px;margin:18px auto 0}.home-buttons button{display:flex;align-items:center;gap:8px;background:#0a1012b8}.home-buttons svg{width:22px;height:22px}
+.home-hero+.home-buttons+.lobby{margin-top:18px}.home-sheet{height:auto;max-height:100dvh}
+.shop-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0;text-align:center}.shop-list li{display:grid;justify-items:center;padding:12px 4px;background:var(--raised);border-radius:var(--radius)}.shop-list li>span:last-child{color:var(--signal);font-size:.875rem}
+.shop-picture{display:grid;place-items:center;height:92px;margin-bottom:6px}.shop-picture>*{height:84px;width:auto;max-width:100%;object-fit:contain;border-radius:8px}
 
 /* ---------- Help and sound */
 .grid{position:relative}
@@ -417,7 +435,7 @@ button:not(.secondary,:disabled){box-shadow:none}
   .grid>.main{display:flex;flex-direction:column;flex:1}
   .world{position:relative;top:0;height:clamp(300px,100dvh - 330px,490px);min-height:0;margin-inline:-14px;border-width:0 0 1px;border-radius:0}
   .grid:is([data-phase=MARKET],[data-phase=MILITARY_PROGRAMMING],[data-phase=ACCUSATION_WINDOW])>.world{height:clamp(290px,100dvh - 390px,490px)}
-  .grid:is([data-phase=MARKET],[data-phase=MILITARY_PROGRAMMING],[data-phase=ACCUSATION_WINDOW]) :is(.phase-summary-decision,.military-panel legend,.choice-title[role=status]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .grid:is([data-phase=MARKET],[data-phase=MILITARY_PROGRAMMING],[data-phase=ACCUSATION_WINDOW]) :is(.phase-summary-decision,.military-panel legend){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .grid[data-phase=MILITARY_PROGRAMMING] .main>.market-notice{order:5}
   .world-scene .token>.badge{scale:.86;transform-origin:50% 100%}
   .tray .token{width:44px;height:66px}.tray{padding-top:22px;padding-bottom:4px}.tray .token>.badge{top:-8px}.tray .token-name{top:49px}.tray .token-unknown{display:none}.tray{padding-inline:2px}.tray .token>.badge{scale:.72}.tray .token-name{font-size:.71875rem;padding-inline:3px;max-width:100%;display:block;overflow:hidden;text-overflow:ellipsis}
@@ -434,4 +452,9 @@ button:not(.secondary,:disabled){box-shadow:none}
   .grid[data-phase=PREPARATION] .stage-decision{display:contents}
   .grid[data-phase=PREPARATION]:has(.power-card-open)>.world{height:clamp(270px,100dvh - 420px,490px)}
   .power-card>p{font-size:.9375rem;line-height:1.35}
+  /* Once somebody is aimed at, the questions take the place of the map: everything fits without scrolling. */
+  .grid:has(.accusation-panel .target-chosen)>:is(.world,.tools){display:none}.grid:has(.accusation-panel .target-chosen){margin-top:14px}
+  /* All nine roles above the bar, without scrolling. */
+  .grid[data-phase=TRUTH_PHASE] :is(.phase-header h1){font-size:1.3125rem;white-space:nowrap}.truth-panel .action-bar .stake,.grid[data-phase=TRUTH_PHASE] .phase-summary-decision{display:none}
+  .truth-rival .badge{width:58px;height:70px}.truth-rival h3{font-size:1.375rem}.truth-steps{margin-bottom:8px}.truth-panel .choice-title{margin:10px 0 6px!important}.truth-panel .target-tile{min-height:46px}
 }

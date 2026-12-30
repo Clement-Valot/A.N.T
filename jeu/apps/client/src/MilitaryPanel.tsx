@@ -1,7 +1,7 @@
 import {decisionKey} from "./decision-key";
 import React, { useEffect, useState } from "react";
 import type { ClientCommand, GameView } from "../../../packages/protocol/src/index";
-import {useMapPicking} from "./world";
+import {TargetButton} from "./TargetPicker";
 import {Icon} from "./art";
 import { militaryChoices, militaryCommand, militaryEffects, militaryLabel, soldierAttackCommand, targetedMilitary, type MilitaryChoice } from "./military";
 
@@ -11,6 +11,8 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
 }) {
   const [action, setAction] = useState<MilitaryChoice>("ATTACK");
   const [target, setTarget] = useState("");
+  // Each tap on an operation that needs a target opens the list of players.
+  const [ask,setAsk]=useState(0);
   // Only the boosted attack, usable once in the game, asks twice.
   const [confirming, setConfirming] = useState(false);
   const [boost,setBoost]=useState(false);
@@ -18,7 +20,6 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
   const key=decisionKey(view);
   useEffect(()=>{setConfirming(false);},[key,view.gameId, playerId, pending]);
   const programming=view.phase==="MILITARY_PROGRAMMING";
-  useMapPicking(programming&&canProgram&&!pending&&!view.own?.military?.locked&&!confirming&&targetedMilitary(action),target,setTarget);
   if (!programming) return null;
   const military = view.own?.military;
   const command = boost&&action==="ATTACK"?soldierAttackCommand(view,playerId,target):militaryCommand(view, playerId, action, target);
@@ -49,7 +50,7 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
             {(Object.entries(militaryChoices) as [MilitaryChoice,{label:string;cost:number}][]).map(([type,choice])=>{
               const short=typeof energy==="number"&&choice.cost>energy;
               return <label key={type} className={`action-tile action-tile-ops${action===type?" action-tile-on":""}${short?" action-tile-short":""}`}>
-                <input type="radio" name="military-action" value={type} checked={action===type} onChange={()=>{setAction(type);if(!targetedMilitary(type))setTarget("");setBoost(false);}}/>
+                <input type="radio" name="military-action" value={type} checked={action===type} onChange={()=>{setAction(type);if(!targetedMilitary(type))setTarget("");setBoost(false);}} onClick={()=>{if(targetedMilitary(type)&&!disabled)setAsk(n=>n+1);}}/>
                 <Icon name={type.startsWith("INTEL_")?"INTEL":type}/><strong>{choice.label}</strong><span className="action-cost">{price(choice.cost)}</span>
                 <span className="action-effect sr-only">{militaryEffects[type]}</span>{short&&<span className="market-missing">Énergie insuffisante</span>}
               </label>;})}
@@ -65,8 +66,8 @@ export function MilitaryPanel({ view, playerId, canProgram, pending, error, onSu
               <button type="button" className="secondary" disabled={pending} onClick={() => setConfirming(false)}>Revenir au choix</button>
             </div>
           </div> : <>
-            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : touchez votre cible sur la carte.`:<><strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong> · {price(militaryChoices[action].cost)}</>}</p>
-            <div className="actions"><button type="button" disabled={disabled || !command} onClick={boosted?() => setConfirming(true):send}>{pending ? "Envoi en cours…" : "Valider mon action"}</button></div>
+            <p>{targetedMilitary(action)&&!target?`${militaryLabel(action)} : choisissez votre cible.`:<><strong>{summary(action,targetedMilitary(action)?target:undefined)}</strong> · {price(militaryChoices[action].cost)}</>}</p>
+            <div className="actions">{targetedMilitary(action)&&<TargetButton title={militaryLabel(action)} pick={{target,onPick:setTarget}} disabled={disabled} ask={ask}/>}<button type="button" disabled={disabled || !command} onClick={boosted?() => setConfirming(true):send}>{pending ? "Envoi en cours…" : "Valider mon action"}</button></div>
           </>}
         </div>
       </>}

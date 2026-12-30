@@ -18,12 +18,11 @@ const tierNames: Record<CardTier, string> = {
 };
 const shelfNames:Record<CardTier,string>={COMPONENT:"Composants",WEAPON:"Armes",HEAVY_WEAPON:"Lourdes",FORBIDDEN_ARSENAL:"Interdit"};
 const opening:Partial<Record<CardTier,number>>={HEAVY_WEAPON:3,FORBIDDEN_ARSENAL:5};
-const pieces=(n:number)=>`${n} pièce${n>1?"s":""}`;
 
 /** One tap on the whole card prepares it. The price check is only a hint; the server decides. */
 export function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketCardView;selected:boolean;disabled:boolean;coins:number|null|undefined;onChoose:()=>void}){
-  const missing=typeof coins==="number"&&card.cost>coins?card.cost-coins:0;
-  return <article className={`market-card tier-${card.tier} family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${missing?" market-card-short":""}`} data-families={card.families.join(" ")}>
+  const short=typeof coins==="number"&&card.cost>coins;
+  return <article className={`market-card tier-${card.tier} family-${card.families[0]??"UNIVERSAL"}${selected?" market-card-selected":""}${short?" market-card-short":""}`} data-families={card.families.join(" ")}>
     <button type="button" className="market-select" aria-pressed={selected} disabled={disabled} onClick={onChoose}>
       <span className="market-art"><CardArt name={card.name} tier={card.tier} families={card.families}/>
         <span className="chip chip-cost">{Number.isFinite(card.cost)?<><Icon name="coin"/><b>{card.cost}</b><span className="sr-only">{card.cost>1?" pièces":" pièce"}</span></>:"Coût indisponible"}</span>
@@ -31,7 +30,7 @@ export function MarketCard({card,selected,disabled,coins,onChoose}:{card:MarketC
       <span className="market-name">{card.name}</span>
       <span className="market-families sr-only">{card.families.map(f=><span key={f} className={`family-tag family-${f}`}>{familyLabel(f)}</span>)}</span>
       <span className="market-need sr-only">{recipeSummary(card.recipe)}</span>
-      {missing>0&&<span className="market-missing sr-only">Il manque {pieces(missing)}</span>}
+      {short&&<span className="market-missing sr-only">Trop chère</span>}
     </button>
   </article>;
 }

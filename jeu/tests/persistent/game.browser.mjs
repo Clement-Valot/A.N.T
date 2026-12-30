@@ -50,7 +50,7 @@ try{
   const title=page.locator(".phase-header h1"),button=name=>page.getByRole("button",{name,exact:true}),results=page.locator(".round-results");
   const shot=async name=>{if(shots)await page.screenshot({path:join(shots,`${name}.png`),fullPage:true});};
   const choose=text=>page.locator(".panel.main label").filter({hasText:text}).first().click();
-  const target=name=>page.locator(".token").filter({hasText:name}).click();
+  const target=name=>page.locator(".targets [data-target]").filter({hasText:name}).click();
   // Two players confirming at the very same moment: the server takes one, the other asks again.
   const press=async(first,second)=>{for(let i=0;;i++)try{await button(first).click({timeout:500});await button(second).click({timeout:500});await button(first).waitFor({state:"hidden",timeout:1500});return;}catch(e){if(i===20)throw e;}};
   let moments=0;
@@ -95,15 +95,19 @@ try{
         await once("Valider mon action");
       }else if(step==="Accusations"){
         if(first){
-          await target("David");await choose("Terre");await shot("accusation");
+          await button("Choisir un joueur").click();await target("David");await choose("Terre");await shot("accusation");
           await once("Valider mon accusation");
         }else await once("Passer mon accusation");
         if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
       }else if(step==="Instant de Vérité"){
+        await page.locator(".truth-steps button").first().click();await page.locator(".moment").waitFor({state:"detached"});
         await shot("verite");
+        await page.setViewportSize({width:390,height:664});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        if(shots)await page.screenshot({path:join(shots,"verite-mobile.png")});await page.setViewportSize({width:1280,height:900});
         assert.match(await results.innerText(),/manche 9/);
-        for(const s of await page.locator('.truth-panel select[id^="truth-army"]').all())await s.selectOption({label:"Naval"});
-        for(const s of await page.locator('.truth-panel select[id^="truth-role"]').all())await s.selectOption({label:"Soldat"});
+        // One player at a time: the second answer brings the next one.
+        for(const name of ["Bruno","Chloé","David","Élise","Farid","Gaëlle","Hugo","Inès"]){await page.locator(".truth-rival h3").getByText(name).waitFor();await choose("Naval");await choose("Soldat");}
+        if(shots){await button("Vérifier mes huit réponses").click();await shot("verite-recapitulatif");await button("Modifier mes choix").click();}
         await press("Vérifier mes huit réponses","Confirmer et verrouiller mes réponses");
       }else{await page.waitForTimeout(30);continue;}
       done=key;

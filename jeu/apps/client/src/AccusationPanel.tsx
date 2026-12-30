@@ -1,12 +1,13 @@
 import {decisionKey} from "./decision-key";
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import type { ArmyId, GameView, RoleId } from "../../../packages/protocol/src/index";
 import { ARMIES } from "../../../packages/game-data/src/index";
 import { accusationRoles, type WindowCommand } from "./accusation";
 import {armyLabel,roleLabel} from "./labels";
 import {strategistInterventionPresent} from "./specialized-panels";
 import {Choices} from "./Choices";
-import {boardArmy,useMapPicking} from "./world";
+import {boardArmy,WorldContext} from "./world";
+import {TargetButton} from "./TargetPicker";
 
 const typeLabel={ARMY:"Armée",ROLE:"Rôle",BOTH:"Armée et rôle"} as const;
 
@@ -34,9 +35,8 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
   const [confirmation,setConfirmation]=useState<{command:WindowCommand;summary:string;key:string}|null>(null);
   const key=decisionKey(view);
   useEffect(()=>{setConfirmation(null);},[key,playerId,pending,connected]);
-  const accusing=view.phase==="ACCUSATION_WINDOW"&&!!view.own?.accusation&&!view.own.accusation.submitted;
   // The place given on my map is a first suggestion; the player can still change it.
-  const board=useMapPicking(accusing&&connected&&!pending&&!confirmation,target,id=>{setTarget(id);setArmy(boardArmy(board,id));});
+  const {board}=useContext(WorldContext),aim=(id:string)=>{setTarget(id);setArmy(boardArmy(board,id));};
   if(view.phase!=="ACCUSATION_WINDOW")return null;
   const name=(id:string)=>view.players.find(p=>p.id===id)?.displayName??id;
   const own=view.own;
@@ -68,13 +68,14 @@ export function AccusationPanel({view,playerId,connected,pending,error,canSend,o
         {accusation.decision==="ACCUSE"&&!guess&&<p>Détail indisponible dans la vue reçue.</p>}
       </div>:accusation?<>
         <fieldset disabled={choosing} className="plain">
-          <legend>Que voulez-vous deviner ?</legend>
-          <Choices name="accusation-type" value={type} options={[["ARMY","Son armée"],["ROLE","Son rôle"],["BOTH","Les deux"]]} onChange={v=>{setType(v as typeof type);setArmy(boardArmy(board,target));setRole("");}}/>
+          <legend className="sr-only">Votre accusation</legend>
+          <div className={`target-line${target?" target-chosen":""}`}><p className="choice-title" role="status">{target?`Vous visez ${name(target)}`:"Qui accusez-vous ?"}</p><TargetButton title="Accuser" pick={{target,onPick:aim}} disabled={choosing}/></div>
+          <p className="choice-title" id="accusation-type-title">Que voulez-vous deviner ?</p>
+          <Choices name="accusation-type" labelledBy="accusation-type-title" value={type} options={[["ARMY","Son armée"],["ROLE","Son rôle"],["BOTH","Les deux"]]} onChange={v=>{setType(v as typeof type);setArmy(boardArmy(board,target));setRole("");}}/>
           <p className="stake">{type==="BOTH"?"Juste : +2 pièces. Une erreur : −2 pièces.":"Juste : +1 pièce. Faux : −1 pièce."}</p>
-          <p className="choice-title" role="status">{target?`Vous visez ${name(target)}`:"Touchez un joueur sur la carte"}</p>
-          {type!=="ROLE"&&<><p className="choice-title" id="accusation-army-title">Armée supposée</p>
+          {target&&type!=="ROLE"&&<><p className="choice-title" id="accusation-army-title">Armée supposée</p>
             <Choices name="accusation-army" labelledBy="accusation-army-title" value={army} options={ARMIES.map(a=>[a,armyLabel(a)])} onChange={v=>setArmy(v as ArmyId)}/></>}
-          {type!=="ARMY"&&<><p className="choice-title" id="accusation-role-title">Rôle supposé</p>
+          {target&&type!=="ARMY"&&<><p className="choice-title" id="accusation-role-title">Rôle supposé</p>
             <Choices name="accusation-role" labelledBy="accusation-role-title" value={role} options={accusationRoles.map(r=>[r,roleLabel(r)])} onChange={v=>setRole(v as RoleId)}/></>}
           {!confirmation&&<div className="action-bar action-bar-own">
           <div className="actions">

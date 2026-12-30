@@ -31,7 +31,7 @@ try{
     await title.getByText("Marché").waitFor();const market=Date.now();await page.locator(".topbar .clock").waitFor();
     while(await title.textContent()==="Marché"){if(await button("Passer mon tour").isEnabled().catch(()=>false))await button("Passer mon tour").click({timeout:500}).catch(()=>{});await page.waitForTimeout(50);}
     console.log(`Marché manche ${round} : ${Math.round((Date.now()-market)/1000)} s`);
-    await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await page.locator(".token:not(.token-me)").first().click();
+    await page.locator(".action-tile").filter({hasText:"Attaque"}).click();await shot("cible");await page.locator(".targets [data-target]").first().click();
     await once("Valider mon action");await title.getByText("Accusations").waitFor();
     if(await page.locator(".strategist-panel").count())await once("Passer mon intervention");
     await once("Passer mon accusation");

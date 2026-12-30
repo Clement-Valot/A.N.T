@@ -9,7 +9,7 @@ import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
 import {initialClientState} from "./index";
 const view=()=>{const g=officerFixture();return core.projectGameView(g,officerId(g));};
 const html=(v=view(),pending=false)=>renderToStaticMarkup(<MissionReplacementPanel view={v} connected pending={pending} message="" onSubmit={()=>{}}/>);
-const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},setPicking:()=>{},power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
+const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},view:null,playerId:"",power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
 const opened=(v:ReturnType<typeof view>)=>open("mission-replacement-heading",<MissionReplacementPanel view={v} connected pending={false} message="" onSubmit={()=>{}}/>);
 describe("141R mission replacement React",()=>{
  it("uses precisely the server menu without deriving eligibility locally",()=>{const v=view(),option=v.own!.missionReplacement!.options[0]!,next=option.replacements[0]!;expect(missionReplacementCommand(v,option.currentMissionId,next.id)).toEqual({type:"INTEL_OFFICER_REPLACE_MISSION",payload:{currentMissionId:option.currentMissionId,replacementMissionId:next.id}});expect(missionReplacementCommand(v,"missing",next.id)).toBeNull();expect(missionReplacementCommand(v,option.currentMissionId,"missing")).toBeNull();});

@@ -6,10 +6,12 @@ import {LobbyRequestError,inviteLink,invitedCode,startBlocker,type LobbyApi,type
 const POLL_MS=1500;
 const text=(error:unknown)=>error instanceof LobbyRequestError?error.message:"Une erreur est survenue. Réessayez.";
 
-export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void}){
+export function LobbyHome({invited,last,busy,error,onCreate,onJoin,onResume,onToken,onSettings,onShop}:{invited:string;last:Seat|null;busy:boolean;error:string;onCreate:(name:string)=>void;onJoin:(code:string,name:string)=>void;onResume:()=>void;onToken:()=>void;onSettings:()=>void;onShop:()=>void}){
   const [name,setName]=useState(""),[code,setCode]=useState(invited);
   const submit=(event:FormEvent)=>{event.preventDefault();if(code.trim())onJoin(code.trim(),name);else onCreate(name);};
   return <><div className="home-hero"><h1><Brand/></h1><p>Neuf fourmis, trois armées secrètes. Construisez, combattez, démasquez.</p></div>
+  <div className="home-buttons"><button type="button" className="secondary" onClick={onSettings}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/><g fill="none" stroke="currentColor" strokeWidth="2.200"><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></g></svg>Réglages</button>
+    <button type="button" className="secondary" onClick={onShop}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4zM8.500 10V7a3.500 3.500 0 0 1 7 0v3" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinejoin="round" strokeLinecap="round"/></svg>Boutique</button></div>
   <section className="panel main lobby" aria-labelledby="lobby-title">
     <h2 id="lobby-title">{invited?"Vous êtes invité à une partie":"Jouer"}</h2>
     {last&&<div className="lobby-resume"><p>Vous avez une place dans la partie {last.code}, sous le nom de {last.name}.</p>
@@ -59,7 +61,7 @@ export function LobbyRoom({lobby,link,busy,error,onReady,onRemove,onFill,onLeave
 }
 
 /** Lobby flow. `onPlay` hands the seat over to the game connection. */
-export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToken}:{api:LobbyApi;memory:SeatMemory;connecting:boolean;connectionError:string;onPlay:(seat:Seat)=>void;onToken:()=>void}){
+export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToken,onSettings,onShop}:{api:LobbyApi;memory:SeatMemory;connecting:boolean;connectionError:string;onPlay:(seat:Seat)=>void;onToken:()=>void;onSettings:()=>void;onShop:()=>void}){
   const [seat,setSeat]=useState<Seat|null>(()=>memory.current());
   const [lobby,setLobby]=useState<LobbyView|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -105,7 +107,7 @@ export function LobbyScreen({api,memory,connecting,connectionError,onPlay,onToke
     memory.save(next);setLobby(entry.lobby);setSeat(next);
     window.history.replaceState(null,"",window.location.pathname);setInvited("");
   };
-  if(!seat)return <LobbyHome key={invited} invited={invited} last={memory.last()} busy={busy} error={error} onToken={onToken}
+  if(!seat)return <LobbyHome key={invited} invited={invited} last={memory.last()} busy={busy} error={error} onToken={onToken} onSettings={onSettings} onShop={onShop}
     onCreate={name=>void run(async()=>enter(await api.create(name)))}
     onJoin={(code,name)=>void run(async()=>enter(await api.join(code,name)))}
     onResume={()=>{const last=memory.last();if(!last)return;memory.save(last);setError("");setSeat(last);if(last.started)onPlay(last);}}/>;

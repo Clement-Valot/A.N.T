@@ -10,8 +10,11 @@ import {RoundMoment,endedRound,momentTitle} from "./RoundMoment";
 import {LOOP,readPrefs,silent} from "./sound";
 import {MilitaryPanel} from "./MilitaryPanel";
 import {StageDecisionPanel} from "./StageDecisionPanel";
-import {WorldMap} from "./WorldMap";
-import type {Picking} from "./world";
+import {TargetSheet,type Pick} from "./TargetPicker";
+import {TruthPanel} from "./TruthPanel";
+import {ShopDialog} from "./SettingsDialog";
+import {spotFor} from "./map-geometry";
+import {WorldContext} from "./world";
 
 const view=()=>core.projectGameView(generalFixture(),"player-2");
 const result=(over:Partial<OwnRoundResultView>={}):OwnRoundResultView=>({round:1,combats:[],combatCoins:0,...over});
@@ -27,13 +30,21 @@ describe("decisions of the UX review",()=>{
   const html=renderToStaticMarkup(<MilitaryPanel view={core.projectGameView(soldierFixture(),soldierId)} playerId={soldierId} canProgram pending={false} error="" onSubmit={()=>{}}/>);
   expect(html).toContain("Valider mon action");expect(html).toContain('id="soldier-boost"');expect(html).not.toContain("Confirmer l’attaque renforcée");
  });
- it("lets a protection fall on myself, but never an excluded or a self-forbidden target",()=>{
-  const map=(picking:Picking)=>renderToStaticMarkup(<WorldMap view={view()} playerId="player-2" board={{}} onMove={()=>{}} onOpen={()=>{}} picking={picking}/>);
-  const pawn=(html:string,id:string)=>html.match(new RegExp(`<button[^>]*data-player="${id}"[^>]*>`))![0];
-  const onPick=()=>{};
-  expect(pawn(map({target:"",onPick,self:true}),"player-2")).not.toContain("disabled");
-  expect(pawn(map({target:"",onPick}),"player-2")).toContain("disabled");
-  const used=map({target:"",onPick,excluded:["player-3"]});expect(pawn(used,"player-3")).toContain("disabled");expect(pawn(used,"player-4")).not.toContain("disabled");
+ it("lists every opponent at once, myself only for a protection, and never lets an excluded one be chosen",()=>{
+  const sheet=(pick:Pick)=>renderToStaticMarkup(<TargetSheet view={view()} playerId="player-2" board={{"player-3":spotFor(["NAVAL"],[])}} title="Attaque" pick={pick} onClose={()=>{}}/>);
+  const tile=(html:string,id:string)=>html.split("<button").find(part=>part.includes(`data-target="${id}"`)),pick={target:"",onPick:()=>{}};
+  const html=sheet(pick);expect(html.match(/data-target=/g)).toHaveLength(8);expect(tile(html,"player-2")).toBeUndefined();
+  expect(tile(html,"player-3")).toContain("Mer, selon vous");expect(tile(html,"player-4")).toContain("Armée inconnue");
+  expect(sheet({...pick,self:true}).match(/data-target=/g)).toHaveLength(9);
+  const used=sheet({...pick,excluded:["player-3"]});expect(tile(used,"player-3")).toContain("disabled");expect(tile(used,"player-4")).not.toContain("disabled");
+ });
+ it("takes the Truth one player at a time, with the army of my map already ticked",()=>{
+  const v:GameView={...view(),phase:"TRUTH_PHASE",round:9,truth:{submitted:false}},first=v.players.find(p=>p.id!=="player-2")!;
+  const html=renderToStaticMarkup(<WorldContext.Provider value={{board:{[first.id]:spotFor(["NAVAL"],[])},view:v,playerId:"player-2",power:"",setPower:()=>{}}}><TruthPanel view={v} playerId="player-2" canSubmit pending={false} error="" onSubmit={()=>{}}/></WorldContext.Provider>);
+  expect(html).toContain("Armée reprise de votre carte");expect(html.match(/checked=""/g)).toHaveLength(1);expect(html.match(/<article/g)).toHaveLength(1);
+ });
+ it("sells nothing yet, and says that looks never make anybody stronger",()=>{
+  const html=renderToStaticMarkup(<ShopDialog onClose={()=>{}}/>);expect(html).toContain("aucun article ne rend plus fort");expect(html).toContain("Aucun article en vente");expect(html).not.toContain("€");
  });
 });
 describe("the end of a round",()=>{

@@ -92,7 +92,7 @@ describe("M4.7 A authoritative send, refusal and reconnect", () => {
     expect((await service.execute(envelope))).toMatchObject({ ok: true, duplicate: true });
     const restored = (await service.reconnect(game.id, { playerId: "p1", send: () => {} }))!;
     expect(restored.truth).toEqual({ submitted: true }); expect(canSubmitTruth(restored, "p1")).toBe(false);
-    expect(render(restored)).not.toContain("<select");
+    expect(render(restored)).not.toContain("<input");
     expect(await service.execute({ ...envelope, commandId: "fiction-new-id", expectedGameVersion: restored.gameVersion })).toMatchObject({ ok: false, message: "TRUTH_ALREADY_SUBMITTED" });
     const opponent = (await service.view(game.id, "p2"))!;
     expect(opponent.truth).toEqual({ submitted: false });
@@ -155,23 +155,23 @@ describe("M4.7 A Truth presentation and confidentiality", () => {
     expect(html).toContain("définitives");
     expect(html).toContain("Confirmer et verrouiller mes réponses"); expect(html).toContain("Modifier mes choix");
     const pending = renderToStaticMarkup(<TruthConfirmation view={view} command={command} disabled pending onConfirm={() => {}} onEdit={() => {}} />);
-    expect((pending.match(/disabled=""/g) ?? [])).toHaveLength(2);
+    expect((pending.match(/disabled=""/g) ?? [])).toHaveLength(10);
   });
-  it("renders eight editable opponent pairs with allowed values, no guessed defaults or own target", () => {
+  it("renders one editable opponent at a time with allowed values, no guessed defaults or own target", () => {
     const html = render();
-    expect((html.match(/<select /g) ?? [])).toHaveLength(16);
-    expect(html).not.toContain('id="truth-army-p1"');
-    for (let i = 2; i <= 9; i++) expect(html).toContain(`id="truth-army-p${i}"`);
+    expect((html.match(/type="radio"/g) ?? [])).toHaveLength(12);
+    expect(html).not.toContain("Fiction 1,");
+    for (let i = 2; i <= 9; i++) expect(html).toContain(`Fiction ${i}, à remplir`);
     for (const option of [...truthArmies, ...truthRoles]) expect(html).toContain(`value="${option}"`);
-    expect(html).toContain('<button type="button" disabled="">Vérifier mes huit réponses');
+    expect(html).not.toContain("Vérifier mes huit réponses"); expect(html).toContain("Suivant");
     expect(html).not.toContain("Confirmer et verrouiller mes réponses");
-    expect(html).not.toContain("selected=\"\">LAND");
+    expect(html).not.toContain("checked=");
     expect(render({ ...fixture(), phase: "PREPARATION" })).toBe("");
   });
   it("disables pending controls and replaces the form completely when authoritative lock is restored", () => {
     expect(render(fixture(), true)).toContain('<fieldset class="plain" disabled="">');
     const html = render({ ...fixture(), truth: { submitted: true } });
-    expect(html).toContain("Réponse verrouillée"); expect(html).not.toContain("<select"); expect(html).not.toContain("<button");
+    expect(html).toContain("Réponse verrouillée"); expect(html).not.toContain("<input"); expect(html).not.toContain("<button");
     expect(html).not.toContain("récapitulatif");
   });
   it("never reads extra identity, evaluation or adversary submission fields and keeps the private notebook usable", () => {

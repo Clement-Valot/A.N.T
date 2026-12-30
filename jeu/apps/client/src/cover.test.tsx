@@ -13,7 +13,7 @@ import type {GameView} from "../../../packages/protocol/src/index";
 
 const view=(generated=true)=>core.projectGameView({...domainFixture(),...(generated?{rulesetVersion:PERSONAL_COVER_RULESET_VERSION}:{})},"player-1");
 const render=(v:GameView,pending=false,connected=true)=>renderToStaticMarkup(<CoverPanel view={v} pending={pending} connected={connected} message="" onSubmit={()=>{}}/>);
-const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},setPicking:()=>{},power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
+const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},view:null,playerId:"",power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
 const opened=(v:GameView)=>open("cover-heading",<CoverPanel view={v} pending={false} connected message="" onSubmit={()=>{}}/>);
 describe("141I personal cover UI",()=>{
  it("new policy offers type only, explains hidden value and requires confirmation",()=>{

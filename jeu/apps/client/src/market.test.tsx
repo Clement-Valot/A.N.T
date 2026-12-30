@@ -145,7 +145,7 @@ describe("Step 120 — read-only authoritative Market, without recipe/resource c
   });
   it("displays unavailable personal balances instead of a fabricated zero, even with an own projection",()=>{
     const html=renderToStaticMarkup(<Resources view={view}/>);
-    for(const text of ["Mes ressources","Pièces","Énergie"])expect(html).toContain(text);
+    for(const text of ["Pièces","Énergie"])expect(html).toContain(text);
     expect(html.match(/<strong>\?<\/strong>/g)).toHaveLength(2);
   });
   it("handles an absent private view without showing identities or inferring resources",()=>{

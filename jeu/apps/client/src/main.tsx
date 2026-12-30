@@ -11,8 +11,8 @@ import "./styles.css";
 import {WorldMap} from "./WorldMap";
 import {ProfileDialog} from "./ProfileDialog";
 import {Arrival,useArrival} from "./Arrival";
-import {WorldContext,useBoard,type Picking} from "./world";
-import {Brand,IdentityStrip,ProfileButton,Resources,RoundTrack} from "./GameChrome";
+import {WorldContext,useBoard} from "./world";
+import {Brand,IdentityStrip,ProfileButton,RoundTrack} from "./GameChrome";
 import { initialClientState, sendCommand, isConnectionReplaced } from "./index";
 import type { ClientCommand } from "../../../packages/protocol/src/index";
 import {MarketPowersPanel} from "./MarketPowersPanel";
@@ -48,6 +48,7 @@ import type {ClientState} from "./index";
 import {LobbyScreen} from "./LobbyScreen";
 import {RoundResultsPanel} from "./RoundResultsPanel";
 import {RoundMoment,useRoundMoment} from "./RoundMoment";
+import {SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
 import {playCue,useSound} from "./sound";
 import {SeatMemory,lobbyApi} from "./lobby";
@@ -493,9 +494,8 @@ setConnectedPlayerId("");
   const [board,movePlayer]=useBoard(view,connectedPlayerId);
   const [arrival,announce]=useArrival(view);
   announceRef.current=announce;
-  const [picking,setPicking]=useState<Picking|null>(null);
-  const [power,setPower]=useState(""),[help,setHelp]=useState(false);
-  const world=useMemo(()=>({board,setPicking,power,setPower}),[board,power]);
+  const [power,setPower]=useState(""),[help,setHelp]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
+  const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
   const [sound,setSound]=useSound(!!view);
   const [moment,closeMoment]=useRoundMoment(view,playCue);
   useEffect(()=>{if(arrival)playCue(arrival.kind);},[arrival]);
@@ -504,12 +504,14 @@ setConnectedPlayerId("");
   return (
     <main className={`shell${view?" shell-game":" shell-home"}`}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
+      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
+      {!view&&sheet==="shop"&&<ShopDialog onClose={()=>setSheet("")}/>}
+      {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
       {view&&<RoundMoment view={view} round={moment} onClose={closeMoment}/>}
       <Arrival event={arrival}/>
       <header className="topbar">
         {view?<ProfileButton view={view} onOpen={()=>setProfile(connectedPlayerId)}/>:<Brand/>}
         {view&&<RoundTrack view={view}/>}
-        {view&&<Resources view={view}/>}
         {/* In the sticky bar: the time left stays visible while scrolling and on every tab. */}
         <div className="topbar-side">
           {view&&<DecisionClock view={view}/>}
@@ -523,7 +525,7 @@ setConnectedPlayerId("");
       {!view ? (status==="WAITING_VIEW" ? <>
         <ConnectionWaitingPanel pending={commandRecovery.current.hasPending()} onRetry={connect}/>
         {error&&<p role="alert">Une réponse exploitable n’a pas été reçue. Vous pouvez relancer la connexion.</p>}
-      </> : !tokenForm ? <LobbyScreen api={lobby} memory={seatMemory} connecting={status==="CONNECTING"} connectionError={error} onToken={()=>{setError("");setTokenForm(true);}}
+      </> : !tokenForm ? <LobbyScreen api={lobby} memory={seatMemory} connecting={status==="CONNECTING"} connectionError={error} onToken={()=>{setError("");setTokenForm(true);}} onSettings={()=>setSheet("settings")} onShop={()=>setSheet("shop")}
         onPlay={seat=>{setToken(seat.token);setPlayerId(seat.playerId);connectAs(seat.token,seat.playerId);}}/> :
         <section className="panel main" style={{ marginTop: 16 }}>
           <div className="phase">Accès sécurisé</div>
@@ -612,7 +614,7 @@ setConnectedPlayerId("");
         <WorldContext.Provider value={world}>
         <section className="grid" data-phase={view.phase}>
           <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}/>
-          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picking={picking}/>
+          <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile}/>
           <section className="panel main">
             <PhaseHeader view={view} connected={status==="CONNECTED"} pending={commandRecovery.current.hasPending()}/>
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>

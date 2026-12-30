@@ -14,23 +14,23 @@ const STEPS:[string,GamePhase[]][]=[
 export function Brand(){
   return <img className="logo" src={IMAGES.logo} alt="A.N.T."/>;
 }
-/** Always at hand: my identity, missions, arsenal and notebook. */
+/** Top left, with my resources: my identity, missions, arsenal and notebook are one tap away. */
 export function ProfileButton({view,onOpen}:{view:GameView;onOpen:()=>void}){
-  return <button type="button" className="my-profile" aria-label="Mon profil : identité, missions, arsenal et carnet" onClick={onOpen}><PlayerBadge armies={view.own?[view.own.armyId]:[]}/></button>;
+  return <button type="button" className="my-profile" onClick={onOpen}><span className="sr-only">Mon profil</span><PlayerBadge armies={view.own?[view.own.armyId]:[]}/><Resources view={view}/></button>;
 }
 function Gauge({icon,label,value,max}:{icon:string;label:string;value:number|null|undefined;max?:number}){
   const known=typeof value==="number";
-  return <div className={`gauge gauge-${icon}`} title={max?`${label}, ${max} au maximum`:label}>
+  return <span className={`gauge gauge-${icon}`} title={max?`${label}, ${max} au maximum`:label}>
     <Icon name={icon}/><strong>{known?value:"?"}</strong><span className="gauge-label">{label}</span>
-  </div>;
+  </span>;
 }
 export function Resources({view}:{view:GameView}){
   const own=view.own;
-  return <div className="gauges" role="group" aria-label="Mes ressources">
+  return <span className="gauges">
     <Gauge icon="coin" label="Pièces" value={own?.resources?.coins} max={8}/>
     <Gauge icon="energy" label="Énergie" value={own?.resources?.energy} max={5}/>
     <Gauge icon="pm" label="PM" value={own?.score.totalPM}/>
-  </div>;
+  </span>;
 }
 /** Where we are: nine rounds, and the five steps of a round. */
 export function RoundTrack({view}:{view:GameView}){

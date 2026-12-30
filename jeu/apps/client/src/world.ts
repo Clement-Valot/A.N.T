@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useRef,useState} from "react";
+import {createContext,useState} from "react";
 import type {ArmyId,GameView} from "../../../packages/protocol/src/index";
 import {ARMY_ORDER,HOME,sortArmies,spotFor,type Place} from "./map-geometry";
 
@@ -52,21 +52,9 @@ export function useBoard(view:GameView|null,playerId:string){
   };
   return [board,move] as const;
 }
-/** A step that needs a target borrows the map: one tap on a player chooses them. */
-export type Picking={target:string;onPick:(id:string)=>void;/** A protection may be for myself. */self?:boolean;excluded?:readonly string[]};
-/** power: the one role power being prepared, since several are on screen but only one may borrow the map. */
-export const WorldContext=createContext<{board:Board;setPicking:(picking:Picking|null)=>void;power:string;setPower:(id:string)=>void}>({board:{},setPicking:()=>{},power:"",setPower:()=>{}});
-export function useMapPicking(active:boolean,target:string,onPick:(id:string)=>void,self=false,excluded:readonly string[]=[]){
-  const {board,setPicking}=useContext(WorldContext),pick=useRef(onPick),without=excluded.join(" ");
-  pick.current=onPick;
-  // Only the panel that borrowed the map gives it back: several panels are mounted at once.
-  useEffect(()=>{
-    if(!active)return;
-    setPicking({target,onPick:id=>pick.current(id),self,excluded:without?without.split(" "):[]});
-    return()=>setPicking(null);
-  },[active,target,self,without,setPicking]);
-  return board;
-}
+/** power: the one role power being prepared. view and playerId let any panel open the list of players. */
+type World={board:Board;view:GameView|null;playerId:string;power:string;setPower:(id:string)=>void};
+export const WorldContext=createContext<World>({board:{},view:null,playerId:"",power:"",setPower:()=>{}});
 
 /** What my own notebook and results say about someone. Intelligence can be false: nothing is presented as certain. */
 export function knownAbout(view:GameView,id:string){

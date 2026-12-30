@@ -46,7 +46,7 @@ describe("lobby client",()=>{
     expect(room(lobby(8))).toMatch(/disabled=""[^>]*>Lancer la partie/);
   });
   it("adapts the home screen to an invitation",()=>{
-    const home=(invited:string)=>renderToStaticMarkup(<LobbyHome invited={invited} last={null} busy={false} error="" onCreate={nothing} onJoin={nothing} onResume={nothing} onToken={nothing}/>);
+    const home=(invited:string)=>renderToStaticMarkup(<LobbyHome invited={invited} last={null} busy={false} error="" onCreate={nothing} onJoin={nothing} onResume={nothing} onToken={nothing} onSettings={nothing} onShop={nothing}/>);
     expect(home("")).toContain("Créer une partie");expect(home("ABC234")).toContain("Rejoindre la partie");
   });
 });

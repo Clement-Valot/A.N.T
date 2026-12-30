@@ -3,7 +3,7 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {describe,it,expect} from "vitest";
 import * as core from "../../../packages/game-core/src/index";
 import {soldierFixture,soldierId} from "../../server/src/soldier141.fixture";
-import {ArsenalPanel,DossierPanel,Resources,RoundTrack} from "./GameChrome";
+import {ArsenalPanel,DossierPanel,ProfileButton,Resources,RoundTrack} from "./GameChrome";
 import {WorldMap} from "./WorldMap";
 import {boardArmy,place,readBoard} from "./world";
 import {armiesAt,settle,spotFor} from "./map-geometry";
@@ -58,7 +58,7 @@ describe("écran de jeu permanent",()=>{
     for(const phase of ["PREPARATION","MARKET","MILITARY_PROGRAMMING","ACCUSATION_WINDOW","TRUTH_PHASE"] as const){v.phase=phase;v.decisionDeadline={phase,round:v.round,expiresAt:new Date(Date.now()+15_000).toISOString()};
     expect(renderToStaticMarkup(<DecisionClock view={v}/>)).toMatch(/0:1[45]/);}
   });
-  const map=(v:ReturnType<typeof view>,board:React.ComponentProps<typeof WorldMap>["board"]={},picking:React.ComponentProps<typeof WorldMap>["picking"]=null)=>renderToStaticMarkup(<WorldMap view={v} playerId={soldierId} board={board} onMove={()=>{}} onOpen={()=>{}} picking={picking}/>);
+  const map=(v:ReturnType<typeof view>,board:React.ComponentProps<typeof WorldMap>["board"]={})=>renderToStaticMarkup(<WorldMap view={v} playerId={soldierId} board={board} onMove={()=>{}} onOpen={()=>{}}/>);
   const pawn=(html:string,id:string)=>html.split("<button").find(part=>part.includes(`data-player="${id}"`))!;
   it("la carte me place dans mon armée et laisse les autres sans armée tant que je n’ai rien décidé",()=>{
     const v=view(),html=map(v);expect(pawn(html,soldierId)).toContain(`data-armies="${v.own!.armyId}"`);
@@ -66,9 +66,9 @@ describe("écran de jeu permanent",()=>{
     const id=v.players.find(p=>p.id!==soldierId)!.id;expect(pawn(map(v,{[id]:spotFor(["NAVAL"],[])}),id)).toContain('data-armies="NAVAL"');
     expect(pawn(map(v,{[id]:spotFor(["NAVAL","AIR"],[])}),id)).toContain("Air ou Mer");
   });
-  it("la carte ne permet jamais de se viser soi-même",()=>{
-    const picking={target:"",onPick:()=>{}};expect(pawn(map(view(),{},picking),soldierId)).toContain("disabled");
-    expect(map(view(),{},picking).match(/disabled/g)).toHaveLength(1);
+  it("mon profil réunit mon insigne, mes pièces et mon énergie dans un seul bouton",()=>{
+    const v=view();v.own!.resources={coins:4,energy:2};const html=renderToStaticMarkup(<ProfileButton view={v} onOpen={()=>{}}/>);
+    expect(html.match(/<button/g)).toHaveLength(1);for(const text of ["Mon profil","<strong>4</strong>","<strong>2</strong>","Pièces","Énergie"])expect(html).toContain(text);
   });
   it("un joueur posé près d’une frontière reste entre deux armées",()=>{
     expect(armiesAt(.5,.2)).toEqual(["AIR"]);expect(armiesAt(.1,.75)).toEqual(["NAVAL"]);expect(armiesAt(.9,.8)).toEqual(["LAND"]);expect(armiesAt(.1,.45)).toEqual(["AIR","NAVAL"]);

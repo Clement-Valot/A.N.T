@@ -12,10 +12,10 @@ import {CommandRecovery,sendRecoverableCommand} from "./command-recovery";
 import {initialClientState} from "./index";
 const view=()=>core.projectGameView(disinformationFixture(),"player-1");
 const render=(v:GameView,pending=false,connected=true)=>renderToStaticMarkup(<DisinformationPanel view={v} playerId="player-1" pending={pending} connected={connected} message="" onSubmit={()=>{}}/>);
-const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},setPicking:()=>{},power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
+const open=(id:string,node:React.ReactNode)=>renderToStaticMarkup(<WorldContext.Provider value={{board:{},view:null,playerId:"",power:id,setPower:()=>{}}}>{node}</WorldContext.Provider>);
 describe("141J adverse UI uses own authoritative capability",()=>{
  it("offers other players and type, never an identity guess, and requires confirmation",()=>{
-  const v=view(),html=open("disinformation-heading",<DisinformationPanel view={v} playerId="player-1" pending={false} connected message="" onSubmit={()=>{}}/>);expect(html).toContain("Touchez votre cible sur la carte");expect(html).toContain('name="disinformation-type"');expect(html).not.toContain('disinformation-value');expect(html).toMatch(/disabled=""[^>]*>Confirmer la désinformation/);expect(render(v)).not.toContain("Confirmer la désinformation");
+  const v=view(),html=open("disinformation-heading",<DisinformationPanel view={v} playerId="player-1" pending={false} connected message="" onSubmit={()=>{}}/>);expect(html).toContain("Choisissez votre cible");expect(html).toContain('name="disinformation-type"');expect(html).not.toContain('disinformation-value');expect(html).toMatch(/disabled=""[^>]*>Confirmer la désinformation/);expect(render(v)).not.toContain("Confirmer la désinformation");
   expect(disinformationCommand(v,"player-1","player-2","ARMY")).toEqual({type:"DOUBLE_AGENT_DISINFORMATION",payload:{targetPlayerId:"player-2",intelType:"ARMY"}});expect(disinformationCommand(v,"player-1","player-2","ROLE")!.type).toBe("DOUBLE_AGENT_DISINFORMATION");
  });
  it.each([RULESET_VERSION,PERSONAL_COVER_RULESET_VERSION])("keeps %s UI unchanged and never silently sends the new contract",version=>{
