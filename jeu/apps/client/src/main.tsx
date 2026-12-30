@@ -448,7 +448,7 @@ setConnectedPlayerId("");
           if(recovered&&(recoveryAction==="PROGRAM_MILITARY"||recoveryAction==="SOLDIER_BOOSTED_ATTACK")){
             setMarketPassPending(marketGuard.current.isPending()||commandRecovery.current.hasPending());
             setMilitaryPending(false);
-            if(received.status!=="stale")setMilitaryError(message.result.ok?"Programmation acceptée.":militaryErrorMessage(message.result.message));
+            if(received.status!=="stale")setMilitaryError(message.result.ok?"":militaryErrorMessage(message.result.message));
           }
           if(recovered&&recoveryAction&&isMarketPower({type:recoveryAction} as ClientCommand)&&received.status!=="stale")setPowerMessage(message.result.ok?"C’est enregistré.":powerError(message.result.code==="VERSION_CONFLICT"?"VERSION_CONFLICT":message.result.message));
           const marketResult=recovered?marketGuard.current.settle(message.result.commandId,message.result.ok):null;
