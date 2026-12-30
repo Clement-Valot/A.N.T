@@ -56,7 +56,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   });
   it("shows current projected price, PM, recipe and selected stacks without a definitive result",()=>{
     const v=fixture(),d=toggleMarketStack(choose(v),v,"self","real-stack-a"),html=summary(v,d);
-    for(const text of ["Arme proposée","2 pièces","3 PM","famille AIR","Sommet A","Acheter cette carte"])expect(html).toContain(text);
+    for(const text of ["Arme proposée","2 pièces","3 PM","1 composant Air","Sommet A","Acheter cette carte"])expect(html).toContain(text);
     expect(html).toContain("checked");expect(html).toContain("disabled");expect(html).not.toContain("Construction valide");
     expect(v.own!.resources).toEqual({coins:4,energy:2});
   });
@@ -65,7 +65,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
     const r:MarketRecipeView={branches:kind==="Jugement Dernier"?[{requirements:[{kind:"EACH_ARMY_WEAPON"}]}]:[{requirements:[{kind:"ACTIVE_CARD",tier:"COMPONENT",family:"UNIVERSAL"}]},{requirements:[{kind:"SAME_FAMILY_WEAPONS",count:2}]}],distinctActiveCards:true,universalMatches:["AIR","NAVAL","LAND"]};
     card.recipe=r;card.families=["UNIVERSAL"];card.name=kind;
     const html=summary(v,choose(v));expect(html).toContain(kind);
-    expect(html).toContain(kind==="Jugement Dernier"?"3 armes actives distinctes":">OU<");expect(html).toContain("UNIVERSAL peut remplacer");
+    expect(html).toContain(kind==="Jugement Dernier"?"3 armes : une Air, une Naval et une Terre.":">OU<");expect(html).toContain("Une construction universelle peut remplacer Air, Naval, Terre.");
   });
   it("allows a draft with unknown resources without pretending the purchase is affordable",()=>{
     const v=fixture();delete v.own!.resources;
@@ -100,7 +100,7 @@ describe("Step 123 — local preparation only with real projected identifiers",(
   it("supports legacy views with unavailable recipes and piles",()=>{
     const v=fixture();delete v.ownStacks;delete v.market!.rows[0]!.slots[0]!.recipe;
     const html=summary(v,choose(v));expect(html).toContain("Arsenal indisponible");expect(html).toContain("Données de recette indisponibles");
-    v.ownStacks=[];expect(summary(v,choose(v))).toContain("Votre arsenal est vide");
+    v.ownStacks=[];expect(summary(v,choose(v))).not.toContain("Constructions à utiliser");
   });
   it("does not offer a Mechanic bypass without authoritative charges",()=>{
     const v=fixture();v.own!.roleId="MECHANIC";const html=summary(v,choose(v));

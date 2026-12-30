@@ -80,7 +80,7 @@ test('real React official Market, recovery and unique active tab',async({browser
       await expect(p.getByRole('heading',{name:'Marché',exact:true})).toBeVisible();return p;
     };
     const snap=async(p,name)=>{
-      if(name==='05-refus')await p.getByText('Les piles proposées ne satisfont pas la recette.',{exact:true}).scrollIntoViewIfNeeded();
+      if(name==='05-refus')await p.getByText('Ces constructions ne permettent pas d’acheter cette carte.',{exact:true}).scrollIntoViewIfNeeded();
       if(name==='07-reconnexion')await p.locator('.topbar').scrollIntoViewIfNeeded();
       await p.screenshot({path:join(screenshots,name+'.png'),fullPage:true});
       if(['01-marche-initial','05-refus','06-ingredients','07-reconnexion'].includes(name))await p.screenshot({path:join(screenshots,name+'-viewport.png')});
@@ -138,7 +138,7 @@ test('real React official Market, recovery and unique active tab',async({browser
     await page.close();
     await card(replacement,pair.weapon.name).getByRole('button',{name:'Préparer cette carte'}).click();
     await replacement.getByRole('button',{name:'Confirmer l’achat et la construction',exact:true}).click();
-    await expect(replacement.getByText('Les piles proposées ne satisfont pas la recette.',{exact:true})).toBeVisible();await snap(replacement,'05-refus');
+    await expect(replacement.getByText('Ces constructions ne permettent pas d’acheter cette carte.',{exact:true})).toBeVisible();await snap(replacement,'05-refus');
     const refused=receipts.findLast(r=>!r.ok&&r.message==='INVALID_RECIPE');expect(refused.view.ownStacks[0].activeCard.instanceId).toBe(pair.component.instanceId);
     await replacement.locator('.market-preparation input[type=checkbox]').check();await snap(replacement,'06-ingredients');await fits(replacement);
     const purchaseCount=outgoing.filter(e=>e.command.type==='PURCHASE_MARKET').length;

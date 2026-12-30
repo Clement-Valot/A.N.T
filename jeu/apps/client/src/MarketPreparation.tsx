@@ -4,6 +4,7 @@ import {MarketRecipe} from "./MarketRecipe";
 import {selectedMarketCard,type MarketDraft} from "./market-draft";
 import {MechanicChoice} from "./MechanicMarket";
 import {familyLabel,tierLabel} from "./labels";
+import {missingText,payments,purchaseBlock} from "./recipe-match";
 
 export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,onConfirm,canConfirm=false,pending=false,onMechanicChange}:{
   view:GameView;draft:MarketDraft;disabled:boolean;onToggleStack:(id:string)=>void;onCancel:()=>void;
@@ -12,14 +13,19 @@ export function MarketPreparation({view,draft,disabled,onToggleStack,onCancel,on
 }){
   const card=selectedMarketCard(view,draft);
   if(!card)return draft.notice?<p className="market-notice" role="status">{draft.notice}</p>:null;
+  const ignored=draft.mechanicBypassRequirementIndex,block=purchaseBlock(view,draft),ways=payments(card,view.ownStacks,ignored);
+  // Only the constructions that can pay for this card, plus anything already ticked.
+  const usable=view.ownStacks?.filter(s=>!ways||ways.some(way=>way.includes(s.id))||draft.stacks.some(x=>x.id===s.id))??[];
+  const advice=block==="missing"?missingText(card,view.ownStacks,ignored):block==="coins"?"Vous n’avez pas assez de pièces.":block==="choose"?"Choisissez ce que vous utilisez.":"";
   return <section className="market-preparation" aria-labelledby="market-preparation-heading">
     {draft.notice&&<p className="market-notice" role="status">{draft.notice}</p>}
     <h3 id="market-preparation-heading">{card.name} <span className="market-price">{Number.isFinite(card.cost)?`${card.cost} pièce${card.cost>1?"s":""}`:"Coût indisponible"} · {Number.isFinite(card.pm)?`${card.pm} PM`:"PM indisponibles"}</span></h3>
+    {advice&&<p className="market-advice" role="status">{advice}</p>}
     <MarketRecipe key={card.instanceId} recipe={card.recipe}/>
-    {card.recipe!==null&&<fieldset disabled={disabled}>
-      <legend className={view.ownStacks?.length===0?"sr-only":undefined}>Constructions à utiliser</legend>
-      {!view.ownStacks?<p>Arsenal indisponible.</p>:view.ownStacks.length===0?<p>Votre arsenal est vide : cette carte demande d’abord une autre construction.</p>:
-        <div className="stack-picker">{view.ownStacks.map(stack=><label className={`market-stack family-${stack.activeCard.families[0]??"UNIVERSAL"}`} key={stack.id}>
+    {card.recipe!==null&&(!view.ownStacks||usable.length>0)&&<fieldset disabled={disabled}>
+      <legend>Constructions à utiliser</legend>
+      {!view.ownStacks?<p>Arsenal indisponible.</p>:
+        <div className="stack-picker">{usable.map(stack=><label className={`market-stack family-${stack.activeCard.families[0]??"UNIVERSAL"}`} key={stack.id}>
           <input type="checkbox" checked={draft.stacks.some(s=>s.id===stack.id)} onChange={()=>onToggleStack(stack.id)}/>
           <span><strong>{stack.activeCard.name}</strong><br/><span className="stack-kind">{tierLabel(stack.activeCard.tier)} · {stack.activeCard.families.map(familyLabel).join(" / ")} · </span>{stack.totalPM} PM{stack.sabotaged?" · Sabotée":""}</span>
         </label>)}</div>}

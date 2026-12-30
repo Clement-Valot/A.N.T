@@ -117,6 +117,6 @@ describe("Step 131 — authoritative mechanic purchase, recovery and restoration
     const result=await service.execute({gameId:g.id,playerId:"self",commandId:"normal-component",expectedGameVersion:g.version,command:{type:"PURCHASE_MARKET",payload:{tier:"COMPONENT",slotIndex:0,prerequisiteStackIds:[]}}});
     expect(result.ok).toBe(true);expect(result.view!.own!.resources!.coins).toBe(4);
     expect(result.view!.own!.mechanic).toEqual({bypassCharges:1,componentDiscountsRemaining:1});
-    expect(marketCommandError("INVALID_RECIPE_WITH_BYPASS")).toContain("exigences restantes");
+    expect(marketCommandError("INVALID_RECIPE_WITH_BYPASS")).toContain("même avec votre pouvoir");
   });
 });

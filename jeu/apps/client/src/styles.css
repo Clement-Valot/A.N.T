@@ -574,3 +574,4 @@ button:not(.secondary,:disabled){box-shadow:none}
 .dossier .role-guide,.help-role .role-guide{margin-top:12px}
 @media(max-width:700px){.role-recall{min-height:40px;padding:8px 14px}.role-recall span{display:none}.grid[data-phase=PREPARATION]:not(:has(.power-card-open))>.main{max-height:58%}}
 @media(max-width:700px){[data-layout=dock][data-phase=PREPARATION]>.main>.stage-decision{display:contents}[data-layout=dock][data-phase=PREPARATION] .stage-decision>.action-bar{position:sticky;bottom:-10px;z-index:3;padding:8px 0 10px;background:var(--bg);flex:1 1 100%}}
+.market-advice{margin:4px 0;font-weight:700;color:var(--signal)}

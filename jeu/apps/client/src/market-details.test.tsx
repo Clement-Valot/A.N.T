@@ -58,35 +58,35 @@ describe("Step 122 — personal balances and structured recipe presentation",()=
   });
   it("renders a simple recipe in a closed native disclosure without feasibility calculations",()=>{
     const html=render(withRecipe(recipe([{requirements:[{kind:"ACTIVE_CARD",tier:"COMPONENT",family:"NAVAL"}]}])));
-    expect(html).toContain('<details class="market-recipe">');expect(html).toContain("1 possibilité");
-    expect(html).toContain("1 composant actif — famille NAVAL");expect(html).not.toContain("<details open");expect(html).not.toContain("Constructible");
+    expect(html).toContain('<details class="market-recipe">');expect(html).toContain("Ce qu’il faut pour la construire</summary>");
+    expect(html).toContain("1 composant Naval");expect(html).not.toContain("<details open");expect(html).not.toContain("Constructible");
   });
   it("separates complete alternatives with OU, preserving all ingredients",()=>{
     const html=render(withRecipe(recipe([
       {requirements:[{kind:"ACTIVE_CARD",tier:"HEAVY_WEAPON"},{kind:"ACTIVE_CARD",tier:"COMPONENT"}]},
       {requirements:[{kind:"SAME_FAMILY_WEAPONS",count:2}]}
     ])));
-    expect(html).toContain("2 alternatives");expect(html.match(/>OU</g)).toHaveLength(1);
-    for(const text of ["1 arme lourde active","1 composant actif","2 armes actives de même famille"])expect(html).toContain(text);
+    expect(html).toContain("2 possibilités");expect(html.match(/>OU</g)).toHaveLength(1);
+    for(const text of ["1 arme lourde, de n’importe quelle armée","1 composant, de n’importe quelle armée","2 armes de même famille"])expect(html).toContain(text);
   });
   it("uses the projected UNIVERSAL matching metadata and family requirement",()=>{
     const r=recipe([{requirements:[{kind:"ACTIVE_CARD",tier:"WEAPON",family:"UNIVERSAL"}]}]);r.universalMatches=["AIR","LAND"];
-    const html=render(withRecipe(r));expect(html).toContain("famille UNIVERSAL");
-    expect(html).toContain("UNIVERSAL peut remplacer AIR, LAND, sans réutiliser une carte.");expect(html).not.toContain("NAVAL");
+    const html=render(withRecipe(r));expect(html).toContain("1 arme Universel");
+    expect(html).toContain("Une construction universelle peut remplacer Air, Terre.");expect(html).not.toContain("NAVAL");
   });
   it("renders EACH_ARMY_WEAPON as three distinct army assignments without a name lookup",()=>{
     const r=recipe([{requirements:[{kind:"EACH_ARMY_WEAPON"}]}]);
     for(const name of ["Jugement Dernier","Nom quelconque"]){
-      const html=render(withRecipe(r,name));expect(html).toContain("3 armes actives distinctes : une pour AIR, une pour NAVAL et une pour LAND.");
-      expect(html).toContain("Une même carte ne peut pas être utilisée deux fois.");
+      const html=render(withRecipe(r,name));expect(html).toContain("3 armes : une Air, une Naval et une Terre.");
+      expect(html).toContain("Une même construction ne compte qu’une fois.");
     }
-    expect(render(withRecipe(undefined,"Jugement Dernier"))).not.toContain("3 armes actives");
+    expect(render(withRecipe(undefined,"Jugement Dernier"))).not.toContain("3 armes :");
   });
   it("renders an explicit three-slot recipe without merging its ingredients",()=>{
     const html=render(withRecipe(recipe([{requirements:[
       {kind:"ACTIVE_CARD",tier:"WEAPON",family:"AIR"},{kind:"ACTIVE_CARD",tier:"WEAPON",family:"NAVAL"},{kind:"ACTIVE_CARD",tier:"WEAPON",family:"LAND"}
     ]}])));
-    expect(html.match(/<li>/g)).toHaveLength(3);expect(html).toContain("carte active distincte");
+    expect(html.match(/<li>/g)).toHaveLength(3);expect(html).toContain("ne compte qu’une fois");
   });
   it("keeps locked categories and empty slots distinct from unavailable recipes",()=>{
     const g=fixture();g.market!.rows[0]!.locked=true;const locked=render(g);

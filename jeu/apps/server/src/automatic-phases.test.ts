@@ -249,7 +249,7 @@ describe("M4.6 A automatic round transitions", () => {
     for(const key of ["score","missions","missionDraft","missionProgress","intelNotebook"] as const)expect(restored.private[key]).toEqual(p.private[key]);
     expect(restored.stacks).toEqual(p.stacks);expect(restored.constructedCardCount).toBe(1);
     expect(next.cards).toBe(game.cards);expect(next.intel).toBe(game.intel);expect(next.accusations).toBe(game.accusations);
-    expect(next.processedCommands).toEqual(["previous"]);expect(next.priorityOrder).toEqual(game.priorityOrder);
+    expect(next.processedCommands).toEqual(["previous"]);expect(next.priorityOrder).toEqual([...game.priorityOrder.slice(1),game.priorityOrder[0]]);
     expect(next.market.passedPlayerIds).toEqual([]);expect(next.market.activePlayerIndex).toBe(0);
   });
 

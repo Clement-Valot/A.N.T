@@ -25,7 +25,7 @@ export function reconcileMarketDraft(draft:MarketDraft,view:GameView,playerId:st
   if(draft.card&&!selectedMarketCard(view,draft))return {...emptyMarketDraft(view,playerId),notice:"Préparation annulée : la carte n’est plus visible à cet emplacement."};
   if(draft.mechanicBypassRequirementIndex!==undefined&&(!mechanicChargeAvailable(view)||!mechanicPositions(selectedMarketCard(view,draft)).includes(draft.mechanicBypassRequirementIndex)))return {...draft,mechanicBypassRequirementIndex:undefined,notice:"Mode Mécanicien annulé : charge ou exigence indisponible. Vérifiez votre préparation."};
   const stacks=draft.stacks.filter(s=>view.ownStacks?.some(current=>current.id===s.id&&fingerprint(current)===s.fingerprint));
-  return stacks.length===draft.stacks.length?draft:{...draft,stacks,notice:"Préparation mise à jour : une pile sélectionnée a disparu ou a changé. Vérifiez votre choix."};
+  return stacks.length===draft.stacks.length?draft:{...draft,stacks,notice:"Préparation mise à jour : une construction choisie a disparu ou a changé. Vérifiez votre choix."};
 }
 export function chooseMarketCard(draft:MarketDraft,view:GameView,playerId:string,selection:MarketCardSelection):MarketDraft {
   const current=reconcileMarketDraft(draft,view,playerId);

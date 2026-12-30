@@ -46,11 +46,11 @@ export class MarketCommandGuard {
 export function marketCommandError(code:string):string {
   const messages:Record<string,string>={
     NO_CHARGES:"Aucune charge de Mécanicien disponible : aucun achat accepté.",ROLE_NOT_ALLOWED:"Ce pouvoir est réservé au Mécanicien.",
-    INVALID_RECIPE_WITH_BYPASS:"Les piles proposées ne satisfont pas les exigences restantes du contournement.",
+    INVALID_RECIPE_WITH_BYPASS:"Il manque encore une construction, même avec votre pouvoir.",
     MECHANIC_BYPASS_TIER_NOT_ALLOWED:"Le contournement est réservé aux armes et armes lourdes.",NO_RECIPE_TO_BYPASS:"Aucune recette à contourner sur cette carte.",
-    INSUFFICIENT_COINS:"Pièces insuffisantes : aucun achat accepté.",INVALID_RECIPE:"Les piles proposées ne satisfont pas la recette.",
-    STACK_NOT_OWNED:"Une pile proposée n’est plus disponible.",DUPLICATE_STACK:"Une même pile ne peut pas être proposée deux fois.",
-    DUPLICATE_CARD_INSTANCE:"Les piles proposées partagent une même carte physique.",EMPTY_MARKET_SLOT:"Cette carte n’est plus disponible à cet emplacement.",
+    INSUFFICIENT_COINS:"Pièces insuffisantes : aucun achat accepté.",INVALID_RECIPE:"Ces constructions ne permettent pas d’acheter cette carte.",
+    STACK_NOT_OWNED:"Une construction choisie n’est plus disponible.",DUPLICATE_STACK:"Une même construction ne compte qu’une fois.",
+    DUPLICATE_CARD_INSTANCE:"Une même carte ne peut pas servir deux fois.",EMPTY_MARKET_SLOT:"Cette carte n’est plus disponible à cet emplacement.",
     MARKET_ROW_LOCKED:"Cette catégorie est encore verrouillée.",NOT_MARKET_TURN:"Ce n’est plus votre tour au Marché.",INVALID_PHASE:"La phase ne permet plus cet achat.",
     VERSION_CONFLICT:"La vue a changé. Vérifiez votre préparation avant de confirmer à nouveau.",CONCURRENT_COMMAND_CONFLICT:"Une autre action a été enregistrée. Vérifiez la vue actualisée."
   };

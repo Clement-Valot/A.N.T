@@ -116,6 +116,8 @@ describe("Step 117 — internal local creation and immutable snapshot selection"
     while(game.phase==="MARKET")game=passMarket(game,game.priorityOrder[game.market.activePlayerIndex]!);
     game=enterMarket(atRound(restore(game),2));
     expect(game.market.rows).toEqual(unsold);
+    // The Market order turns: the first buyer is last in round 2.
+    while(game.priorityOrder[game.market.activePlayerIndex]!==buyer)game=passMarket(game,game.priorityOrder[game.market.activePlayerIndex]!);
     const weaponIndex=game.market.rows[1]!.slots.findIndex(s=>game.cards.instances[s.cardInstanceId!]!.definitionId==="ant_weapon_chasseur_intercepteur");
     const weaponId=game.market.rows[1]!.slots[weaponIndex]!.cardInstanceId!;
     const beforeCoins=game.players[buyer]!.resources.coins;

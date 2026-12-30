@@ -142,11 +142,13 @@ export function selectMissionDraft(game:GameState,playerId:PlayerId,missionIds:M
   return g;
 }
 
+/** Market order: drawn once, then the first player goes last at each new round. */
+const rotatedOrder=(order:PlayerId[],round:number):PlayerId[]=>round>1?[...order.slice(1),...order.slice(0,1)]:order;
 export function beginRound(game:GameState):GameState {
   if(game.phase!=="ROUND_START")throw new Error("INVALID_PHASE"); const round=game.round+1; if(round>DEFAULT_SETTINGS.rounds)throw new Error("ROUND_LIMIT_REACHED");
   const players=Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,{...p,resources:{...p.resources,coins:Math.min(DEFAULT_SETTINGS.maxCoins,p.resources.coins+DEFAULT_SETTINGS.roundCoinIncome),energy:Math.min(DEFAULT_SETTINGS.maxEnergy,p.resources.energy+DEFAULT_SETTINGS.roundEnergyIncome),committedEnergy:0,combatCoinDeltaThisRound:0},private:{...p.private,preparation:{ready:false},role:{...p.private.role,soldierBoostUsedThisRound:false,diplomatProtectedPlayerId:undefined,saboteurUsedThisRound:false,saboteurMilitaryDecision:undefined,generalOrderThisRound:undefined,generalCommandAwardedThisRound:false},intelRole:{...p.private.intelRole,spyUsedThisRound:false,spyProtectedPlayerId:undefined,spyProtectionConsumed:false,spyClandestinePlanned:undefined,doubleAgentCoverUsedThisRound:false,coverType:undefined,coverValue:undefined,coverConsumed:false,disinformationTargetPlayerId:undefined,disinformationType:undefined,disinformationValue:undefined,disinformationConsumed:false},marketRole:{...p.private.marketRole,strategistUsedThisRound:false,plannedCardInstanceId:undefined,saboteurUsedThisRound:false},military:{locked:false,action:undefined},accusation:{submitted:false},strategistIntervention:{...p.private.strategistIntervention,respondedThisRound:false,cancelledAttackPlayerId:undefined}}}]));
   const shape=MARKET_SLOTS_BY_ROUND(round); const rows=game.market.rows.map(r=>fillRow(r,shape[r.tier]));
-  return observeMarketRoundChange(game,bump(game,{phase:"PREPARATION",round,players,market:{...game.market,rows,activePlayerIndex:0,passedPlayerIds:[],playerSabotages:game.market.playerSabotages.filter(x=>!x.consumed&&x.round>=round)}}));
+  return observeMarketRoundChange(game,bump(game,{phase:"PREPARATION",round,players,priorityOrder:rotatedOrder(game.priorityOrder,round),market:{...game.market,rows,activePlayerIndex:0,passedPlayerIds:[],playerSabotages:game.market.playerSabotages.filter(x=>!x.consumed&&x.round>=round)}}));
 }
 
 /** Intel Officer: once per game, during Preparation, replace one uncompleted kept mission with a compatible mission. */

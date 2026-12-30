@@ -105,6 +105,8 @@ describe("Step 119 — isolated official Market through real SQL adapter/service
       for(const p of Object.values(game.players))game=await execute(p.id,{type:"PASS_PREPARATION",payload:{}});
       expect(game.phase).toBe("MARKET");
       if(round===1||round===2){
+        // The Market order turns: the first buyer is last in round 2.
+        while(game.priorityOrder[game.market.activePlayerIndex]!==buyer)game=await execute(game.priorityOrder[game.market.activePlayerIndex]!,{type:"PASS_MARKET",payload:{}});
         const tier=round===1?"COMPONENT":"WEAPON",row=game.market.rows.find(r=>r.tier===tier)!;
         const slotIndex=row.slots.findIndex(s=>{
           const d=def(s.cardInstanceId!);
