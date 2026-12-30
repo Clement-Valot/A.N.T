@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.5-R5 : robots et joueur parti
+
+Approuvé par l’utilisateur (numéros 9 et 11 de la liste). Les robots (`auto-brain.ts`) ne lisent que leur propre `GameView`. Ils choisissent des missions atteignables, estiment ce qu’une carte ouvre ensuite, utilisent leur rôle, évitent un allié connu et tiennent compte des alliances promises. Une personne déconnectée depuis 60 s est remplacée par la même logique, sans ses pouvoirs à usage limité, tant qu’au moins une autre personne est présente. Si plus personne n’est là, seules les échéances font avancer la partie, comme avant.
+
 ## 2026-12-30 — M5.5-R4 : règles rééquilibrées (`rebalanced`)
 
 Approuvé par l’utilisateur (« Tu peux valider toutes tes recommandations »). Seules les parties créées ensuite les ont ; les anciennes gardent leurs règles.

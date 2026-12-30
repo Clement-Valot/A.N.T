@@ -1,5 +1,6 @@
 import {afterEach,describe,expect,it} from "vitest";
 import type {GameState} from "../../../packages/game-core/src/index";
+import * as core from "../../../packages/game-core/src/index";
 import type {ClientCommand} from "../../../packages/protocol/src/index";
 import {startPersistentServer,type PersistentServerOptions,type ServerLock} from "./persistent-server";
 import type {Lobby} from "./lobby";
@@ -65,6 +66,7 @@ describe("persistent server: saved games with running deadlines",()=>{
   }
   expect(await state(db)).toMatchObject({phase:"GAME_ENDED",round:9,deadlines:{window:null}});
   expect([...phases].sort()).toEqual(["MARKET","MILITARY_PROGRAMMING","MISSION_DRAFT","PREPARATION","TRUTH_PHASE"]);
+  await clock.advance(1_000,()=>server.idle());
   expect(clock.tasks.size).toBe(0);
  },30_000);
 
@@ -233,6 +235,21 @@ describe("lobby",()=>{
   await post(server,`/lobby/${code}/leave`,{},host.token);
   const left=(await post(server,`/lobby/${code}/state`,{},bob.token)).body;expect(left.hostId).toBe("player-2");
   await post(server,`/lobby/${code}/leave`,{},zoe.token);await post(server,`/lobby/${code}/leave`,{},bob.token);expect(db.lobbies.size).toBe(0);
+ });
+ it("plays for a person who left, after a minute, until they come back",async()=>{
+  const db=new FakeDatabase(),clock=new ControlledClock(),server=await start(db,clock);await server.createGame("game");
+  for(const p of Object.keys((await state(db)).players))await server.service.setConnected("game",p,true);
+  await server.idle();await server.service.setConnected("game","player-2",false);
+  const locked=async(p:string)=>(await state(db)).players[p]!.private.missionDraft.locked;
+  await clock.advance(58_000,()=>server.idle());expect(await locked("player-2")).toBe(false);
+  for(let i=0;i<6;i++)await clock.advance(1_000,()=>server.idle());expect(await locked("player-2")).toBe(true);expect(await locked("player-1")).toBe(false);
+  await server.service.setConnected("game","player-2",true);
+  for(const p of ["player-1","player-3","player-4","player-5","player-6","player-7","player-8","player-9"])await send(server,db,p,{type:"SELECT_MISSIONS",payload:{missionIds:core.projectGameView(await state(db),p).own!.missionDraft.offered.slice(0,2).map(m=>m.id)}});
+  await clock.advance(5_000,()=>server.idle());const back=await state(db);
+  expect(back.phase).toBe("PREPARATION");expect(back.players["player-2"]!.private.preparation.ready).toBe(core.nothingToPrepare(back.players["player-2"]!));
+  // Nobody left at all: the game keeps its deadlines and does not run away.
+  for(const p of Object.keys(back.players))await server.service.setConnected("game",p,false);
+  await clock.advance(30_000,()=>server.idle());expect((await state(db)).phase).toBe("PREPARATION");
  });
  it("plays a whole game with one absent person and eight automatic players, across restarts",async()=>{
   const db=new FakeDatabase(),clock=new ControlledClock();let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};

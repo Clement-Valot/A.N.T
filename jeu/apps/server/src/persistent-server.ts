@@ -118,7 +118,7 @@ export async function startPersistentServer(options:PersistentServerOptions){
    const game=newGame(gameId);
    const {links,sessions}=await newLinks(Object.keys(game.players));
    await store.create(game,sessions);
-   scheduler.track(gameId);
+   scheduler.track(gameId);robots.track(gameId,game.autoPlayerIds??[]);
    return links;
   },
   /** Revokes the previous links of this game for future connections. */

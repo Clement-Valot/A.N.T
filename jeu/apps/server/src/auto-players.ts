@@ -1,32 +1,12 @@
-/** Automatic players: they only see their own GameView and use the same commands
- * as people, so they can neither cheat nor bypass a rule. Simple play, for trials. */
-import type {CardTier,ClientCommand,GameId,GameView,MarketCardView,OwnStackView,PlayerId} from "../../../packages/protocol/src/index";
+/** Automatic players: they take their seats' turns at a pace people can follow.
+ * What they decide is in auto-brain.ts. */
+import type {GameId,GameView,PlayerId} from "../../../packages/protocol/src/index";
 import type {Saying} from "../../../packages/protocol/src/talk";
-import {ARMIES,SOLDIER_ROLE,SPECIAL_ROLES} from "../../../packages/game-data/src/index";
+import {ARMIES} from "../../../packages/game-data/src/index";
+import {autoDecision,pick,type Random,type RobotWord} from "./auto-brain";
 import type {AuthoritativeGameService,GameRepository} from "./index";
 import type {Clock} from "./timeouts";
 
-type Random=()=>number;
-const pick=<T>(values:readonly T[],random:Random):T=>values[Math.min(values.length-1,Math.floor(random()*values.length))]!;
-
-/** Stacks to give for a recipe, or null when this simple player does not see how. */
-function prerequisites(card:MarketCardView,stacks:readonly OwnStackView[]):string[]|null{
- if(card.recipe===null)return [];
- for(const branch of card.recipe?.branches??[]){
-  const used:string[]=[];
-  for(const need of branch.requirements){
-   const stack=need.kind==="ACTIVE_CARD"?stacks.find(s=>!used.includes(s.id)&&(!need.tier||s.activeCard.tier===need.tier)&&(!need.family||s.activeCard.families.some(f=>f===need.family||f==="UNIVERSAL"))):undefined;
-   if(!stack)break;
-   used.push(stack.id);
-  }
-  if(used.length===branch.requirements.length)return used;
- }
- return null;
-}
-
-/** What a robot has agreed to: players it said it would leave alone, and one to attack. */
-export type RobotWord={spare:Set<PlayerId>;hunt?:PlayerId};
-const KEEPS_WORD=.8;
 /** What a robot says back, in secret. It may lie about its army. */
 export function autoReply(view:GameView,say:Saying,random:Random):Saying|null{
  switch(say.kind){
@@ -37,64 +17,11 @@ export function autoReply(view:GameView,say:Saying,random:Random):Saying|null{
  }
 }
 const claim=(view:GameView,random:Random):Saying=>({kind:"MY_ARMY",armyId:random()<.6&&view.own?view.own.armyId:pick(ARMIES,random)});
-/** The next move, or null when nothing is expected from this player.
- * `safe` gives the plainest legal move, used when a first choice was refused. */
-export function autoDecision(view:GameView,me:PlayerId,random:Random,safe=false,word?:RobotWord):ClientCommand|null{
- const own=view.own;if(!own)return null;
- const others=view.players.filter(p=>p.id!==me).map(p=>p.id),coins=own.resources?.coins??0,energy=own.resources?.energy??0;
- switch(view.phase){
-  case "MISSION_DRAFT":{
-   if(own.missionDraft.locked)return null;
-   const sorted=[...own.missionDraft.offered].sort((a,b)=>Number(a.scope==="COLLECTIVE")-Number(b.scope==="COLLECTIVE"));
-   return {type:"SELECT_MISSIONS",payload:{missionIds:sorted.slice(0,2).map(m=>m.id)}};
-  }
-  case "PREPARATION":return own.preparation.ready?null:{type:"PASS_PREPARATION",payload:{}};
-  case "MARKET":{
-   if(view.market?.activePlayerId!==me)return null;
-   if(!safe){
-    const offers=view.market.rows.flatMap(row=>row.locked?[]:row.slots.flatMap((card,slotIndex)=>{
-     const stacks=card&&card.cost<=coins?prerequisites(card,view.ownStacks??[]):null;
-     return card&&stacks?[{tier:row.tier as CardTier,slotIndex,stacks,pm:card.pm}]:[];
-    }));
-    const best=Math.max(...offers.map(o=>o.pm)),offer=offers.length?pick(offers.filter(o=>o.pm===best),random):undefined;
-    if(offer)return {type:"PURCHASE_MARKET",payload:{tier:offer.tier,slotIndex:offer.slotIndex,prerequisiteStackIds:offer.stacks}};
-   }
-   return {type:"PASS_MARKET",payload:{}};
-  }
-  case "MILITARY_PROGRAMMING":{
-   if(own.military.locked)return null;
-   const choices=["EXERCISE",...(energy>=1?["ATTACK","ATTACK","DEFENSE"]:[]),...(energy>=2?["INTEL_ROLE"]:[]),...(energy>=3?["INTEL_ARMY"]:[])];
-   const actionType=safe?"EXERCISE":pick(choices,random);
-   // A promise is usually kept, never certainly.
-   const free=others.filter(id=>!word?.spare.has(id)),keeps=random()<KEEPS_WORD;
-   const target=actionType!=="ATTACK"||!keeps?pick(others,random):word?.hunt&&!word.spare.has(word.hunt)?word.hunt:pick(free.length?free:others,random);
-   return {type:"PROGRAM_MILITARY",payload:{actionType,...(actionType==="EXERCISE"||actionType==="DEFENSE"?{}:{targetPlayerId:target})}};
-  }
-  case "ACCUSATION_WINDOW":{
-   if(!own.accusation?.submitted){
-    const tried=own.roundResults?.flatMap(r=>r.accusation?[r.accusation]:[])??[];
-    const clue=safe||coins<1?undefined:own.intelNotebook?.find(n=>(n.type==="ARMY"||n.type==="ROLE")&&!tried.some(a=>a.targetPlayerId===n.targetPlayerId&&a.accusationType===n.type));
-    if(clue?.type==="ARMY")return {type:"SUBMIT_ACCUSATION",payload:{targetPlayerId:clue.targetPlayerId,accusationType:"ARMY",armyId:clue.displayedValue as typeof ARMIES[number]}};
-    if(clue)return {type:"SUBMIT_ACCUSATION",payload:{targetPlayerId:clue.targetPlayerId,accusationType:"ROLE",roleId:clue.displayedValue as typeof SPECIAL_ROLES[number]}};
-    return {type:"PASS_ACCUSATION",payload:{}};
-   }
-   const s=own.strategistIntervention;
-   return s&&!s.respondedThisRound&&s.chargesRemaining>0?{type:"STRATEGIST_PASS",payload:{}}:null;
-  }
-  case "TRUTH_PHASE":{
-   if(view.truth?.submitted!==false)return null;
-   const known=(target:PlayerId,type:string)=>own.intelNotebook?.find(n=>n.targetPlayerId===target&&n.type===type)?.displayedValue;
-   return {type:"SUBMIT_TRUTH",payload:{guesses:others.map(id=>({targetPlayerId:id,
-    armyId:(known(id,"ARMY")??pick(ARMIES,random)) as typeof ARMIES[number],
-    roleId:(known(id,"ROLE")??pick([SOLDIER_ROLE,...SPECIAL_ROLES],random)) as typeof SPECIAL_ROLES[number]}))}};
-  }
-  default:return null;
- }
-}
-
 /** People must see Market turns go by; elsewhere all robots answer at once, early,
  * so that they do not move the game while somebody is confirming a choice. */
-const STEP_MS=500,MARKET_MS=1_500,RETRY_MS=5_000;
+const STEP_MS=500,MARKET_MS=1_100,RETRY_MS=5_000;
+/** A reload takes a few seconds; after a minute the others should not wait any more. */
+export const AWAY_MS=60_000;
 
 export class AutoPlayers {
  private stopping=false;
@@ -104,12 +31,27 @@ export class AutoPlayers {
  private readonly changed=new Set<GameId>();
  private readonly words=new Map<string,RobotWord>();
  private readonly voices=new Set<unknown>();
+ private readonly away=new Map<GameId,Map<PlayerId,number>>();
+ private readonly watched=new Set<GameId>();
  private readonly spokenRound=new Map<GameId,number>();
  speak:(gameId:GameId,from:PlayerId,to:PlayerId|null,say:Saying)=>Promise<unknown>=async()=>{};
  constructor(private readonly repo:Pick<GameRepository,"get">,private readonly service:AuthoritativeGameService,
   private readonly clock:Clock,private readonly random:Random,private readonly newId:()=>string){}
 
- track(gameId:GameId,players:readonly PlayerId[]){if(players.length){this.games.set(gameId,players);this.wake(gameId);}}
+ /** Also without any robot: a person who leaves is replaced until they come back. */
+ track(gameId:GameId,players:readonly PlayerId[]){this.games.set(gameId,players);this.wake(gameId);}
+ /** Robots, then absent people, as long as somebody is still there to play with. */
+ private async seats(gameId:GameId):Promise<{robots:readonly PlayerId[];away:PlayerId[]}|undefined>{
+  const game=await this.repo.get(gameId);if(!game||game.phase==="GAME_ENDED"){this.forget(gameId);return undefined;}
+  const robots=this.games.get(gameId)??[],people=Object.values(game.players).filter(p=>!robots.includes(p.id)),since=this.away.get(gameId)??new Map<PlayerId,number>();
+  this.away.set(gameId,since);
+  for(const p of people)if(p.isConnected)since.delete(p.id);else if(!since.has(p.id))since.set(p.id,this.clock.now());
+  if(!people.some(p=>p.isConnected))return {robots,away:[]};
+  const away:PlayerId[]=[];let next=Infinity;
+  for(const [id,at] of since){const left=at+AWAY_MS-this.clock.now();if(left<=0)away.push(id);else next=Math.min(next,left);}
+  if(next<Infinity&&!this.watched.has(gameId)){this.watched.add(gameId);this.later(next,async()=>{this.watched.delete(gameId);this.wake(gameId);});}
+  return {robots,away};
+ }
  private word(gameId:GameId,playerId:PlayerId){const key=JSON.stringify([gameId,playerId]);let w=this.words.get(key);if(!w)this.words.set(key,w={spare:new Set()});return w;}
  private later(ms:number,work:()=>Promise<unknown>){
   if(this.stopping)return;
@@ -129,7 +71,7 @@ export class AutoPlayers {
  private chat(gameId:GameId,view:GameView){
   if(view.phase!=="PREPARATION"||this.spokenRound.get(gameId)===view.round)return;
   this.spokenRound.set(gameId,view.round);
-  const robots=this.games.get(gameId)??[],people=view.players.filter(p=>!robots.includes(p.id)).map(p=>p.id);if(!people.length)return;
+  const robots=this.games.get(gameId)??[],people=view.players.filter(p=>!robots.includes(p.id)&&p.isConnected).map(p=>p.id);if(!people.length||!robots.length)return;
   const from=pick(robots,this.random),to=pick(people,this.random);
   this.later(9_000+Math.floor(this.random()*8_000),async()=>{
    const mine=await this.service.view(gameId,from);if(!mine||mine.phase==="GAME_ENDED")return;
@@ -159,13 +101,15 @@ export class AutoPlayers {
  /** Returns the delay before looking again, or undefined to wait for a commit. */
  private async play(gameId:GameId):Promise<number|undefined>{
   let moved=false;
-  for(const playerId of this.games.get(gameId)??[]){
-   for(let attempt=0,refused=false;attempt<4;attempt++){
+  const seats=await this.seats(gameId);if(!seats)return;
+  for(const playerId of [...seats.robots,...seats.away]){
+   const substitute=!seats.robots.includes(playerId);
+   for(let attempt=0,refused=false;attempt<5;attempt++){
     if(this.stopping)return;
     const view=await this.service.view(gameId,playerId);
     if(!view||view.phase==="GAME_ENDED"){this.forget(gameId);return;}
     this.chat(gameId,view);
-    const command=autoDecision(view,playerId,this.random,refused,this.word(gameId,playerId));
+    const command=autoDecision(view,playerId,this.random,refused,this.word(gameId,playerId),substitute);
     if(!command)break;
     const result=await this.service.execute({gameId,playerId,commandId:this.newId(),expectedGameVersion:view.gameVersion,command});
     if(!result.ok){if(result.code==="DOMAIN_REJECTED"){if(refused)break;refused=true;}continue;}
@@ -175,7 +119,7 @@ export class AutoPlayers {
   }
   return moved?STEP_MS:undefined;
  }
- private forget(gameId:GameId){for(const id of this.games.get(gameId)??[])this.words.delete(JSON.stringify([gameId,id]));this.games.delete(gameId);this.spokenRound.delete(gameId);}
+ private forget(gameId:GameId){for(const key of this.words.keys())if(JSON.parse(key)[0]===gameId)this.words.delete(key);this.games.delete(gameId);this.away.delete(gameId);this.spokenRound.delete(gameId);}
  async idle(){while(this.jobs.size)await Promise.all(this.jobs.values());}
  async stop(){
   this.stopping=true;
