@@ -49,7 +49,7 @@ import type {ClientState} from "./index";
 import {LobbyScreen} from "./LobbyScreen";
 import {RoundResultsPanel} from "./RoundResultsPanel";
 import {RoundMoment,useRoundMoment} from "./RoundMoment";
-import {SettingsDialog,ShopDialog} from "./SettingsDialog";
+import {MenuDialog,SettingsDialog,ShopDialog} from "./SettingsDialog";
 import {HelpDialog,Tools} from "./HelpDialog";
 import {TalkButton,TalkDialog} from "./TalkPanel";
 import {addTalk,isTalkMessage,talkFrame} from "./talk";
@@ -280,7 +280,7 @@ function recoverMarketCommand(){
     const socket=socketRef.current;
     socketRef.current=null;latestViewRef.current=null;
     seatMemory.clear(view?.phase==="GAME_ENDED");
-    setProfile("");setTalkTo(null);setTalk(null);setView(null);setToken("");setPlayerId("");setConnectedPlayerId("");setError("");setTokenForm(false);setStatus("DISCONNECTED");
+    setProfile("");setMenu(false);setHelp(false);setTalkTo(null);setTalk(null);setView(null);setToken("");setPlayerId("");setConnectedPlayerId("");setError("");setTokenForm(false);setStatus("DISCONNECTED");
     socket?.close();
   }
   function connectAs(rawToken:string,rawPlayerId:string) {
@@ -512,9 +512,11 @@ setConnectedPlayerId("");
   }
 
   const [board,movePlayer]=useBoard(view,connectedPlayerId);
-  const [power,setPower]=useState(""),[help,setHelp]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
+  const [power,setPower]=useState(""),[help,setHelp]=useState(false),[menu,setMenu]=useState(false),[trying,setTrying]=useState(false),[sheet,setSheet]=useState<""|"settings"|"shop">("");
   const world=useMemo(()=>({board,view,playerId:connectedPlayerId,power,setPower}),[board,view,connectedPlayerId,power]);
-  const [sound,setSound]=useSound(!!view);
+  const [sound,setSound]=useSound(!!view||trying);
+  useEffect(()=>{if(sheet!=="settings")setTrying(false);},[sheet]);
+  const leave=lobbyEnabled?{onLeave:leaveGame}:{};
   const [tutorial,openTutorial,closeTutorial]=useTutorial(lobbyEnabled);
   const [mapLook,setMapLook]=useMapLook();
   const [moment,closeMoment]=useRoundMoment(view,playCue);
@@ -528,7 +530,7 @@ setConnectedPlayerId("");
   return (
     <main className={`shell${view?" shell-game":" shell-home"}`} data-step={view?stepOf(view).id:undefined}>
       {!view&&<div className="home-map" aria-hidden="true"/>}
-      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={setSound} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
+      {!view&&sheet==="settings"&&<SettingsDialog prefs={sound} onPrefs={p=>{if(p.music&&(p.track!==sound.track||!sound.music))setTrying(true);setSound(p);}} onHelp={()=>{setSheet("");setHelp(true);}} onTutorial={()=>{setSheet("");openTutorial();}} onClose={()=>setSheet(s=>s==="settings"?"":s)}/>}
       {!view&&sheet==="shop"&&<ShopDialog map={mapLook} onMap={setMapLook} onClose={()=>setSheet("")}/>}
       {!view&&tutorial&&<Tutorial onClose={closeTutorial}/>}
       {!view&&help&&<HelpDialog view={null} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
@@ -549,7 +551,7 @@ setConnectedPlayerId("");
       </header>
 
       {!view ? (status==="WAITING_VIEW" ? <>
-        <ConnectionWaitingPanel pending={commandRecovery.current.hasPending()} onRetry={connect}/>
+        <ConnectionWaitingPanel pending={commandRecovery.current.hasPending()} onRetry={connect} {...leave}/>
         {error&&<p role="alert">Une réponse exploitable n’a pas été reçue. Vous pouvez relancer la connexion.</p>}
       </> : !tokenForm ? <LobbyScreen api={lobby} memory={seatMemory} connecting={status==="CONNECTING"} connectionError={error} onToken={()=>{setError("");setTokenForm(true);}} onSettings={()=>setSheet("settings")} onShop={()=>setSheet("shop")}
         onPlay={seat=>{setToken(seat.token);setPlayerId(seat.playerId);connectAs(seat.token,seat.playerId);}}/> :
@@ -639,7 +641,7 @@ setConnectedPlayerId("");
       ) : (
         <WorldContext.Provider value={world}>
         <section className="grid" data-phase={view.phase} data-layout={SIDE_PHASES.has(view.phase)?"side":"dock"}>
-          <Tools prefs={sound} onPrefs={setSound} onHelp={()=>setHelp(true)}>{talk&&<TalkButton key={view.gameId} view={view} playerId={connectedPlayerId} talk={talk} open={!!talkTo} onOpen={to=>{setTalkError("");setTalkTo({to});}}/>}</Tools>
+          <Tools onHelp={()=>setHelp(true)} onMenu={()=>setMenu(true)}>{talk&&<TalkButton key={view.gameId} view={view} playerId={connectedPlayerId} talk={talk} open={!!talkTo} onOpen={to=>{setTalkError("");setTalkTo({to});}}/>}</Tools>
           {talk&&talkTo&&<TalkDialog view={view} playerId={connectedPlayerId} talk={talk} connected={status==="CONNECTED"} error={talkError} first={talkTo.to} onClose={()=>setTalkTo(null)}
             onSend={(to,say)=>{const socket=socketRef.current;setTalkError("");if(socket?.readyState===WebSocket.OPEN)socket.send(talkFrame(to,say));else setTalkError("Connexion au serveur indisponible.");}}/>}
           <WorldMap key={`carte:${view.gameId}:${connectedPlayerId}`} view={view} playerId={connectedPlayerId} board={board} onMove={movePlayer} onOpen={setProfile} picture={mapScene(mapLook).picture} wide={mapScene(mapLook).wide}/>
@@ -649,7 +651,7 @@ setConnectedPlayerId("");
             <MarketResult view={view} playerId={connectedPlayerId} message={marketMessage} receipt={marketReceipt}/>
             <CommandRecoveryPanel pending={commandRecovery.current.hasPending()} uncertain={commandRecovery.current.isUncertain()} action={commandRecovery.current.action()}
               canRecover={status==="CONNECTED"&&commandRecovery.current.canRecover(view,connectedPlayerId)} onRecover={recoverMarketCommand}/>
-            <FinalResultsPanel view={view} playerId={connectedPlayerId} onReplay={openReveal}/>
+            <FinalResultsPanel view={view} playerId={connectedPlayerId} onReplay={openReveal} {...leave}/>
             <TruthPanel view={view} playerId={connectedPlayerId} canSubmit={status === "CONNECTED" && !commandRecovery.current.hasPending() && truthGuard.current.canSubmit(view, connectedPlayerId)} pending={truthPending||commandRecovery.current.hasPending()} error={truthMessage} onSubmit={submitCommand}/>
             <AccusationPanel
               key={`accusation:${view.gameId}:${view.round}:${connectedPlayerId}`}
@@ -703,8 +705,9 @@ setConnectedPlayerId("");
             <p className="sr-only game-version">Version de partie : {view.gameVersion}</p>
           </section>
           {roleOpen&&<RoleDialog view={view} onClose={closeRole}/>}
+          {menu&&<MenuDialog over={view.phase==="GAME_ENDED"} prefs={sound} onPrefs={setSound} {...leave} onClose={()=>setMenu(false)}/>}
           {help&&<HelpDialog view={view} prefs={sound} onPrefs={setSound} onClose={()=>setHelp(false)}/>}
-          {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(talk&&view.phase!=="GAME_ENDED"?{onTalk:()=>{const to=profile;setProfile("");setTalkError("");setTalkTo({to});}}:{})} {...(lobbyEnabled?{onLeave:leaveGame}:{})}/>}
+          {profile&&<ProfileDialog key={profile} view={view} playerId={connectedPlayerId} id={profile} board={board} onMove={movePlayer} onClose={()=>setProfile("")} {...(talk&&view.phase!=="GAME_ENDED"?{onTalk:()=>{const to=profile;setProfile("");setTalkError("");setTalkTo({to});}}:{})}/>}
         </section>
         </WorldContext.Provider>
       )}

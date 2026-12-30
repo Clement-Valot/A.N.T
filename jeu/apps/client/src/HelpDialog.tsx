@@ -4,7 +4,8 @@ import {STRONGEST_ARMY_PM,DEFAULT_SETTINGS,SOLDIER_ROLE,SPECIAL_ROLES} from "../
 import {DecisionClock} from "./StageDecisionPanel";
 import {rolePower,roleLabel} from "./labels";
 import {choiceCost,choiceEffect,militaryChoices,type MilitaryChoice} from "./military";
-import {silent,type SoundPrefs} from "./sound";
+import type {SoundPrefs} from "./sound";
+import {TRACKS,trackOf} from "./music";
 import {RoleGuidePanel} from "./RoleDialog";
 
 type Step={title:string;phases:readonly GamePhase[];text:readonly string[]};
@@ -28,7 +29,8 @@ function Switch({label,detail,on,onChange}:{label:string;detail:string;on:boolea
 }
 export function SoundSwitches({prefs,onPrefs}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void}){
   return <section className="help-sound" aria-label="Son"><Switch label="Ambiance et effets" detail="Vent, insectes, annonces" on={prefs.sounds} onChange={sounds=>onPrefs({...prefs,sounds})}/>
-    <Switch label="Musique" detail="Discrète, en boucle" on={prefs.music} onChange={music=>onPrefs({...prefs,music})}/></section>;
+    <Switch label="Musique" detail="Discrète, en boucle" on={prefs.music} onChange={music=>onPrefs({...prefs,music})}/>
+    <div className="tracks" role="radiogroup" aria-label="Choix de la musique">{TRACKS.map(t=><button key={t.id} type="button" role="radio" className="secondary" aria-checked={prefs.music&&trackOf(prefs.track)===t.id} onClick={()=>onPrefs({...prefs,music:true,track:t.id})}><strong>{t.name}</strong><span>{t.note}</span></button>)}</div></section>;
 }
 /** Always at hand. The current step comes first; the rest stays folded. */
 export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onClose:()=>void}){
@@ -51,12 +53,11 @@ export function HelpDialog({view,prefs,onPrefs,onClose}:{view:GameView|null;pref
     </div>
   </dialog>;
 }
-/** Help and sound, always in the same corner. */
-export function Tools({prefs,onPrefs,onHelp,children}:{prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onHelp:()=>void;children?:React.ReactNode}){
-  const off=silent(prefs);
+/** Messages, help and menu, always in the same corner. The sound is in the menu. */
+export function Tools({onHelp,onMenu,children}:{onHelp:()=>void;onMenu:()=>void;children?:React.ReactNode}){
   return <div className="tools">
     {children}
-    <button type="button" aria-label={off?"Remettre le son":"Couper le son"} onClick={()=>onPrefs({sounds:off,music:off})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>{off?<path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>:<path d="M15.500 8.500a5 5 0 0 1 0 7M18.300 5.700a9 9 0 0 1 0 12.600" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round"/>}</svg></button>
     <button type="button" aria-label="Aide du jeu" onClick={onHelp}>?</button>
+    <button type="button" aria-label="Menu" onClick={onMenu}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round"/></svg></button>
   </div>;
 }

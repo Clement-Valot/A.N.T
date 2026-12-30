@@ -31,7 +31,10 @@ try{
     await page.locator(".phase-header .phase").filter({hasText:new RegExp(`Manche ${round}$`,"i")}).waitFor({state:"attached"});await title.getByText(/Préparation|Marché/).waitFor();
     if(round===1){
       await button("Aide du jeu").click();await page.locator(".help").getByText("En ce moment").waitFor();await shot("aide");await button("Fermer l’aide").click();
-      await page.locator(".role-recall").click();await button("Fermer").click();await button("Couper le son").click();await button("Remettre le son").click();
+      await page.locator(".role-recall").click();await button("Fermer").click();
+      // The menu: the music, then the way out and back to the same seat.
+      await button("Menu").click();await page.getByRole("radio",{name:/Arcade/}).click();await page.waitForTimeout(shots?900:0);await shot("menu");await button("Revenir au menu général").click();
+      await page.getByText("Vous avez une place dans la partie").waitFor();await shot("retour-accueil");await button("Reprendre ma place").click();await title.getByText(/Préparation|Marché/).waitFor();
     }
     if(round===2){await page.locator(".moment").waitFor();await shot("fin-de-manche");await page.locator(".moment").click();await page.locator(".moment").waitFor({state:"detached"});await page.getByRole("heading",{name:"Vos résultats de la manche 1"}).waitFor();await shot("manche-2-robots");}
     // Without any power to use, the step goes by itself.

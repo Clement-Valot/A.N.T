@@ -3,7 +3,7 @@ import type { GameView } from "../../../packages/protocol/src/index";
 import { armyLabel, roleLabel } from "./labels";
 
 /** Preserve the server's order and ranks. Debrief fields are public only once ended. */
-export function FinalResultsPanel({view, playerId, onReplay}: {view: GameView; playerId: string; onReplay?: () => void}) {
+export function FinalResultsPanel({view, playerId, onReplay, onLeave}: {view: GameView; playerId: string; onReplay?: () => void; onLeave?: () => void}) {
   if (view.phase === "DEBRIEF" || view.phase === "FINAL_SCORING") return <section className="final-results" aria-labelledby="final-results-heading">
     <h2 id="final-results-heading" tabIndex={-1}>Finalisation de la partie</h2>
     <p role="status">En attente des résultats définitifs. Les identités seront révélées à la fin de la partie.</p>
@@ -12,8 +12,9 @@ export function FinalResultsPanel({view, playerId, onReplay}: {view: GameView; p
   const ranking = view.ranking;
   return <section className="final-results" aria-labelledby="final-results-heading">
     <h2 id="final-results-heading" tabIndex={-1}>Classement final et débrief</h2>
-    {onReplay && !!ranking?.length && !!view.debrief?.length && <button type="button" className="secondary" onClick={onReplay}>Revoir la fin</button>}
-    
+    <div className="actions final-actions">{onLeave && <button type="button" onClick={onLeave}>Revenir au menu</button>}
+    {onReplay && !!ranking?.length && !!view.debrief?.length && <button type="button" className="secondary" onClick={onReplay}>Revoir la fin</button>}</div>
+
     {view.armies && <section className="final-armies" aria-labelledby="final-armies-heading"><h3 id="final-armies-heading">{view.armies.filter(a => a.bonusPM).length > 1 ? "Armées les plus fortes à égalité" : "L’armée la plus forte"}</h3>
       <ol>{view.armies.map(a => <li key={a.armyId} className={`family-${a.armyId}${a.bonusPM ? " final-army-best" : ""}`}><strong>{armyLabel(a.armyId)}</strong><span>Puissance {a.power}</span>{a.bonusPM > 0 && <b>+{a.bonusPM} PM par joueur</b>}</li>)}</ol></section>}
     {!ranking?.length ? <p>Classement non disponible pour le moment.</p> : <>

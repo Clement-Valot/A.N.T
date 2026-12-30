@@ -1,5 +1,9 @@
 # A.N.T. — Decision Log
 
+## 2026-12-30 — M5.6-R1 : menu et musiques
+
+Demandé par l’utilisateur. Un bouton « Menu » est présent pendant toute la partie : revenir au menu général, sons, musique. Il remplace le bouton qui coupait le son. La place est gardée (« Reprendre ma place ») tant que la partie n’est pas finie ; à la fin, « Revenir au menu » est aussi au-dessus du classement et la place est oubliée. Trois musiques au choix, composées pour le jeu et calculées par le navigateur (`synth.ts`, `music.ts`) : Veille d’armes (inchangée, par défaut), En marche, Arcade. Niveaux égalisés d’après leur mesure. Le choix reste sur l’appareil.
+
 ## 2026-12-30 — M5.5-R8 : table de six
 
 Approuvé par l’utilisateur (numéro 8 : « Tu peux valider toutes tes recommandations »). L’hôte choisit 6 ou 9 joueurs dans la salle d’attente (`/lobby/:code/size`, `Lobby.size`, absent = 9). Six joueurs : trois armées de deux, quatre rôles spéciaux et deux Soldats, un seul allié. Seuils communs : 13 combats, 4 armes lourdes, 8 renseignements (`collectiveGoals`). Vérité : 1 PM pour deux bonnes réponses (dix réponses au lieu de seize). Neuf manches, marché et prix inchangés. Le moteur refuse toute autre taille, et refuse six sans `rebalanced`.

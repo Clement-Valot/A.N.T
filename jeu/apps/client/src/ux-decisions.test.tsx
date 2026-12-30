@@ -7,7 +7,9 @@ import {soldierFixture,soldierId} from "../../server/src/soldier141.fixture";
 import type {GamePhase,GameView,OwnRoundResultView} from "../../../packages/protocol/src/index";
 import {HELP_STEPS,HelpDialog,Tools,helpStep} from "./HelpDialog";
 import {RoundMoment,endedRound,momentTitle} from "./RoundMoment";
-import {LOOP,readPrefs,silent} from "./sound";
+import {readPrefs,silent} from "./sound";
+import {ARCADE_TUNE,MARCH_TUNE,MUSIC,TRACKS} from "./music";
+import {MenuDialog} from "./SettingsDialog";
 import {MilitaryPanel} from "./MilitaryPanel";
 import {StageDecisionPanel} from "./StageDecisionPanel";
 import {TargetSheet,type Pick} from "./TargetPicker";
@@ -84,10 +86,17 @@ describe("sound",()=>{
  const store=(value:string|null)=>({getItem:()=>value,setItem:()=>{}});
  it("is on by default and remembers what was cut",()=>{
   expect(readPrefs(store(null))).toEqual({sounds:true,music:true});expect(readPrefs(store('{"music":false}'))).toEqual({sounds:true,music:false});
-  expect(readPrefs(store("cassé"))).toEqual({sounds:true,music:true});expect(silent({sounds:false,music:false})).toBe(true);expect(LOOP.music).toBeGreaterThan(20);
+  expect(readPrefs(store("cassé"))).toEqual({sounds:true,music:true});expect(silent({sounds:false,music:false})).toBe(true);
  });
- it("can be cut and put back from the same button",()=>{
-  const tools=(on:boolean)=>renderToStaticMarkup(<Tools prefs={{sounds:on,music:on}} onPrefs={()=>{}} onHelp={()=>{}}/>);
-  expect(tools(true)).toContain("Couper le son");expect(tools(false)).toContain("Remettre le son");expect(tools(true)).toContain("Aide du jeu");
+ it("offers three pieces, each a whole number of bars, and remembers the choice",()=>{
+  expect(readPrefs(store('{"track":"ARCADE"}')).track).toBe("ARCADE");expect(readPrefs(store('{"track":"autre"}')).track).toBe("VEILLE");
+  expect(TRACKS.map(t=>t.id)).toEqual(Object.keys(MUSIC));for(const m of Object.values(MUSIC))expect(m.seconds).toBeGreaterThan(20);
+  for(const tune of [MARCH_TUNE,ARCADE_TUNE]){let beat=0;for(const [,length] of tune){expect(Math.floor(beat/4)).toBe(Math.floor((beat+length-.01)/4));beat+=length;}expect(beat).toBe(64);}
+ });
+ it("puts the way back to the main menu and the sound behind one button",()=>{
+  const menu=(over:boolean)=>renderToStaticMarkup(<MenuDialog over={over} prefs={{sounds:true,music:true,track:"MARCHE"}} onPrefs={()=>{}} onLeave={()=>{}} onClose={()=>{}}/>);
+  expect(renderToStaticMarkup(<Tools onHelp={()=>{}} onMenu={()=>{}}/>)).toMatch(/Aide du jeu.*Menu/);
+  expect(menu(false)).toContain("Revenir au menu général");expect(menu(false)).toContain("Votre place est gardée");expect(menu(true)).not.toContain("Votre place est gardée");
+  expect(menu(false)).toMatch(/aria-checked="true"[^>]*><strong>En marche/);
  });
 });

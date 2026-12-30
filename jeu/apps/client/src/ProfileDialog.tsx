@@ -35,7 +35,7 @@ function Opponent({view,id,board,onMove}:{view:GameView;id:string;board:Board;on
 }
 
 /** A player seen face to face. Mine shows everything I own; the others only what is public or in my notebook. */
-export function ProfileDialog({view,playerId,id,board,onMove,onClose,onLeave,onTalk}:{view:GameView;playerId:string;id:string;board:Board;onMove:(id:string,where:Place|null)=>void;onClose:()=>void;onLeave?:()=>void;onTalk?:()=>void}){
+export function ProfileDialog({view,playerId,id,board,onMove,onClose,onTalk}:{view:GameView;playerId:string;id:string;board:Board;onMove:(id:string,where:Place|null)=>void;onClose:()=>void;onTalk?:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null),me=id===playerId,player=view.players.find(p=>p.id===id);
   useEffect(()=>{const element=dialog.current;if(element&&!element.open)element.showModal();},[]);
   if(!player)return null;
@@ -47,7 +47,7 @@ export function ProfileDialog({view,playerId,id,board,onMove,onClose,onLeave,onT
         <DecisionClock view={view}/>
         <button type="button" className="profile-close" aria-label="Fermer" onClick={()=>dialog.current?.close()}>×</button></header>
       <img className="profile-picture" src={IMAGES.soldier} alt=""/>
-      {me?<><DossierPanel view={view}/><ArsenalPanel view={view}/><section className="panel"><IntelNotebookPanel view={view}/></section>{onLeave&&<button type="button" className="secondary" onClick={onLeave}>Revenir à l’accueil</button>}</>
+      {me?<><DossierPanel view={view}/><ArsenalPanel view={view}/><section className="panel"><IntelNotebookPanel view={view}/></section></>
         :<><Opponent view={view} id={id} board={board} onMove={onMove}/>{onTalk&&<button type="button" className="secondary" onClick={onTalk}>Lui parler</button>}</>}
     </div>
   </dialog>;

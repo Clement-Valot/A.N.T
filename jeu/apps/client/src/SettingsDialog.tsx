@@ -17,6 +17,13 @@ export function SettingsDialog({prefs,onPrefs,onHelp,onTutorial,onClose}:{prefs:
     <button type="button" className="secondary" onClick={onTutorial}>Revoir l’explication du début</button>
     <button type="button" className="secondary" onClick={onHelp}>Lire les règles du jeu</button></Sheet>;
 }
+/** During a game: go on, or go back to the main menu. The seat is kept until the end of the game. */
+export function MenuDialog({over,prefs,onPrefs,onLeave,onClose}:{over:boolean;prefs:SoundPrefs;onPrefs:(prefs:SoundPrefs)=>void;onLeave?:()=>void;onClose:()=>void}){
+  return <Sheet id="menu" title="Menu" onClose={onClose}>
+    {onLeave&&<div className="menu-leave"><button type="button" onClick={onLeave}>Revenir au menu général</button>
+      <p>{over?"Cette partie est terminée.":"La partie continue sans vous. Votre place est gardée : au menu, touchez « Reprendre ma place »."}</p></div>}
+    <SoundSwitches prefs={prefs} onPrefs={onPrefs}/></Sheet>;
+}
 /** Looks only. No price or payment exists yet: the maps can be tried freely, the rest is announced. */
 export function ShopDialog({map,onMap,onClose}:{map:MapId;onMap:(map:MapId)=>void;onClose:()=>void}){
   return <Sheet id="shop" title="Boutique" onClose={onClose}>

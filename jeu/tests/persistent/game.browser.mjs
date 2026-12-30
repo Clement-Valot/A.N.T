@@ -125,11 +125,15 @@ try{
   if(shots){await page.setViewportSize({width:390,height:664});await page.screenshot({path:join(shots,"fin-vainqueur-mobile.png")});await page.setViewportSize({width:1280,height:900});}
   if(await reveal.count())await page.locator(".reveal-next").click();await reveal.waitFor({state:"detached"});
   await button("Revoir la fin").click();await button("Passer").click();await reveal.waitFor({state:"detached"});
+  if(shots)await page.screenshot({path:join(shots,"fin-boutons.png")});
   const ranking=await page.locator(".final-results").innerText();
   assert.match(ranking,/Missions : .+\((non accomplie|accomplie, \d PM)\)/);assert.doesNotMatch(ranking,/SOLDIER|LAND|M_[A-Z]+_\d/);await shot("fin");
   const text=await page.locator("main").innerText();assert.equal(await results.locator("details section").count(),8);assert.doesNotMatch(text,/PERSONAL|COLLECTIVE\b ·/);
   // Nobody else is told about the fight between Ana and Chloé.
   const david=views[seats[2].lobby.you];assert.deepEqual(david.own.roundResults[0].combats,[]);
+  // The way out is always there: a finished game keeps no seat.
+  if(shots){await page.setViewportSize({width:390,height:664});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:join(shots,"fin-boutons-mobile.png")});}
+  await button("Revenir au menu").click();await button("Créer une partie").waitFor();assert.equal(await page.getByText("Vous avez une place dans la partie").count(),0);
   assert.deepEqual(problems,[]);console.log("Partie complète : neuf manches, OK");
 }catch(error){console.error(problems,page&&(await page.locator("main").innerText().catch(()=>"")).slice(0,1500));if(shots&&page)await page.screenshot({path:join(shots,"echec.png"),fullPage:true}).catch(()=>{});throw error;}
 finally{for(const s of sockets)s.close();await browser.close();}
